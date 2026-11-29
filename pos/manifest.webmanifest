@@ -1,6 +1,6 @@
 {
   "name": "ACE 일산점 매출 현황",
-  "short_name": "매출현황",
+  "short_name": "일산점 매출",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
