@@ -81,6 +81,9 @@ button, input, select { font: inherit; color: var(--ink); }
 .add { display: flex; gap: 6px; margin-top: 8px; }
 .add input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); }
 .add select { padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rng-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: .88em; flex-wrap: wrap; } .rng-row label { display: flex; gap: 4px; align-items: center; color: var(--ink2, #555); font-weight: 700; }
+.rng-row input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font: inherit; } .rng-row.hide { display: none; }
+.tag.rng { background: #e8f0ff; color: #1d4ed8; }
 .add button { padding: 0 14px; border: 0; border-radius: 12px; background: var(--s1); color: #fff; font-weight: 700; cursor: pointer; min-height: 44px; }
 .muted { color: var(--ink3); font-size: .88em; }
 .sec { margin: 18px 4px 8px; font-weight: 800; color: var(--ink2); font-size: .95em; }
@@ -181,6 +184,8 @@ const mon = d => addDays(d, -((dowOf(d) + 6) % 7));
 // 매출 현황 TO DO와 같은 규칙: 보이는 날 · 체크 기간 키
 const keyOf = (t, d) => t.kind === 'week' ? 'w' + mon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
 function shows(t, d) {
+  /* 📅 기간 지정 = kind 'day' + 끝날(e): 시작일~끝날 동안 보이고, 한 번 체크하면 끝 (못 하면 끝난 뒤 2주까지 오늘로 넘어옴) */
+  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDays(d, -14) && !(t.done || {})['d' + t.s]);
   if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDays(d, -14) && !(t.done || {})['d' + t.s]);
   if (t.kind === 'week') return mon(t.s) === mon(d);
   if (t.kind === 'month') return Math.floor(t.s / 100) === Math.floor(d / 100);
@@ -261,13 +266,14 @@ function render(force) {
     return '<div class="card' + (isMe ? ' me' : '') + (p.off ? ' off' : '') + '" data-who="' + esc(p.id) + '"><h2>' + esc(p.title) + (p.sub ? ' <span class="tag' + (p.off ? ' gray' : '') + '">' + esc(p.sub) + '</span>' : '') + (isMe ? ' <span class="tag">나</span>' : '') + '<span class="cnt">' + (ts.length ? n + ' / ' + ts.length : '') + '</span></h2>' +
       (ts.length ? '<div class="pbar"><i style="width:' + (n / ts.length * 100).toFixed(1) + '%"></i></div>' : '') +
       (ts.length ? ts.map(t => {
-        const dn = doneOf(t), mineT = t.src === 'staff', late = t.kind === 'day' && t.s < d;
+        const dn = doneOf(t), mineT = t.src === 'staff', rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
         return '<div class="li' + (dn ? ' done' : '') + '" data-id="' + esc(t.id) + '"><input type="checkbox"' + (dn ? ' checked' : '') + ' aria-label="다 했음">' +
           (mineT ? '<button type="button" class="t" data-edit title="눌러서 고치기">' + esc(t.t) + '</button>' : '<span class="t">' + esc(t.t) + '</span>') +
-          '<span class="tag ' + (late ? 'late' : 'gray') + '">' + (late ? md(t.s) + '부터' : KINDS[t.kind]) + '</span>' +
+          '<span class="tag ' + (late ? 'late' : rng ? 'rng' : 'gray') + '">' + (rng ? md(t.s) + '~' + md(t.e) + (late ? ' 지남' : d <= t.e ? ' · D-' + daysBetween(d, t.e) : '') : late ? md(t.s) + '부터' : KINDS[t.kind]) + '</span>' +
           (mineT ? '<button type="button" class="x" data-del aria-label="지우기">✕</button>' : '') + '</div>';
       }).join('') : '<p class="muted" style="margin:2px 0">할 일이 없어요</p>') +
-      '<div class="add"><input type="text" maxlength="60" placeholder="+ ' + (p.id === 'all' ? '모두 함께 할 일' : esc(p.title.split(' ')[0]) + ' 할 일') + ' 추가" aria-label="할 일 추가"><select aria-label="기간">' + Object.keys(KINDS).map(k => '<option value="' + k + '">' + KINDS[k] + '</option>').join('') + '</select><button type="button">추가</button></div></div>';
+      '<div class="add"><input type="text" maxlength="60" placeholder="+ ' + (p.id === 'all' ? '모두 함께 할 일' : esc(p.title.split(' ')[0]) + ' 할 일') + ' 추가" aria-label="할 일 추가"><select aria-label="기간">' + Object.keys(KINDS).map(k => '<option value="' + k + '">' + KINDS[k] + '</option>').join('') + '<option value="range">📅 기간 지정</option></select><button type="button">추가</button></div>' +
+        '<div class="rng-row hide"><label>시작<input type="date" class="rs" value="' + dash(d) + '"></label><span>~</span><label>끝<input type="date" class="re" value="' + dash(addDays(d, 6)) + '"></label></div></div>';
   }).join('') + '</div>';
   bind();
   if (S.refocus) { const c = document.querySelector('#people .card[data-who="' + CSS.escape(S.refocus) + '"] .add input'); if (c) c.focus(); S.refocus = null; }
@@ -293,12 +299,21 @@ $('notices').addEventListener('click', async e => {
 });
 function bind() {
   document.querySelectorAll('#people .card[data-who]').forEach(card => {
-    const who = card.dataset.who, inp = card.querySelector('.add input'), sel = card.querySelector('.add select'), btn = card.querySelector('.add button');
+    const who = card.dataset.who, inp = card.querySelector('.add input'), sel = card.querySelector('.add select'), btn = card.querySelector('.add button'), rr = card.querySelector('.rng-row');
+    sel.addEventListener('change', () => { rr.classList.toggle('hide', sel.value !== 'range'); });
     const add = async () => {
       const t = clean(inp.value); if (!t) { inp.focus(); return; }
       const me = S.roster.find(m => m.id === S.me);
       btn.disabled = true;
-      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind: sel.value, s: S.date, e: 0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; S.refocus = who; render(true); toast('추가했어요'); }
+      /* 기간 지정은 kind 'day' + 시작일 s · 끝날 e 로 저장 (매출 현황 TO DO와 같은 규칙) */
+      let kind = sel.value, s0 = S.date, e0 = 0;
+      if (kind === 'range') {
+        const a = Number((card.querySelector('.rs').value || '').replace(/-/g, '')), b = Number((card.querySelector('.re').value || '').replace(/-/g, ''));
+        if (!a || !b) { toast('시작일과 끝날을 골라 주세요'); return; }
+        if (b < a) { toast('끝날이 시작일보다 빨라요'); return; }
+        kind = 'day'; s0 = a; e0 = b > a ? b : 0;
+      }
+      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind, s: s0, e: e0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; S.refocus = who; render(true); toast(e0 ? '추가했어요 · ' + md(s0) + '~' + md(e0) : '추가했어요'); }
       catch (e) { toast('추가 실패: ' + errMsg(e)); btn.disabled = false; }
     };
     btn.addEventListener('click', add);

@@ -1397,7 +1397,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-29a';
+const POS_BUILD = '2026-11-29b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5960,6 +5960,7 @@ const tdDash = dLabel;  // 근무표 문서 이름 (YYYY-MM-DD)
 const tdMon = d => addDaysInt(d, -((dowOf(d) + 6) % 7));  // 그 주 월요일
 const tdKey = (t, d) => t.kind === 'week' ? 'w' + tdMon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
 function tdShow(t, d) {
+  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDaysInt(d, -14) && !(t.done || {})['d' + t.s]);  // 📅 기간 지정 (할 일 페이지): 시작일~끝날, 한 번 체크
   if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDaysInt(d, -14) && !(t.done || {})['d' + t.s]);  // 못 한 일은 2주까지 오늘로 넘어옴
   if (t.kind === 'week') return tdMon(t.s) === tdMon(d);
   if (t.kind === 'month') return Math.floor(t.s / 100) === Math.floor(d / 100);
@@ -5986,10 +5987,10 @@ function renderTodo() {
   const tasks = TD.tasks.filter(t => tdShow(t, d));
   const list = who => tasks.filter(t => t.who === who).sort((a, b) => (Object.keys(TD_KINDS).indexOf(a.kind) - Object.keys(TD_KINDS).indexOf(b.kind)) || (a.s - b.s));
   const item = t => {
-    const k = tdKey(t, d), done = !!(t.done || {})[k], late = t.kind === 'day' && t.s < d;
+    const k = tdKey(t, d), done = !!(t.done || {})[k], rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
     return '<div class="td-li' + (done ? ' done' : '') + '" draggable="true" data-task="' + t.id + '"><input type="checkbox" data-id="' + t.id + '" data-k="' + k + '"' + (done ? ' checked' : '') + ' aria-label="다 했음">' +
       '<button type="button" class="t" data-edit="' + t.id + '" title="눌러서 고치기 · 끌어서 다른 사람에게">' + esc(t.t) + '</button>' +
-      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
+      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
   };
   const block = (who, title, sub, cls) => {
     const ts = list(who), n = ts.filter(t => (t.done || {})[tdKey(t, d)]).length;
