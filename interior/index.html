@@ -10,6 +10,7 @@
 <title>인테리어 상담 견적 · ACE</title>
 <meta name="theme-color" content="#1d3557">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -243,7 +244,7 @@ html.lite body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans K
 html.lite *, html.lite *::before, html.lite *::after { box-shadow: none !important; text-shadow: none !important; transition: none !important; animation: none !important; }
 html.lite .pcard:active { transform: none; }
 html.lite table.xg td:nth-child(1), html.lite table.xg th:nth-child(1) { box-shadow: 1px 0 0 #d5dbe4 !important; }
-.instbtn.ready { background: #fff !important; color: var(--navy) !important; }
+.instbtn.ready { background: #ffd24d !important; color: #1d3557 !important; border-color: #ffd24d !important; }
 .litebtn { border: 1px solid rgba(255,255,255,.35) !important; background: rgba(255,255,255,.1) !important; color: #fff !important; }
 html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; border-color: #fff1c2 !important; }
 </style>
@@ -287,7 +288,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=2"></script>
 <script>
 'use strict';
-const BUILD = '2026-11-28f';
+const BUILD = '2026-11-29a';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -997,13 +998,16 @@ window.addEventListener('load', function () { setTimeout(function () { var s = d
   btn.addEventListener('click', function () {
     if (ev) { ev.prompt(); ev.userChoice.then(function () { ev = null; }); return; }
     var ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), sam = /SamsungBrowser/.test(ua), and = /Android/.test(ua);
+    /* 바로가기 파일: 어떤 브라우저든 바탕화면에 저장해 두고 두 번 누르면 열림 (윈도우 .url · 맥 .webloc) */
+    var mac = /Macintosh/.test(ua) && !ios, link = function () { var url = 'https://acetool.site/interior/', txt = mac ? '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>' + url + '</string></dict></plist>\n' : '[InternetShortcut]\r\nURL=' + url + '\r\nIconFile=https://acetool.site/interior/favicon.ico\r\nIconIndex=0\r\n';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/octet-stream' })); a.download = '인테리어 상담 견적' + (mac ? '.webloc' : '.url'); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
     var how = ios ? '<ol><li>이 화면을 <b>사파리</b>로 열어 주세요 (다른 앱 안에서 열었으면 사파리로 열기)</li><li>위쪽(또는 아래쪽)의 <b>공유 버튼 ⬆️</b>을 누르세요</li><li><b>「홈 화면에 추가」</b> → 오른쪽 위 <b>「추가」</b></li></ol>'
       : sam ? '<ol><li>아래쪽 <b>☰ 메뉴</b>를 누르세요</li><li><b>「현재 페이지 추가」 → 「홈 화면」</b>을 누르세요</li></ol>'
       : and ? '<ol><li>크롬 오른쪽 위 <b>⋮ 메뉴</b>를 누르세요</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 누르세요</li></ol>'
       : '<ol><li>크롬 · 엣지 <b>주소창 오른쪽의 설치 아이콘(🖥⬇)</b>을 누르세요</li><li>안 보이면 오른쪽 위 <b>⋮ 메뉴 → 「전송, 저장, 공유」 → 「페이지를 앱으로 설치」</b> (엣지: <b>… → 앱 → 이 사이트를 앱으로 설치</b>)</li><li>설치하면 바탕화면 · 시작 메뉴에 <b>「인테리어 견적」</b> 아이콘이 생겨요</li></ol>';
     var m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" style="max-width:520px"><div class="mh"><b>📲 바탕화면에 설치하기</b><button class="btn sm x" type="button">닫기 ✕</button></div><div class="mb" style="line-height:1.8">' + how + '<p class="muted" style="margin:6px 0 0;font-size:.88em">설치해도 견적 · 상품 목록은 그대로예요. 새 버전이 올라오면 저절로 바뀌어요.</p></div></div>';
-    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.x')) m.remove(); });
+    m.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" style="max-width:520px"><div class="mh"><b>📲 바탕화면에 설치하기</b><button class="btn sm x" type="button">닫기 ✕</button></div><div class="mb" style="line-height:1.8">' + how + (ios || and ? '' : '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#eef3fa"><b>설치가 안 되면</b> → 아래 버튼으로 <b>바로가기 파일</b>을 받아 바탕화면에 옮겨 두세요 (두 번 누르면 열려요).<br><button class="btn pri" type="button" data-lnk="1" style="margin-top:8px">🖥 바탕화면 바로가기 파일 받기</button></div>') + '<p class="muted" style="margin:6px 0 0;font-size:.88em">설치해도 견적 · 상품 목록은 그대로예요. 새 버전이 올라오면 저절로 바뀌어요.</p></div></div>';
+    m.addEventListener('click', function (e) { if (e.target.closest('[data-lnk]')) { link(); return; } if (e.target === m || e.target.closest('.x')) m.remove(); });
     document.body.appendChild(m);
   });
 })();
