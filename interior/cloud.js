@@ -50,6 +50,8 @@ C.pushPkg = async (cfg) => { if (!C.canRead()) return false; const at = Date.now
 
 /* 세트 구성 ↔ 전산 상품 연결 (int_cfg/setmap): 한 기기에서 🔗 연결하면 모든 기기에 */
 C.pushSetmap = async (m) => { if (!C.canRead()) return false; const at = Date.now(); C.setAt = at; await setDoc(doc(fs, 'int_cfg', 'setmap'), { j: JSON.stringify(m), at, by: (C.user && C.user.email) || '' }); return true; };
+/* 쇼핑몰 사진 없음 표시 (int_cfg/mallno): 상품코드 → 표시한 시각 */
+C.pushMallno = async (m) => { if (!C.canRead()) return false; const at = Date.now(); C.mallAt = at; await setDoc(doc(fs, 'int_cfg', 'mallno'), { j: JSON.stringify(m), at, by: (C.user && C.user.email) || '' }); return true; };
 let unsubs = [];
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = [];
@@ -63,6 +65,7 @@ onAuthStateChanged(auth, async u => {
     if (m.ver === C.pendingVer || (window.dbVer && window.dbVer() === m.ver)) return;
     try { emit('cloud-db', await pullDB(m)); } catch (e) { say('☁️ 상품 목록을 받지 못했어요: ' + (e.message || e)); }
   }, e => say('☁️ 연동 오류: ' + (/permission/i.test(e.code || '') ? '이 계정은 인테리어 자료를 볼 수 없어요 (Firebase 규칙 확인)' : e.message))));
+  unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'mallno'), s => { if (!s.exists()) return; const d = s.data(); if (d.at === C.mallAt) return; try { emit('cloud-mallno', JSON.parse(d.j)); } catch (e) { } }, () => { }));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'setmap'), s => { if (!s.exists()) return; const d = s.data(); if (d.at === C.setAt) return; try { emit('cloud-setmap', JSON.parse(d.j)); } catch (e) { } }, () => { }));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'pkg'), s => { if (!s.exists()) { emit('cloud-pkg', null); return; } const d = s.data(); if (d.at === C.pkgAt) return; try { emit('cloud-pkg', JSON.parse(d.j)); } catch (e) { } }, () => { }));
 });

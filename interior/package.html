@@ -637,7 +637,7 @@ addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); dd = 0
 render();
 </script>
 <script>/* 클라우드 연동 도구(Firebase)는 화면을 먼저 그린 뒤 불러옴 — 구형 태블릿에서 처음 열 때 덜 멈춤 */
-window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=3'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
+window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=4'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
 </script>
 <script>document.getElementById('liteBtn').textContent = window.LITE ? '🐢 가벼운 모드 켜짐' : '🐢 가벼운 모드';</script>
 <script>/* 📲 바탕화면(홈 화면)에 설치: 크롬 · 엣지 · 삼성 인터넷은 설치 창을 바로 띄우고, 아이패드 사파리 등은 방법 안내. 설치해서 연 화면에서는 버튼 숨김 */

@@ -97,6 +97,9 @@ button { cursor: pointer; }
 table.wk { width: 100%; border-collapse: collapse; font-size: .88em; } table.wk th { background: #f2f4f7; padding: 6px; border-bottom: 1.5px solid #000; } table.wk td { border-bottom: 1px solid #e3e7ee; padding: 5px 6px; vertical-align: middle; } table.wk td.r { text-align: right; white-space: nowrap; } table.wk td.wg { font-weight: 800; color: var(--navy); white-space: nowrap; } table.wk tr.g1 td { border-top: 1.5px solid #c8ced8; } table.wk td.memo { color: var(--ink2); font-size: .88em; min-width: 200px; } table.wk tr.cx td { color: var(--red); }
 .nobc.svc { color: var(--ink2); border-color: #c9d6e6; background: #f6f9fd; }
 @media (max-width: 700px) { .sr1 { grid-template-columns: 60px 1fr auto; } .sr1 .mt { grid-column: 2 / -1; } .ssum { grid-template-columns: 1fr; } .spick { margin-left: 0; } }
+.pcard .mall.no { background: #f4f4f4; color: #8a94a6; border-style: dashed; flex: 1; }
+.pcard .mallrow { display: flex; gap: 4px; } .pcard .mallx { border: 1px solid var(--line); background: #fff; border-radius: 9px; min-width: 34px; color: var(--ink3); font-weight: 800; }
+.pcard .mallq { border: 1px dashed #e7a0aa; background: #fff7f8; color: #9e0c24; border-radius: 9px; min-height: 32px; font-size: .76em; padding: 2px 6px; }
 .pcard .mall { border: 1px solid #c9d6e6; background: #f3f7fc; color: var(--navy); border-radius: 9px; min-height: 34px; font-size: .8em; font-weight: 700; padding: 0 8px; }
 .pcard .grip { font-size: .72em; color: var(--ink3); }
 .pcard.in { border-color: #9fc7b0; box-shadow: inset 0 0 0 2px #cfe8da; }
@@ -289,7 +292,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=2"></script>
 <script>
 'use strict';
-const BUILD = '2026-11-29b';
+const BUILD = '2026-11-29c';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -383,6 +386,13 @@ function lineBc(l, h) {
   return bcSvg(l.b || l.c, h) + (warn ? '<div class="nobc">⚠ ' + warn + '</div>' : '');
 }
 const products = () => PL;
+/* 쇼핑몰 사진 없음 표시: 직원이 쇼핑몰에서 확인하고 표시 → 모든 기기 공유 (☁️ int_cfg/mallno) */
+let MALLNO = LS.get('mallno', {});
+const mallBtn = c => MALLNO[c] ? '<div class="mallrow"><button class="mall no" type="button" data-mall="' + esc(c) + '" title="그래도 쇼핑몰에서 찾아보기">📷 쇼핑몰 사진 등록 안 되어 있음</button><button class="mallx" type="button" data-mallun="' + esc(c) + '" title="사진이 생겼으면 표시 풀기">↺</button></div>'
+  : '<button class="mall" type="button" data-mall="' + esc(c) + '">🛒 쇼핑몰에서 사진 보기</button>';
+function saveMallno() { LS.set('mallno', MALLNO); const CL = window.CLOUD; if (CL && CL.pushMallno && CL.canRead()) CL.pushMallno(MALLNO).catch(() => toast('☁️ 다른 기기에 보내지 못했어요 (이 기기에는 저장)')); }
+function patchMall(c) { document.querySelectorAll('#R .pcard').forEach(el => { if (el.dataset.pid !== c) return; const old = el.querySelector('.mallrow, .mall, .mallq'); el.querySelectorAll('.mallq').forEach(q => q.remove()); const o = el.querySelector('.mallrow') || el.querySelector('.mall'); if (o) o.outerHTML = mallBtn(c); }); }
+window.addEventListener('cloud-mallno', e => { if (e.detail && typeof e.detail === 'object') { const old = MALLNO; MALLNO = e.detail; LS.set('mallno', MALLNO); new Set(Object.keys(old).concat(Object.keys(MALLNO))).forEach(patchMall); } });
 /* 쇼핑몰 찾기 글자: 괄호 안 · 특수문자 빼고 앞 40자 (전산 이름 그대로면 쇼핑몰에서 안 찾아지는 경우가 많음) */
 const mallWord = n => String(n || '').replace(/[\(\[\{（][^\)\]\}）]*[\)\]\}）]/g, ' ').replace(/[_*#"'<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 /* 바코드 그림은 한 번 그린 것을 다시 씀 (담을 때마다 견적서 전체 바코드를 새로 계산하던 것) */
@@ -494,7 +504,7 @@ function cardHtml(p) {
   const badges = (p.promo ? '<span class="badge hot">' + (p.promo.note ? esc(p.promo.note) + ' ' : '') + '행사 ~' + esc(String(p.promo.pr).split(/[-~]/)[1] || '') + '</span>' : '') + (p.reg === false ? '<span class="badge stop">전산 미등록</span>' : '') + (p.bad ? '<span class="badge low">바코드 확인</span>' : '') + (p.k >= G.hot ? '<span class="badge hot">인기</span>' : '') + (s && s.st && s.st !== '정상' ? '<span class="badge stop">' + esc(s.st) + '</span>' : '');
   const stk = !st ? '' : !s ? '<div class="stk no">매장 재고 없음</div>' : s.est > 0 ? '<div class="stk ok">재고 ' + (s.sold ? '약 ' : '') + qf(s.est) + '개' + (s.sold ? ' <small>(판매 ' + qf(s.sold) + ' 빼고)</small>' : '') + '</div>' : '<div class="stk no">재고 없음' + (s.inb ? ' · 입고예정 ' + qf(s.inb) : '') + '</div>';
   return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>' + n + '</span><button class="add" type="button" data-add="' + esc(p.c) + '" aria-label="담기">＋</button>' +
-    '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div><div class="nm">' + badges + esc(p.n) + '</div><div class="pcode">상품코드 <b>' + esc(p.c) + '</b></div><div class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</div>' + stk + '<div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div><button class="mall" type="button" data-mall="' + esc(p.c) + '">🛒 쇼핑몰에서 사진 보기</button><div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
+    '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div><div class="nm">' + badges + esc(p.n) + '</div><div class="pcode">상품코드 <b>' + esc(p.c) + '</b></div><div class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</div>' + stk + '<div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
 }
 const gridTail = () => G.n < Math.min(G.list.length, GRID_MAX) ? '<div class="more" id="gmore" style="grid-column:1/-1"><button class="btn" type="button" data-act="more">아래로 내리면 더 나와요 · ' + (Math.min(G.list.length, GRID_MAX) - G.n).toLocaleString('ko-KR') + '개 더 보기</button></div>'
   : G.list.length > GRID_MAX ? '<div class="empty" style="grid-column:1/-1">상품이 많아 ' + GRID_MAX + '개까지만 보여요. 위에서 찾거나 분류를 골라 주세요.</div>' : '';
@@ -936,7 +946,10 @@ document.addEventListener('click', e => {
   const bd = t.closest('[data-bnd]'); if (bd) { openBundle(+bd.dataset.bnd); return; }
   /* 🛒 ACE 쇼핑몰에서 상품명으로 찾기 (누를 때만 새 창으로 엶 — 앱이 쇼핑몰 자료를 따로 가져오지 않아 느려지지 않음) */
   const sk = t.closest('#SETBAR [data-skind]'); if (sk) { const k = sk.dataset.skind; if (k === 'work') workModal(); else setListModal(k); return; }
-  const ml = t.closest('[data-mall]'); if (ml) { const p = PC[ml.dataset.mall]; if (p) window.open('https://www.ace-hardware.co.kr/search/goodsSearch.do?searchWord=' + encodeURIComponent(mallWord(p.n)), '_blank', 'noopener'); return; }
+  const mn = t.closest('[data-mallno]'); if (mn) { MALLNO[mn.dataset.mallno] = Date.now(); saveMallno(); patchMall(mn.dataset.mallno); toast('📷 사진 등록 안 되어 있음으로 표시했어요 — 모든 기기에 보여요'); return; }
+  const mu = t.closest('[data-mallun]'); if (mu) { delete MALLNO[mu.dataset.mallun]; saveMallno(); patchMall(mu.dataset.mallun); toast('표시를 풀었어요'); return; }
+  const ml = t.closest('[data-mall]'); if (ml) { const card = ml.closest('.pcard'); if (card && !MALLNO[ml.dataset.mall] && !card.querySelector('.mallq')) ml.insertAdjacentHTML('afterend', '<button class="mallq" type="button" data-mallno="' + esc(ml.dataset.mall) + '">쇼핑몰에 사진이 없었나요? → <b>사진 없음 표시</b></button>');
+    const p = PC[ml.dataset.mall]; if (p) window.open('https://www.ace-hardware.co.kr/search/goodsSearch.do?searchWord=' + encodeURIComponent(mallWord(p.n)), '_blank', 'noopener'); return; }
   const ad = t.closest('[data-add]'); if (ad) { addItem(ad.dataset.add); return; }
   const qd = t.closest('[data-qd]'); if (qd) { const l = C.lines[+qd.dataset.qd]; if (!l) return; l.q = Math.max(1, l.q + Number(qd.dataset.d)); cartChanged([l.c]); return; }
   const dl = t.closest('[data-del]'); if (dl) { const gone = C.lines.splice(+dl.dataset.del, 1); cartChanged(gone.map(l => l.c)); return; }
@@ -986,7 +999,7 @@ document.addEventListener('keydown', e => {
 renderLeft(); renderRight();
 </script>
 <script>/* 클라우드 연동 도구(Firebase)는 화면을 먼저 그린 뒤 불러옴 — 구형 태블릿에서 처음 열 때 덜 멈춤 */
-window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=3'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
+window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=4'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
 </script>
 <script>document.getElementById('liteBtn').textContent = window.LITE ? '🐢 가벼운 모드 켜짐' : '🐢 가벼운 모드';</script>
 <script>/* 📲 바탕화면(홈 화면)에 설치: 크롬 · 엣지 · 삼성 인터넷은 설치 창을 바로 띄우고, 아이패드 사파리 등은 방법 안내. 설치해서 연 화면에서는 버튼 숨김 */
