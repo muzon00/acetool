@@ -456,7 +456,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-11-10-r1';
+const BUILD = '2026-11-29u';
 (function () {
   let busy = false;
   async function check() {
@@ -468,7 +468,7 @@ const BUILD = '2026-11-10-r1';
       // 같은 버전으로는 한 번만 새로고침 (서버 반영이 늦을 때 왔다 갔다 하지 않게)
       if (m && m[1] !== BUILD && sessionStorage.getItem('sch.reloadTo') !== m[1]) {
         sessionStorage.setItem('sch.reloadTo', m[1]);
-        location.replace(location.pathname + '?v=' + m[1] + location.hash);
+        sessionStorage.setItem('app.updated', '1'); location.replace(location.pathname + '?v=' + m[1] + location.hash);
       }
     } catch (e) { }
     busy = false;
@@ -1358,6 +1358,13 @@ $('logBtn').addEventListener('click', async () => {
     $('logBody').innerHTML = h;
   } catch (e) { $('logBody').innerHTML = '<tr><td colspan="5">' + esc(errMsg(e)) + '</td></tr>'; }
 });
+</script>
+<script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
+(function () { try { if (!sessionStorage.getItem('app.updated')) return; sessionStorage.removeItem('app.updated');
+  var show = function () { var d = document.createElement('div'); d.textContent = '✅ 새 버전으로 업데이트되었어요'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1f7a4d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 </body>
 </html>
