@@ -250,6 +250,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <style>
@@ -288,7 +289,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=2"></script>
 <script>
 'use strict';
-const BUILD = '2026-11-29a';
+const BUILD = '2026-11-29b';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -464,7 +465,8 @@ function renderSide() {
   const st = DB && DB.stock;
   $('dbNote').textContent = DB ? '상품 ' + DB.products.length.toLocaleString('ko-KR') + '개 · 판매 데이터 ' + dLabel(DB.from) + ' ~ ' + dLabel(DB.to) + ' (거래 ' + DB.txN.toLocaleString('ko-KR') + '건)' : '지금은 샘플 상품이에요';
   if (DB && DB.stockT) $('dbNote').textContent += ' · 재고 ' + fmtT(DB.stockT) + ' 기준' + (Object.keys(DB.soldTx || {}).length ? ' (+판매 반영)' : '');
-  $('dbNote').classList.toggle('bad', !DB || !DB.bm); if (!DB) $('dbNote').textContent = '⚠ 샘플 상품이에요 — 바코드가 없어요. 📥 판매 데이터 + PMS를 올려 주세요'; else if (!DB.bm) $('dbNote').textContent += ' · ⚠ PMS 미적용 — 바코드가 전산 기준이 아니에요';
+  $('dbNote').classList.toggle('bad', !DB || !DB.bm);
+  setTimeout(() => { $('dbNote').title = $('dbNote').textContent; }, 0); if (!DB) $('dbNote').textContent = '⚠ 샘플 상품이에요 — 바코드가 없어요. 📥 판매 데이터 + PMS를 올려 주세요'; else if (!DB.bm) $('dbNote').textContent += ' · ⚠ PMS 미적용 — 바코드가 전산 기준이 아니에요';
   const info = DB ? '' : '<div class="info-strip">📥 오른쪽 위 <b>상품 · 판매 데이터 올리기</b>로 POS 판매 내역(엑셀)을 올리면 실제 인테리어 상품과 <b>자주 사는 구성</b>(욕실 1개소 · 2개소 등)이 여기 나와요.</div>';
   setHtml('info', info);
   $('BND').style.display = DB && DB.bundles && DB.bundles.length ? '' : 'none';

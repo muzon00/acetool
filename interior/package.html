@@ -192,6 +192,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -208,7 +209,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=2"></script>
 <script>
 'use strict';
-const BUILD = '2026-11-29a';
+const BUILD = '2026-11-29b';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) location.reload(); } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);

@@ -1,0 +1,107 @@
+/* 인테리어 상담 견적 — 리테일 테마 (빨간 헤더 · 흰 카드 · 굵은 가격 · 빨간 실행 버튼)
+   세 화면(index · package · board) 공통. 각 화면의 기본 스타일 뒤에 불러와서 덮어씀 */
+:root {
+  --navy: #c8102e;          /* 주 색: 빨강 (버튼 · 헤더 · 강조) */
+  --red: #c8102e;
+  --red-d: #9e0c24;
+  --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #8b8b8b;
+  --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7;
+  --r: 10px;
+}
+body { background: var(--bg); color: var(--ink); }
+
+/* ── 맨 위 헤더: 빨간 띠 + 아래 진한 선 ── */
+.top { background: var(--red) !important; border-bottom: 3px solid var(--red-d); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+.apptabs { background: rgba(0, 0, 0, .16) !important; border-radius: 10px !important; }
+.apptabs a { color: #ffe3e6 !important; letter-spacing: -.2px; }
+.apptabs a.on { background: #fff !important; color: var(--red) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.top .btn { background: #fff; color: var(--ink) !important; border-color: #fff; }
+.top .btn:hover { background: #fff5f6; }
+.top .note { color: #fff; }
+.top .note.bad { background: #fff4c2 !important; color: #6b4a00 !important; }
+.litebtn { border-color: rgba(255, 255, 255, .5) !important; background: rgba(0, 0, 0, .14) !important; color: #fff !important; }
+html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; }
+.instbtn.ready, .tools .instbtn.ready { background: #ffd24d !important; color: #1e1e1e !important; border-color: #ffd24d !important; }
+
+/* ── 버튼 ── */
+.btn { border-radius: 8px; border-color: #d6d6d6; color: var(--ink); font-weight: 800; transition: background .15s, border-color .15s, transform .1s; }
+.btn:hover { border-color: #bdbdbd; }
+.btn:active { transform: translateY(1px); }
+.btn.pri { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.pri:hover { background: var(--red-d); border-color: var(--red-d); }
+.btn.ghost { background: #fff; }
+
+/* ── 작업 줄 · 찾기 · 분류 칩 ── */
+.bar { background: #fff; border-bottom: 1px solid var(--line); }
+.bar > b { font-size: 1.05em; letter-spacing: -.3px; }
+.search { background: #fff !important; border: 1.5px solid #cfcfcf !important; border-radius: 8px !important; }
+.search:focus { outline: none; border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(200, 16, 46, .12); }
+.chips { background: #fff; }
+.chips button { border-radius: 8px; border-color: #d9d9d9; color: var(--ink2); font-weight: 700; }
+.chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chips button.brand { border-color: var(--red); color: var(--red); }
+.chips button.brand.on { background: var(--red); color: #fff; }
+.stkseg { border-radius: 8px !important; }
+
+/* ── 세트 · 패키지 · 시공비 버튼 줄 ── */
+.bundles { background: #fff; }
+.bundles button, .setbar button, .setbar a.boardlink { border-radius: 10px !important; border: 1px solid #e0e0e0 !important; border-left: 4px solid var(--red) !important; background: #fff !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.bundles button:hover, .setbar button:hover, .setbar a.boardlink:hover { background: #fff7f8 !important; }
+.bundles button small, .setbar button small, .setbar a.boardlink small { color: var(--ink3) !important; }
+
+/* ── 상품 카드: 흰 카드 · 회색 사진 칸 · 굵은 가격 · 빨간 담기 ── */
+.pgrid { gap: 12px; }
+.pcard { border-radius: 10px; border: 1px solid #e4e4e4; padding: 10px 10px 12px; transition: box-shadow .15s, transform .15s, border-color .15s; }
+.pcard:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .10); transform: translateY(-2px); border-color: #d4d4d4; }
+.pcard .ic { background: #f4f4f4 !important; border-radius: 8px; height: 78px; }
+.pcard .nm { font-weight: 800; color: var(--ink); letter-spacing: -.3px; }
+.pcard .pcode, .pcard .sp { color: var(--ink3); }
+.pcard .pcode b { color: var(--ink2); }
+.pcard .pr { font-size: 1.22em; font-weight: 900; letter-spacing: -.5px; color: var(--ink); }
+.pcard .add { background: var(--red); width: 36px; height: 36px; box-shadow: 0 2px 6px rgba(200, 16, 46, .35); }
+.pcard .add:hover { background: var(--red-d); }
+.pcard.in { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.pcard .cnt { background: var(--red); }
+.pcard .stk.ok { color: #1a7a43; }
+.pcard .mall { background: #fff; border: 1px solid #d6d6d6; color: var(--ink2); border-radius: 8px; }
+.pcard .mall:hover { border-color: var(--red); color: var(--red); }
+.badge.hot { background: #ffe9ec; color: var(--red); }
+.fabcat { background: var(--red) !important; border-color: var(--red) !important; }
+
+/* ── 견적서 종이: 위에 빨간 선 · 표 머리 회색 ── */
+.paperwrap { background: #e9e9e9; }
+.paper { border-top: 5px solid var(--red); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, .10); }
+.ph .lg { color: var(--red); }
+.pinfo { border-color: #333; }
+.pinfo label span { background: #f4f4f4; }
+table.qt th { background: #f4f4f4; }
+.ptot .g + div { color: var(--red); }
+
+/* ── 팝업 ── */
+.mbox { border-radius: 14px; }
+.mh { border-bottom: 3px solid var(--red); }
+.setcard { border-radius: 10px; border: 1px solid #e0e0e0; border-left: 4px solid var(--red); }
+.setcard:hover { background: #fff7f8; }
+.setcard .pr { color: var(--red); }
+.srow .role { background: #f4f4f4; color: var(--ink); }
+.drop { border-color: #d0d0d0; background: #fafafa; }
+
+/* ── 전체 인테리어 견적 · 상담 안내판 공통 ── */
+.mchips button.on { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; }
+.tabs button { border-radius: 8px !important; }
+.tabs button.on { background: #fff !important; color: var(--red) !important; }
+.tools button { border-radius: 8px !important; }
+.stage { background: #2a2a2a; }
+
+/* 인쇄는 흰 종이 그대로 */
+@media print { .paper { border-top: 0; box-shadow: none; } }
+
+/* 다듬기: 헤더를 낮게 (작은 버튼 · 긴 안내는 줄임표), 담은 카드는 연한 빨강 */
+.top { padding: 6px 12px; gap: 8px; }
+.top .btn.sm { min-height: 34px; font-size: .84em; padding: 0 10px; }
+.apptabs a { padding: 6px 11px; font-size: .88em; }
+.top .note { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76em; }
+.pcard.in { border-color: #f0a3ae; box-shadow: inset 0 0 0 1px #f0a3ae; background: #fffafa; }
+.top .litebtn { color: #fff !important; }
+html.lite .top .litebtn { color: #6b4300 !important; }
+.top .instbtn.ready { color: #1e1e1e !important; }
