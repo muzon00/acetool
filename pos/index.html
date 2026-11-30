@@ -216,6 +216,11 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
 .nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
+/* 월 전망 · 예정 매출 한눈에 */
+.nx-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.nx-chip { border: 1px solid var(--line); border-left: 4px solid var(--ink3); border-radius: 10px; padding: 8px 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 2px; }
+.nx-chip small { color: var(--ink2); font-size: .8em; } .nx-chip b { font-size: 1.1em; }
+tr.nx-wk td { background: var(--surface2); }
 /* 내판 · 외판 나누기 */
 .tsplit { margin-top: 10px; }
 .tsplit .tsp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -1414,7 +1419,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30h';
+const POS_BUILD = '2026-11-30i';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7713,7 +7718,7 @@ function mtNextFc(N) {
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
   return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, P, L, C, U, Ufull, rn, ro, F, T, GP, GR, tg };
 }
-function mtNextHtml(N, cfg, cLabel) {
+function mtNextHtml(N, cfg, cLabel, noList) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
   const rcTxt = x.recent.length ? x.recent.slice().reverse().map(v => (v % 100) + '월').join('·') : '';
   let k = kpi(Nm + ' 목표', x.T ? mtWon(x.T) : '-', x.T ? (x.GP ? '마진 ' + mtWon(x.GP) + (x.GR !== null ? ' · 마진율 ' + pct(x.GR) : '') : '마진 목표 없음') : '목표·설정 › 월 목표에 넣어 주세요', true) +
@@ -7766,9 +7771,10 @@ function mtNextHtml(N, cfg, cLabel) {
   const h5 = '<div class="card"><h2>⑤ ' + Nm + ' 예상 매출 · 마진 (' + (x.lastDay ? '1~' + x.lastDay + '일 실적 + 남은 날 예상' : '예정 매출 기준') + ')</h2><div class="kpis">' + k + '</div>' +
     table(['구분', '보수', '기본', '낙관', '목표'], rows) +
     '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + easy + '</p>' +
-    (x.open.length ? '<h3 class="ea-h">' + (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 매출 ' + x.open.length + '건 · ' + mtWon(x.P) + '</h3>' + ptab(x.open) : '<p class="muted">' + Nm + '에 등록된 예정 매출이 없어요.</p>') +
-    (x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
-    (x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
+    (noList ? '<p class="muted" style="margin:6px 0 0">예정 건 목록은 위 <b>📅 예정 매출 한눈에</b>에 있어요.</p>' : '') +
+    (noList ? '' : x.open.length ? '<h3 class="ea-h">' + (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 매출 ' + x.open.length + '건 · ' + mtWon(x.P) + '</h3>' + ptab(x.open) : '<p class="muted">' + Nm + '에 등록된 예정 매출이 없어요.</p>') +
+    (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
+    (!noList && x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
     '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
     (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문을 70%만 넣은 것. ' +
     '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
@@ -7788,13 +7794,47 @@ async function loadNext() {
   try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
   renderNext();
 }
+/* 📅 예정 매출 한눈에: 이 달 예정(주차별) + 연기돼서 넘어온 건 + 예정일 지났는데 안 들어온 건 — 전부 */
+function nxPlanBoard(N, x) {
+  const Nm = (N % 100) + '월', WD = ['일', '월', '화', '수', '목', '금', '토'], off = (dowOf(N * 100 + 1) + 6) % 7, dim = dimOf(N);
+  const wk = d => Math.floor((d % 100 - 1 + off) / 7) + 1;
+  const wkRange = w => { const a = Math.max(1, (w - 1) * 7 - off + 1), b = Math.min(dim, w * 7 - off); return (N % 100) + '/' + a + '~' + (N % 100) + '/' + b; };
+  const amt = p => Number(p.amt) || 0, sum = a => a.reduce((t, p) => t + amt(p), 0);
+  const day = p => p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d) + '(' + WD[dowOf(p.d)] + ')';
+  const tr = (p, tag) => '<tr><td style="white-space:nowrap">' + day(p) + '</td><td><b>' + esc(p.cust || '-') + '</b>' + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : '') + '</td><td>' + esc(p.mgr || '-') + '</td><td style="text-align:right;white-space:nowrap"><b>' + won(amt(p)) + '</b></td><td style="white-space:nowrap">' + tag + '</td></tr>';
+  const head = '<tr><th>날짜</th><th>거래처 · 메모</th><th>담당</th><th style="text-align:right">금액</th><th>상태</th></tr>';
+  const all = x.P + x.C + x.L, n = x.open.length + x.carry.length + x.late.length;
+  let h = '<div class="card"><div class="bk-h"><h2>📅 ' + Nm + ' 예정 매출 한눈에 · ' + n + '건 ' + mtWon(all) + '</h2><button class="btn" type="button" id="nxPlans2">✏️ 예정 매출 고치기 · 추가</button></div>';
+  if (!n) return h + '<p class="muted" style="margin:0">' + Nm + '에 예정된 외판 매출이 아직 없어요. 외판 담당자가 받은 견적 · 발주를 <b>예정 매출</b> 탭에 적으면 여기와 예상 매출에 바로 들어가요.</p></div>';
+  /* 요약 칩 */
+  const chip = (l, v, c) => '<div class="nx-chip" style="border-left-color:' + c + '"><small>' + l + '</small><b>' + v + '</b></div>';
+  h += '<div class="nx-chips">' + chip((x.lastDay ? '남은 날 ' : Nm + ' ') + '예정', x.open.length + '건 · ' + mtWon(x.P), 'var(--s1, #2563eb)') +
+    chip('연기돼서 넘어온 건', x.carry.length + '건 · ' + mtWon(x.C), '#d97706') + chip('예정일 지났는데 안 들어온 건', x.late.length + '건 · ' + mtWon(x.L), '#dc2626') +
+    (x.T ? chip('예정 매출 ÷ 목표', pct(all / x.T, 0), 'var(--ink3)') : '') + '</div>';
+  /* 넘어온 건 · 밀린 건 먼저 (날짜 확인이 필요한 것) */
+  if (x.carry.length || x.late.length) {
+    h += '<h3 class="ea-h">⚠️ 날짜 확인이 필요한 건 · ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) + '</h3><div class="scroll"><table>' + head +
+      x.carry.map(p => tr(p, '<span class="tag" style="background:#fff4e0;color:#92400e">' + esc(p.src && p.src.indexOf('회의') >= 0 ? '미뤄짐' : '⏸ 연기') + '</span>')).join('') +
+      x.late.map(p => tr(p, '<span class="tag" style="background:#fee2e2;color:#991b1b">안 들어옴</span>')).join('') + '</table></div>';
+  }
+  /* 이 달 예정: 주차별 */
+  if (x.open.length) {
+    const W = {}; x.open.forEach(p => { (W[wk(p.d)] = W[wk(p.d)] || []).push(p); });
+    let run = 0;
+    h += '<h3 class="ea-h">' + (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 · 주차별</h3><div class="scroll"><table>' + head +
+      Object.keys(W).map(Number).sort((a, b) => a - b).map(w => { const ps = W[w], ws = sum(ps); run += ws;
+        return '<tr class="nx-wk"><td colspan="3"><b>' + w + '주차</b> <small class="muted">' + wkRange(w) + '</small></td><td style="text-align:right;white-space:nowrap"><b>' + mtWon(ws) + '</b></td><td><small class="muted">누적 ' + mtWon(run) + '</small></td></tr>' +
+          ps.map(p => tr(p, '<span class="tag">📅 예정</span>')).join(''); }).join('') + '</table></div>';
+  }
+  return h + '<p class="muted" style="margin:6px 0 0">"안 들어옴"은 예정일이 지났는데 POS 외판에 같은 거래처 매출이 안 보이는 건이에요. 이미 받았으면 예정 매출 탭에서 <b>✅ 매출 반영됨</b>, 미뤄졌으면 날짜를 바꿔 주세요.</p></div>';
+}
 function renderNext() {
   /* 이번 달 · 다음 달 · 그다음 달. 1~19일은 이번 달, 20일부터는 다음 달이 기본 (월말 회의 준비) */
   const el = $('a-next'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
   if (!opts.includes(NX.ym)) NX.ym = td % 100 >= 20 ? opts[1] : opts[0];
   eaCache = {};
   const N = NX.ym, Nm = (N % 100) + '월', P = addMonths(N, -1), cfg = consCfg(), cLabel = cfg.scope === 'bath' ? '욕실 시공' : '시공';
-  const x = mtNextHtml(N, cfg, cLabel), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
+  const x = mtNextHtml(N, cfg, cLabel, true), fc = mtNextFc(N), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
   let h = '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<select id="nxYm" aria-label="전망할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (이번 달)' : m === opts[1] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
     '<button class="btn" id="nxPlans" type="button">예정 매출 등록하러 가기</button><button class="btn primary" id="nxPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
@@ -7810,6 +7850,7 @@ function renderNext() {
     '<p class="muted" style="margin:0 0 10px">매달 말 다음 달 목표 회의 전에 보세요. 예정 매출 탭에 견적·발주를 빠짐없이 적어 둘수록 예상이 정확해져요. 금액은 모두 <b>VAT 별도 실매출</b>이에요.</p>' +
     (!tg.total ? '<div class="banner warn"><b>' + ymLabel(N) + ' 목표가 아직 없어요.</b> 목표·설정 › 월 목표 등록에 매출 · 매출총이익 · 매총율 목표를 넣으면 목표 대비 비교와 할 일이 나와요. <button class="btn" type="button" id="nxSet">목표 넣으러 가기</button></div>' : (!tg.gp && (tg.gr === null || tg.gr === undefined) ? '<div class="banner warn">' + ymLabel(N) + ' <b>마진 목표</b>(매출총이익 또는 매총율)가 없어요. 목표·설정에 넣으면 마진 비교가 나와요.</div>' : '')) +
     '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + x.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>';
+  h += nxPlanBoard(N, fc);
   h += x.h5.replace('⑤ ', '① ');
   h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
     '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
@@ -7818,6 +7859,7 @@ function renderNext() {
   el.innerHTML = h;
   $('nxYm').addEventListener('change', e => { NX.ym = Number(e.target.value); renderNext(); });
   $('nxPlans').addEventListener('click', () => showAdminTab('plans'));
+  if ($('nxPlans2')) $('nxPlans2').addEventListener('click', () => showAdminTab('plans'));
   if ($('nxSet')) $('nxSet').addEventListener('click', () => showAdminTab('settings'));
   $('nxSave').addEventListener('click', async () => {
     const act = $('nxMemo').value.trim(); $('nxSave').disabled = true; $('nxMsg').textContent = '저장 중…';
