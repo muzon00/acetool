@@ -1414,7 +1414,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30f';
+const POS_BUILD = '2026-11-30g';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5822,7 +5822,8 @@ async function loadSettings() {
   if (T_PREFILL) {
     const [, ym, tot, gp, gr] = T_PREFILL; T_PREFILL = null;
     const f = v => v ? Number(v).toLocaleString('ko-KR') : '';
-    $('tYm').value = ym.slice(0, 4) + '-' + ym.slice(4); $('tTotal').value = f(tot); $('tN').value = ''; $('tO').value = ''; $('tGp').value = f(gp); $('tGr').value = gr || '';
+    const old0 = S.targets[Number(ym)] || {}, keep = old0.total === Number(tot);
+    $('tYm').value = ym.slice(0, 4) + '-' + ym.slice(4); $('tTotal').value = f(tot); $('tN').value = keep ? f(old0.n) : ''; $('tO').value = keep ? f(old0.o) : ''; $('tGp').value = f(gp); $('tGr').value = gr || '';
     ['tTotal', 'tN', 'tO', 'tGp'].forEach(syncAmt);
     $('tYm').scrollIntoView({ block: 'center' });
     const old = S.targets[Number(ym)];
@@ -7667,13 +7668,16 @@ function mtNextFc(N) {
   let yoy = null, cN = 0, lN = 0;
   recent.forEach((m, i) => { const l = eaAgg(m - 100, eaUpto(m)); if (l.days) { cN += ag[i].n; lN += l.n; } });
   if (lN > 0) yoy = cN / lN;
-  const ly = eaAgg(N - 100, 31), byLy = ly.days && yoy !== null ? ly.n * yoy : null;
+  /* 작년 같은 달 자료가 영업일의 80%도 안 되면(일부 날짜만 올라간 달) 작년 기준은 쓰지 않음 */
+  const ly = eaAgg(N - 100, 31), lyOk = ly.days >= bd * 0.8, byLy = lyOk && yoy !== null ? ly.n * yoy : null;
   const nv = [byLy, byRate].filter(v => v !== null && v > 0);
   const nMid = byLy !== null ? byLy : (byRate || 0), nLo = nv.length ? Math.min(...nv) : 0, nHi = nv.length ? Math.max(...nv) : 0;
   /* 외판 */
   const plans = S.plans || [], first = N * 100 + 1;
   const open = plans.filter(p => p.st === 'open' && ymOf(p.d) === N).sort((a, b) => a.d - b.d);
-  const late = plans.filter(p => p.st === 'open' && p.d < first && p.d >= addDaysInt(first, -60)).sort((a, b) => a.d - b.d);
+  /* 이미 POS에 같은 거래처 외판으로 들어온 건(예정일 -7 ~ +10일, 70% 이상)은 "안 들어온 건"에서 뺌 — 자동 완료가 안 된 건 두 번 세지 않게 */
+  const got = p => { let sum = 0; for (let k = -7; k <= 10; k++) { const dd = addDaysInt(p.d, k); (((S.detail || {})[ymOf(dd)] || {})[dayOf(dd)] || []).forEach(r => { if (r.g === 'o' && custKey(r.c) && custKey(r.c) === custKey(p.cust)) sum += Number(r.n) || 0; }); } return sum >= (Number(p.amt) || 0) * 0.7; };
+  const late = plans.filter(p => p.st === 'open' && p.d < first && p.d >= addDaysInt(first, -60) && !got(p)).sort((a, b) => a.d - b.d);
   /* 연기돼서 넘어온 건: 예정 매출 "⏸ 연기" (날짜가 이 달이거나, 지난 60일 안 날짜로 남아 있는 것) + 회의 자료 "빠진 매출"에 미뤄짐 → 이 달로 직접 적은 것 */
   const hold = plans.filter(p => p.st === 'hold' && (ymOf(p.d) === N || (p.d < first && p.d >= addDaysInt(first, -60)))).map(p => Object.assign({ src: '⏸ 연기 (예정 매출)' }, p));
   const seen = new Set(plans.filter(p => p.st === 'open' || p.st === 'hold' || p.st === 'done').map(p => custKey(p.cust) + '|' + Math.round(Number(p.amt) || 0)));
@@ -7681,11 +7685,14 @@ function mtNextFc(N) {
   Object.keys(memo).filter(k => /^r\d{6}$/.test(k) && Number(k.slice(1)) < N).forEach(k => ((memo[k] || {}).lost || []).forEach(x => {
     const a = Math.round(Number(x.a) || 0); if (x.k !== 'del' || Number(x.to) !== N || !a) return;
     const key = custKey(x.n) + '|' + a; if (seen.has(key)) return; seen.add(key);
+    /* 같은 거래처가 이미 이 달 예정 · 연기 · 안 들어온 건으로 있으면 (금액을 조금 다르게 적었어도) 한 번만 */
+    if (custKey(x.n) && open.concat(hold, late).some(p => custKey(p.cust) === custKey(x.n))) return;
     manual.push({ d: Number(k.slice(1)) * 100 + 1, cust: x.n || '(이름 없음)', amt: a, memo: x.m || '', mgr: '', src: '미뤄짐 (' + (Number(k.slice(5))) + '월 회의 자료)' });
   }));
   const carry = hold.concat(manual).sort((a, b) => a.d - b.d);
   const P = open.reduce((s, p) => s + (Number(p.amt) || 0), 0), L = late.reduce((s, p) => s + (Number(p.amt) || 0), 0), C = carry.reduce((s, p) => s + (Number(p.amt) || 0), 0);
-  const usualL = recent.map((m, i) => Math.max(0, ag[i].o - plans.filter(p => p.st === 'done' && ymOf(p.d) === m).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
+  /* 진행 중인 달(자료가 일부만 있는 달)은 외판을 한 달치로 늘려서 계산 */
+  const usualL = recent.map((m, i) => Math.max(0, ag[i].o * (eaLive(m) ? dimOf(m) / Math.max(1, eaUpto(m)) : 1) - plans.filter(p => p.st === 'done' && ymOf(p.d) === m).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
   const U = usualL.length ? usualL.reduce((s, v) => s + v, 0) / usualL.length : 0;
   /* 마진율: 최근 3개월 (상세 자료 있는 달만) → 없으면 작년 같은 달 */
   const dm = ag.filter(a => a.det), sum = (k, g) => dm.reduce((s, a) => s + a[k][g], 0);
@@ -7697,7 +7704,7 @@ function mtNextFc(N) {
   const tg = (S.targets || {})[N] || {}, T = tg.total || null;
   let GP = tg.gp || null, GR = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) / 100 : null;
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
-  return { N, bd, cnt, recent, mix, byRate, byLy, yoy, ly, open, late, carry, P, L, C, U, rn, ro, F, T, GP, GR, tg };
+  return { N, bd, cnt, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, P, L, C, U, rn, ro, F, T, GP, GR, tg };
 }
 function mtNextHtml(N, cfg, cLabel) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
@@ -7751,7 +7758,7 @@ function mtNextHtml(N, cfg, cLabel) {
     (x.open.length ? '<h3 class="ea-h">' + Nm + ' 예정 매출 ' + x.open.length + '건 · ' + mtWon(x.P) + '</h3>' + ptab(x.open) : '<p class="muted">' + Nm + '에 등록된 예정 매출이 없어요.</p>') +
     (x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
     (x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
-    '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
+    '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
     '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.U) + '). 보수는 안 들어온 건을 빼고 평소 주문을 70%만 넣은 것. ' +
     '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
   return { h5, say, acts };
