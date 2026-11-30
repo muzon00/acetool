@@ -216,6 +216,18 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
 .nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
+/* 월 전망 · 보수 · 보통 · 낙관 */
+.nx-scs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 8px; }
+.nx-sc { border: 1px solid var(--line); border-top: 5px solid var(--ink3); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.nx-sc.lo { border-top-color: #64748b; } .nx-sc.mid { border-top-color: #2563eb; box-shadow: 0 0 0 1px #2563eb33; } .nx-sc.hi { border-top-color: #16a34a; }
+.nx-sc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; } .nx-sc-h small { color: var(--ink3); font-size: .78em; }
+.nx-sc-v { font-size: 1.6em; font-weight: 900; letter-spacing: -.5px; margin: 4px 0 6px; }
+.nx-sc-bar { height: 8px; border-radius: 4px; background: var(--grid, #eee); overflow: hidden; } .nx-sc-bar i { display: block; height: 100%; background: currentColor; opacity: .55; }
+.nx-sc.lo .nx-sc-bar i { background: #64748b; } .nx-sc.mid .nx-sc-bar i { background: #2563eb; } .nx-sc.hi .nx-sc-bar i { background: #16a34a; }
+.nx-sc-r { font-size: .85em; margin-top: 4px; } .nx-sc .ok { color: var(--ok-ink, #15803d); font-weight: 700; } .nx-sc .bad { color: var(--bad-ink, #b91c1c); font-weight: 700; }
+.nx-sc dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 10px 0 0; font-size: .88em; } .nx-sc dt { color: var(--ink2); } .nx-sc dd { margin: 0; text-align: right; font-weight: 700; }
+.nx-sc-how { margin: 0 0 10px; font-size: .9em; } .nx-sc-how summary { cursor: pointer; color: var(--ink2); }
+@media (max-width: 760px) { .nx-scs { grid-template-columns: 1fr; } }
 /* 월 전망 · 예정 매출 한눈에 */
 .nx-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 4px 0 10px; }
 .nx-chip { border: 1px solid var(--line); border-left: 4px solid var(--ink3); border-radius: 10px; padding: 8px 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 2px; }
@@ -1419,7 +1431,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30j';
+const POS_BUILD = '2026-11-30k';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7680,7 +7692,10 @@ function mtNextFc(N) {
   /* 작년 같은 달 자료가 영업일의 80%도 안 되면(일부 날짜만 올라간 달) 작년 기준은 쓰지 않음 */
   const ly = eaAgg(N - 100, 31), lyOk = ly.days >= bd * 0.8, byLy = lyOk && yoy !== null ? ly.n * yoy * f : null;
   const nv = [byLy, byRate].filter(v => v !== null && v > 0);
-  const nMid = byLy !== null ? byLy : (byRate || 0), nLo = nv.length ? Math.min(...nv) : 0, nHi = nv.length ? Math.max(...nv) : 0;
+  /* 기준이 둘이면 낮은 값 보수 · 높은 값 낙관, 하나뿐이거나 거의 같으면 ±5% */
+  const nMid = byLy !== null ? byLy : (byRate || 0);
+  let nLo = nv.length ? Math.min(...nv) : 0, nHi = nv.length ? Math.max(...nv) : 0;
+  if (nMid && nLo > nMid * 0.95) nLo = nMid * 0.95; if (nMid && nHi < nMid * 1.05) nHi = nMid * 1.05;
   /* 외판 */
   const plans = S.plans || [], first = N * 100 + 1;
   const cut = N * 100 + lastDay;
@@ -7724,7 +7739,7 @@ function mtNextFc(N) {
   const ar = (g, r0) => act && act.det && act.net[g] ? act.mar[g] / act.net[g] : r0;
   const aN = act ? act.n : 0, aO = act ? act.o : 0, aM = act ? (ar('n', rn) !== null ? aN * ar('n', rn) : 0) + (ar('o', ro) !== null ? aO * ar('o', ro) : 0) : 0;
   const sc = (n, o) => { const m = aM + (rn !== null ? n * rn : 0) + (ro !== null ? o * ro : 0), N2 = aN + n, O2 = aO + o; return { n: N2, o: O2, tot: N2 + O2, mar: rn === null && ro === null && !act ? null : m, rate: (rn === null && ro === null && !act) || !(N2 + O2) ? null : m / (N2 + O2) }; };
-  const F = { lo: sc(nLo, P + C + U * 0.7), mid: sc(nMid, P + C + L + U), hi: sc(nHi, P + C + L + U) };
+  const F = { lo: sc(nLo, P + C + U * 0.7), mid: sc(nMid, P + C + L + U), hi: sc(nHi, P + C + L + U * 1.15) };
   const tg = (S.targets || {})[N] || {}, T = tg.total || null;
   let GP = tg.gp || null, GR = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) / 100 : null;
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
@@ -7734,7 +7749,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
   const rcTxt = x.recent.length ? x.recent.slice().reverse().map(v => (v % 100) + '월').join('·') : '';
   let k = kpi(Nm + ' 목표', x.T ? mtWon(x.T) : '-', x.T ? (x.GP ? '마진 ' + mtWon(x.GP) + (x.GR !== null ? ' · 마진율 ' + pct(x.GR) : '') : '마진 목표 없음') : '목표·설정 › 월 목표에 넣어 주세요', true) +
-    kpi('예상 매출 (기본)', mtWon(m.tot), (x.T ? '목표의 <b>' + pct(m.tot / x.T, 0) + '</b> · ' : '') + '보수 ' + mtWon(F.lo.tot) + ' ~ 낙관 ' + mtWon(F.hi.tot)) +
+    kpi('예상 매출 (보통)', mtWon(m.tot), (x.T ? '목표의 <b>' + pct(m.tot / x.T, 0) + '</b> · ' : '') + '보수 ' + mtWon(F.lo.tot) + ' ~ 낙관 ' + mtWon(F.hi.tot)) +
     kpi('예상 마진', m.mar !== null ? mtWon(m.mar) : '-', m.rate !== null ? '마진율 ' + pct(m.rate) + (x.GP ? ' · 목표의 ' + pct(m.mar / x.GP, 0) : '') : '상세 자료가 없어요') +
     kpi('예정 매출 (외판)', mtWon(x.P + x.C + x.L), (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 ' + x.open.length + '건 ' + mtWon(x.P) + ((x.carry.length + x.late.length) ? ' · 연기 · 밀린 ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) : ''));
   if (x.lastDay) k = kpi(Nm + ' 지금까지 실적', mtWon(x.aN + x.aO), '1~' + x.lastDay + '일' + (x.T ? ' · 목표의 <b>' + pct((x.aN + x.aO) / x.T, 0) + '</b>' : '') + ' · 마진 ' + mtWon(x.aM) + ((x.aN + x.aO) ? ' (' + pct(x.aM / (x.aN + x.aO)) + ')' : ''), true) + k;
@@ -7750,7 +7765,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
     ['외판 · ' + (x.lastDay ? '남은 날' : Nm) + ' 예정 매출', mtWon(x.P), mtWon(x.P), mtWon(x.P), ''],
     ['외판 · 연기돼서 넘어온 건', mtWon(x.C), mtWon(x.C), mtWon(x.C), ''],
     ['외판 · 예정일 지났는데 안 들어온 건', '-', mtWon(x.L), mtWon(x.L), ''],
-    ['외판 · 평소 주문 (예정에 없던 것' + (x.lastDay ? ', 남은 날' : '') + ')', mtWon(x.U * 0.7), mtWon(x.U), mtWon(x.U), ''],
+    ['외판 · 평소 주문 (예정에 없던 것' + (x.lastDay ? ', 남은 날' : '') + ')', mtWon(x.U * 0.7), mtWon(x.U), mtWon(x.U * 1.15), ''],
     row('<b>합계</b>', s => '<b>' + mtWon(s.tot) + '</b>', x.T ? '<b>' + mtWon(x.T) + '</b>' : '-'),
     row('목표 달성률', s => x.T ? pct(s.tot / x.T, 0) : '-', ''),
     row('마진 (남은 돈)', s => s.mar !== null ? mtWon(s.mar) : '-', x.GP ? mtWon(x.GP) : '-'),
@@ -7780,15 +7795,32 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   }
   if (cfg.T) acts.push(cLabel + ' 목표 ' + cfg.T + '건 — 상담만 하고 계약 안 한 고객 다시 연락 · 견적서 빨리 보내기 · 홍보 한 번 더');
   const ptab = (list, more) => table(['예정일', '거래처', '담당', '금액'], list.slice(0, 12).map(p => [mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (list.length > 12 ? '<p class="muted">…외 ' + (list.length - 12) + '건</p>' : '');
-  const h5 = '<div class="card"><h2>⑤ ' + Nm + ' 예상 매출 · 마진 (' + (x.lastDay ? '1~' + x.lastDay + '일 실적 + 남은 날 예상' : '예정 매출 기준') + ')</h2><div class="kpis">' + k + '</div>' +
-    table(['구분', '보수', '기본', '낙관', '목표'], rows) +
+  /* 보수 · 보통 · 낙관 나란히 */
+  const scCard = (key, ttl, sub, s2, cls) => {
+    const gap = x.T ? s2.tot - x.T : null, mg = x.GP && s2.mar !== null ? s2.mar - x.GP : null;
+    return '<div class="nx-sc ' + cls + '"><div class="nx-sc-h"><b>' + ttl + '</b><small>' + sub + '</small></div>' +
+      '<div class="nx-sc-v">' + mtWon(s2.tot) + '</div>' +
+      (x.T ? '<div class="nx-sc-bar"><i style="width:' + Math.min(100, s2.tot / x.T * 100).toFixed(0) + '%"></i></div><div class="nx-sc-r">목표의 <b>' + pct(s2.tot / x.T, 0) + '</b> · ' + (gap >= 0 ? '<span class="ok">' + mtSW(gap) + '</span>' : '<span class="bad">' + mtWon(-gap) + ' 부족</span>') + '</div>' : '') +
+      '<dl><dt>매장 (내판)</dt><dd>' + mtWon(s2.n) + '</dd><dt>외판</dt><dd>' + mtWon(s2.o) + '</dd>' +
+      '<dt>마진</dt><dd>' + (s2.mar !== null ? mtWon(s2.mar) + (mg !== null ? ' <small class="' + (mg >= 0 ? 'ok' : 'bad') + '">' + (mg >= 0 ? '+' + mtWon(mg) : mtWon(-mg) + ' 부족') + '</small>' : '') : '-') + '</dd>' +
+      '<dt>마진율</dt><dd>' + (s2.rate !== null ? pct(s2.rate) + (x.GR !== null ? ' <small class="muted">목표 ' + pct(x.GR) + '</small>' : '') : '-') + '</dd></dl></div>';
+  };
+  const scen = '<div class="nx-scs">' +
+    scCard('lo', '🛡 보수', '안 좋게 잡으면', F.lo, 'lo') + scCard('mid', '⚖️ 보통', '지금 흐름대로', F.mid, 'mid') + scCard('hi', '🚀 낙관', '잘 풀리면', F.hi, 'hi') + '</div>' +
+    '<details class="nx-sc-how"><summary>세 가지는 어떻게 다른가요?</summary><ul class="mt-say" style="font-size:.92em">' +
+    '<li><b>🛡 보수</b>: 매장은 두 가지 예상 중 낮은 값(최소 −5%) · 예정 매출과 연기 건만 받고 <b>예정일 지났는데 안 들어온 건은 못 받는다</b>고 봄 · 평소 외판 주문 70%</li>' +
+    '<li><b>⚖️ 보통</b>: 매장은 작년 ' + Nm + ' × 요즘 작년 대비 흐름 · 예정 · 연기 · 안 들어온 건 모두 받음 · 평소 외판 주문 100%</li>' +
+    '<li><b>🚀 낙관</b>: 매장은 높은 값(최소 +5%) · 예정 건 모두 받음 · 평소 외판 주문 115%</li>' +
+    (x.lastDay ? '<li>세 가지 모두 1~' + x.lastDay + '일 실제 실적은 똑같이 들어가고, 남은 ' + x.remBd + '일만 다르게 잡아요.</li>' : '') + '</ul></details>';
+  const h5 = '<div class="card"><h2>⑤ ' + Nm + ' 예상 매출 · 마진 (' + (x.lastDay ? '1~' + x.lastDay + '일 실적 + 남은 날 예상' : '예정 매출 기준') + ')</h2>' + scen + '<div class="kpis">' + k + '</div>' +
+    table(['구분', '보수', '보통', '낙관', '목표'], rows) +
     '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + easy + '</p>' +
     (noList ? '<p class="muted" style="margin:6px 0 0">예정 건 목록은 위 <b>📅 예정 매출 한눈에</b>에 있어요.</p>' : '') +
     (noList ? '' : x.open.length ? '<h3 class="ea-h">' + (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 매출 ' + x.open.length + '건 · ' + mtWon(x.P) + '</h3>' + ptab(x.open) : '<p class="muted">' + Nm + '에 등록된 예정 매출이 없어요.</p>') +
     (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
     (!noList && x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
     '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
-    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문을 70%만 넣은 것. ' +
+    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
     '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
   return { h5, say, acts };
 }
