@@ -1434,7 +1434,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30o';
+const POS_BUILD = '2026-11-30p';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7706,6 +7706,14 @@ const mtLostList = a => a.map(x => esc(x.n || '(이름 없음)') + ' ' + mtWon(x
    내판 = 작년 같은 달 내판 × 최근 3개월 전년 대비 (계절 반영) / 최근 3개월 요일별 하루 평균 × 그 달 영업일 — 둘 중 낮은 값 보수 · 높은 값 낙관
    외판 = 예정 매출(열린 건) + 평소 외판(최근 3개월 외판 − 그달 완료된 예정 건 = 예정에 없이 들어온 소액·재주문)
    + 지난달에서 넘어온 건(⏸ 연기 · 회의 자료에 미뤄짐 → 이 달 · 예정일 지났는데 안 들어온 건). 보수는 평소 외판 70%만 · 안 들어온 건 뺌. 마진 = 내판 · 외판 각각 최근 3개월 마진율 */
+/* 수주팀 한 달: 수주팀 자료(전산 판매번호별)가 있으면 그 자료, 없으면 POS 담당 "김선재" 외판을 날짜 · 거래처별로 묶어 1건 */
+function nxSjMonth(m) {
+  const F = typeof VC !== 'undefined' && VC.sj && VC.sj[m] && (VC.sj[m].rows || []).length ? VC.sj[m] : null, G = {};
+  if (F) F.rows.filter(x => vcSjInc(F, x.c, x)).forEach(x => { const k = x.no || (x.d + '|' + vcKey(x.c)); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.net) || 0; g.m += Number(x.mar) || 0; });
+  else Object.keys((S.detail || {})[m] || {}).forEach(dd => (S.detail[m][dd] || []).forEach(x => { if (x.g === 'o' && vcSJ(x.m)) { const k = dd + '|' + custKey(x.c); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.n) || 0; g.m += Number(x.r) || 0; } }));
+  let n = 0, sv = 0, mr = 0, all = 0, allM = 0; Object.values(G).forEach(g => { all += g.v; allM += g.m; if (g.v > 0) { n++; sv += g.v; mr += g.m; } });
+  return { n, s: sv, r: mr, net: all, netM: allM, src: F ? 'file' : 'pos' };
+}
 function mtNextFc(N) {
   const hol = {}; ((S.settings || {}).holidays || []).forEach(x => { hol[x] = 1; });
   const dim = dimOf(N), cnt = { '평일': 0, '토': 0, '일': 0 }; let bd = 0;
@@ -7767,23 +7775,35 @@ function mtNextFc(N) {
   /* 진행 중인 달(자료가 일부만 있는 달)은 외판을 한 달치로 늘려서 계산 */
   /* 예정 매출로 들어온 건(완료 + 완료 처리를 안 했지만 실제로 들어온 예정 · 연기 건)은 빼고, 3개월이면 가운데 값
      — 예정에 안 적은 큰 건이 한 달에 몰려도 평소 주문이 부풀지 않게 */
-  const usualL = recent.map((m, i) => Math.max(0, ag[i].o * (eaLive(m) ? dimOf(m) / Math.max(1, eaUpto(m)) : 1) - allP.filter(p => ymOf(p.d) === m && (p.st === 'done' || ((p.st === 'open' || p.st === 'hold') && got(p)))).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
-  const uS = usualL.slice().sort((a, b) => a - b), Ufull = !uS.length ? 0 : uS.length >= 3 ? uS[1] : uS.reduce((s, v) => s + v, 0) / uS.length, U = Ufull * f;
+  /* 수주팀은 따로: 평소 외판 = 외판 − 수주팀 매출 − 예정 매출로 들어온 일반 건 (수주팀 예정 건은 수주팀 매출 안에 이미 있음) */
+  const scM = m => eaLive(m) ? dimOf(m) / Math.max(1, eaUpto(m)) : 1, sjM = recent.map(m => nxSjMonth(m));
+  const med = a => { const z = a.slice().sort((p, q) => p - q); return !z.length ? 0 : z.length >= 3 ? z[1] : z.reduce((t, v) => t + v, 0) / z.length; };
+  const usualL = recent.map((m, i) => Math.max(0, (ag[i].o - Math.max(0, sjM[i].net)) * scM(m) - allP.filter(p => ymOf(p.d) === m && !planSJ(p) && (p.st === 'done' || ((p.st === 'open' || p.st === 'hold') && got(p)))).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
+  const Ufull = med(usualL), U = Ufull * f;
+  const sjL = recent.map((m, i) => Math.max(0, sjM[i].net) * scM(m)), sjBaseFull = med(sjL), sjBase = sjBaseFull * f;
+  /* 예정 · 연기 · 안 들어온 건을 수주팀 / 일반으로 나눔 */
+  const amtS = (a, w) => a.filter(p => planSJ(p) === w).reduce((s, p) => s + (Number(p.amt) || 0), 0);
+  const Pn = amtS(open, false), Cn = amtS(carry, false), Ln = amtS(late, false), Psj = amtS(open, true), Csj = amtS(carry, true), Lsj = amtS(late, true);
+  /* 수주팀 = 예정에 적은 수주팀 건과 평소 수주팀 매출 중 큰 값 (둘을 더하지 않음 — 평소 매출 안에 예정 건이 들어 있으니) */
+  const sjLo = Math.max(Psj + Csj, sjBase * 0.7), sjMid = Math.max(Psj + Csj + Lsj, sjBase), sjHi = Math.max(Psj + Csj + Lsj, sjBase * 1.15);
   /* 마진율: 최근 3개월 (상세 자료 있는 달만) → 없으면 작년 같은 달 */
   const dm = ag.filter(a => a.det), sum = (k, g) => dm.reduce((s, a) => s + a[k][g], 0);
   let rn = dm.length && sum('net', 'n') ? sum('mar', 'n') / sum('net', 'n') : null, ro = dm.length && sum('net', 'o') ? sum('mar', 'o') / sum('net', 'o') : null;
   if (rn === null && ly.det && ly.net.n) rn = ly.mar.n / ly.net.n;
   if (ro === null && ly.det && ly.net.o) ro = ly.mar.o / ly.net.o;
+  /* 수주팀 마진율 · 수주팀 뺀 외판 마진율 (상세 자료 있는 달) */
+  let sS = 0, sR = 0; recent.forEach((m, i) => { if (ag[i].det) { sS += sjM[i].net; sR += sjM[i].netM; } });
+  const rsj = sS > 0 ? sR / sS : ro, oRest = dm.length ? sum('net', 'o') - sS : 0, roN = oRest > 0 && ro !== null ? Math.max(0, (sum('mar', 'o') - sR) / oRest) : ro;
   /* 실적(있으면) + 남은 날 예상. 실적 마진은 상세 자료의 실제 마진 */
   /* 실적 마진: 상세 자료의 마진율 × 일별 매출 (상세가 빠진 날이 있어도 마진이 작게 나오지 않게) */
   const ar = (g, r0) => act && act.det && act.net[g] ? act.mar[g] / act.net[g] : r0;
   const aN = act ? act.n : 0, aO = act ? act.o : 0, aM = act ? (ar('n', rn) !== null ? aN * ar('n', rn) : 0) + (ar('o', ro) !== null ? aO * ar('o', ro) : 0) : 0;
-  const sc = (n, o) => { const m = aM + (rn !== null ? n * rn : 0) + (ro !== null ? o * ro : 0), N2 = aN + n, O2 = aO + o; return { n: N2, o: O2, tot: N2 + O2, mar: rn === null && ro === null && !act ? null : m, rate: (rn === null && ro === null && !act) || !(N2 + O2) ? null : m / (N2 + O2) }; };
-  const F = { lo: sc(nLo, P + C + U * 0.7), mid: sc(nMid, P + C + L + U), hi: sc(nHi, P + C + L + U * 1.15) };
+  const sc = (n, oN, oS) => { const o = oN + oS, m = aM + (rn !== null ? n * rn : 0) + (roN !== null ? oN * roN : 0) + (rsj !== null ? oS * rsj : 0), N2 = aN + n, O2 = aO + o; return { n: N2, o: O2, sj: oS, tot: N2 + O2, mar: rn === null && ro === null && !act ? null : m, rate: (rn === null && ro === null && !act) || !(N2 + O2) ? null : m / (N2 + O2) }; };
+  const F = { lo: sc(nLo, Pn + Cn + U * 0.7, sjLo), mid: sc(nMid, Pn + Cn + Ln + U, sjMid), hi: sc(nHi, Pn + Cn + Ln + U * 1.15, sjHi) };
   const tg = (S.targets || {})[N] || {}, T = tg.total || null;
   let GP = tg.gp || null, GR = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) / 100 : null;
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
-  return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, stale, uncP, usualL, P, L, C, U, Ufull, rn, ro, F, T, GP, GR, tg };
+  return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, stale, uncP, usualL, P, L, C, U, Ufull, Pn, Cn, Ln, Psj, Csj, Lsj, sjBase, sjBaseFull, sjL, sjM, sjLo, sjMid, sjHi, rsj, roN, rn, ro, F, T, GP, GR, tg };
 }
 function mtNextHtml(N, cfg, cLabel, noList) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
@@ -7802,10 +7822,11 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   const rows = [
     row('매장 (내판)' + (x.lastDay ? ' · 실적 포함' : ''), s => mtWon(s.n), x.tg.n ? mtWon(x.tg.n) : '-'),
     ...(x.lastDay ? [['외판 · 지금까지 실적 (1~' + x.lastDay + '일)', mtWon(x.aO), mtWon(x.aO), mtWon(x.aO), x.tg.o ? '외판 목표 ' + mtWon(x.tg.o) : '']] : []),
-    ['외판 · ' + (x.lastDay ? '남은 날' : Nm) + ' 예정 매출', mtWon(x.P), mtWon(x.P), mtWon(x.P), ''],
-    ['외판 · 연기돼서 넘어온 건', mtWon(x.C), mtWon(x.C), mtWon(x.C), ''],
-    ['외판 · 예정일 지났는데 안 들어온 건', '-', mtWon(x.L), mtWon(x.L), ''],
-    ['외판 · 평소 주문 (예정에 없던 것' + (x.lastDay ? ', 남은 날' : '') + ')', mtWon(x.U * 0.7), mtWon(x.U), mtWon(x.U * 1.15), ''],
+    ['외판 · ' + (x.lastDay ? '남은 날' : Nm) + ' 예정 매출 (수주팀 뺌)', mtWon(x.Pn), mtWon(x.Pn), mtWon(x.Pn), ''],
+    ['외판 · 연기돼서 넘어온 건 (수주팀 뺌)', mtWon(x.Cn), mtWon(x.Cn), mtWon(x.Cn), ''],
+    ['외판 · 예정일 지났는데 안 들어온 건 (수주팀 뺌)', '-', mtWon(x.Ln), mtWon(x.Ln), ''],
+    ['외판 · 평소 주문 (수주팀 · 예정 건 뺌' + (x.lastDay ? ', 남은 날' : '') + ')', mtWon(x.U * 0.7), mtWon(x.U), mtWon(x.U * 1.15), ''],
+    ['🏗️ 수주팀 <small class="muted">(예정 ' + mtWon(x.Psj + x.Csj + x.Lsj) + ' · 평소 ' + mtWon(x.sjBase) + ' 중 큰 값)</small>', mtWon(x.sjLo), mtWon(x.sjMid), mtWon(x.sjHi), ''],
     row('<b>합계</b>', s => '<b>' + mtWon(s.tot) + '</b>', x.T ? '<b>' + mtWon(x.T) + '</b>' : '-'),
     row('목표 달성률', s => x.T ? pct(s.tot / x.T, 0) : '-', ''),
     row('마진 (남은 돈)', s => s.mar !== null ? mtWon(s.mar) : '-', x.GP ? mtWon(x.GP) : '-'),
@@ -7861,8 +7882,9 @@ function mtNextHtml(N, cfg, cLabel, noList) {
     (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), sjTag(p) + esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
     (!noList && x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
     '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
-    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 금액 ' + x.usualL.map(v => mtWon(v)).join(' · ') + (x.usualL.length >= 3 ? '의 가운데 값 ' : ' 평균 ') + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
-    '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
+    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 수주팀 매출과 예정 매출로 들어온 건을 뺀 금액 ' + x.usualL.map(v => mtWon(v)).join(' · ') + (x.usualL.length >= 3 ? '의 가운데 값 ' : ' 평균 ') + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
+    '<b>🏗️ 수주팀</b>: 따로 계산 — 최근 3개월 수주팀 매출 ' + x.sjL.map(v => mtWon(v)).join(' · ') + '의 ' + (x.sjL.length >= 3 ? '가운데 값' : '평균') + ' ' + mtWon(x.sjBaseFull) + '과 ' + Nm + ' 예정에 적은 수주팀 건 중 <b>큰 값 하나만</b> 넣어요 (평소 매출 안에 예정 건이 들어 있어서 둘을 더하면 두 번 세져요). ' +
+    '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판(수주팀 뺌) ' + (x.roN !== null ? pct(x.roN) : '-') + ' · 수주팀 ' + (x.rsj !== null ? pct(x.rsj) : '-') + '로 계산.</p></div>';
   return { h5, say, acts };
 }
 /* ===================== 📈 다음 달 전망 (매달 월말 회의 준비) =====================
@@ -7924,12 +7946,8 @@ function nxHist(N) {
   const ms = []; for (let k = 1; ms.length < 6 && k <= 12; k++) { const m = addMonths(N, -k); if (eaLive(m)) continue; if (Object.keys((S.daily || {})[m] || {}).length) ms.push(m); }
   const sj = { n: 0, s: 0, r: 0, per: [], src: {} }, cs = { n: 0, s: 0, r: 0, per: [] };
   ms.forEach(m => {
-    let n = 0, sum = 0, mar = 0; const F = VC.sj && VC.sj[m] && (VC.sj[m].rows || []).length ? VC.sj[m] : null;
-    const G = {};
-    if (F) { F.rows.filter(x => vcSjInc(F, x.c, x)).forEach(x => { const k = x.no || (x.d + '|' + vcKey(x.c)); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.net) || 0; g.m += Number(x.mar) || 0; }); sj.src[m] = 'file'; }
-    else { Object.keys((S.detail || {})[m] || {}).forEach(dd => (S.detail[m][dd] || []).forEach(x => { if (x.g === 'o' && vcSJ(x.m)) { const k = dd + '|' + custKey(x.c); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.n) || 0; g.m += Number(x.r) || 0; } })); sj.src[m] = 'pos'; }
-    Object.values(G).forEach(g => { if (g.v > 0) { n++; sum += g.v; mar += g.m; } });
-    sj.n += n; sj.s += sum; sj.r += mar; sj.per.push(n);
+    const q = nxSjMonth(m); sj.src[m] = q.src;
+    sj.n += q.n; sj.s += q.s; sj.r += q.r; sj.per.push(q.n);
     const rs = (S.cons || []).filter(r => !r.cx && r.d && ymOf(r.d) === m && (Number(r.net) || 0) > 0);
     cs.n += rs.length; cs.s += rs.reduce((t, r) => t + (Number(r.net) || 0), 0); cs.r += rs.reduce((t, r) => t + (Number(r.mar) || 0), 0); cs.per.push(rs.length);
   });
@@ -7953,20 +7971,22 @@ function nxGapHtml(N, x) {
   const addS = sN * sj.avg, addC = cN * cs.avg, mS = addS * (sj.rate || 0), mC = addC * (cs.rate || 0);
   const tot2 = m.tot + addS + addC, mar2 = (m.mar || 0) + mS + mC, rate2 = tot2 ? mar2 / tot2 : null;
   const only = (o, l) => o.avg ? Math.ceil(G / o.avg) + '건' : '-';
-  const row = (l, n, avg, add, rt, mr) => [l, n ? '<b>' + n + '건</b>' : '-', avg ? mtWon(avg) : '-', n ? '<b>' + mtWon(add) + '</b>' : '-', rt !== null && rt !== undefined ? pct(rt) : '-', n ? mtWon(mr) : '-'];
+  const f1 = v => (Math.round(v * 10) / 10).toString();
+  const row = (l, o, n, add, mr) => [l, f1(o.mon) + '건 <small class="muted">(' + mtWon(o.mon * o.avg) + ')</small>', n ? '<b>+' + n + '건</b>' : '-', '<b>' + Math.round(o.mon + n) + '건</b>', o.avg ? mtWon(o.avg) : '-', n ? '<b>' + mtWon(add) + '</b>' : '-', o.rate !== null && o.rate !== undefined ? pct(o.rate) : '-', n ? mtWon(mr) : '-'];
   h += '<p class="mt-easy" style="margin-top:0">💬 <b>이렇게 채우겠습니다</b> · ⚖️ 보통 예상 <b>' + mtWon(m.tot) + '</b>은 목표 ' + mtWon(T) + '보다 <b>' + mtWon(G) + '</b> 모자라요. ' +
-    (sN ? '<b>🏗️ 수주팀 ' + mtWon(sj.avg) + '짜리 ' + sN + '건</b>' : '') + (sN && cN ? ' + ' : '') + (cN ? '<b>🛁 인테리어 시공 ' + mtWon(cs.avg) + '짜리 ' + cN + '건</b>' : '') +
-    '을 더 하면 <b>' + mtWon(tot2) + '</b>(목표의 ' + pct(tot2 / T, 0) + ')로 목표를 채워요.' +
+    '보통 예상에는 평소 수준이 이미 들어 있어요 — 인테리어 시공 <b>월평균 ' + f1(cs.mon) + '건</b>, 수주팀 <b>월평균 ' + f1(sj.mon) + '건</b>(보통 예상 속 수주팀 ' + mtWon(x.sjMid) + '). 여기에 ' +
+    (cN ? '<b>🛁 인테리어 시공 ' + cN + '건 더(→ ' + Math.round(cs.mon + cN) + '건, 건당 ' + mtWon(cs.avg) + ')</b>' : '') + (sN && cN ? ' + ' : '') + (sN ? '<b>🏗️ 수주팀 ' + sN + '건 더(→ ' + Math.round(sj.mon + sN) + '건, 건당 ' + mtWon(sj.avg) + ')</b>' : '') +
+    '을 하면 <b>' + mtWon(tot2) + '</b>(목표의 ' + pct(tot2 / T, 0) + ')로 목표를 채워요.' +
     (x.GP && m.mar !== null ? ' 마진은 ' + mtWon(mar2) + '(' + pct(rate2) + ')로 목표 ' + mtWon(x.GP) + ' ' + (mar2 >= x.GP ? '<b>달성</b>.' : '대비 <b>' + mtWon(x.GP - mar2) + ' 부족</b>.') : '') + '</p>';
-  NX.gapSay = '목표까지 ' + mtWon(G) + '이 모자라 ' + [sN ? '<b>수주팀 ' + sN + '건(건당 약 ' + mtWon(sj.avg) + ')</b>' : '', cN ? '<b>인테리어 시공 ' + cN + '건(건당 약 ' + mtWon(cs.avg) + ')</b>' : ''].filter(Boolean).join('과 ') + '을 더 해서 ' + mtWon(tot2) + '으로 목표를 달성하겠습니다.';
-  h += table(['구분', '더 할 건수', '건당 평균', '더해지는 매출', '마진율', '더해지는 마진'], [
-    row('🏗️ 수주팀', sN, sj.avg, addS, sj.rate, mS), row('🛁 인테리어 시공', cN, cs.avg, addC, cs.rate, mC),
-    ['<b>합계</b>', (sN + cN) + '건', '', '<b>' + mtWon(addS + addC) + '</b>', rate2 !== null ? '전체 ' + pct(rate2) : '-', mtWon(mS + mC)]]);
+  NX.gapSay = '목표까지 ' + mtWon(G) + '이 모자라, ' + [cN ? '<b>인테리어 시공을 월평균 ' + f1(cs.mon) + '건에서 ' + cN + '건 더 해 ' + Math.round(cs.mon + cN) + '건</b>(건당 약 ' + mtWon(cs.avg) + ')' : '', sN ? '<b>수주팀을 월평균 ' + f1(sj.mon) + '건에서 ' + sN + '건 더 해 ' + Math.round(sj.mon + sN) + '건</b>(건당 약 ' + mtWon(sj.avg) + ')' : ''].filter(Boolean).join(', ') + '으로 ' + mtWon(tot2) + '을 만들어 목표를 달성하겠습니다.';
+  h += table(['구분', '월평균 <small>(이미 예상에 들어 있음)</small>', '추가', Nm + ' 목표 건수', '건당 평균', '더해지는 매출', '마진율', '더해지는 마진'], [
+    row('🛁 인테리어 시공', cs, cN, addC, mC), row('🏗️ 수주팀', sj, sN, addS, mS),
+    ['<b>합계</b>', '', '<b>+' + (sN + cN) + '건</b>', '', '', '<b>' + mtWon(addS + addC) + '</b>', rate2 !== null ? '전체 ' + pct(rate2) : '-', mtWon(mS + mC)]]);
   /* 마진 목표까지 모자라면 시공(마진 높음) 몇 건 더 */
   if (x.GP && m.mar !== null && mar2 < x.GP && cs.avg && cs.rate) { const k = Math.ceil((x.GP - mar2) / (cs.avg * cs.rate)); h += '<p class="mt-easy">💡 마진 목표 ' + mtWon(x.GP) + '까지 채우려면 <b>인테리어 시공 ' + k + '건</b>을 더 하면 돼요 (시공 마진율 ' + pct(cs.rate) + ' — 수주팀 ' + (sj.rate !== null ? pct(sj.rate) : '-') + '보다 높아서 마진에 유리).</p>'; }
-  h += '<h3 class="ea-h">참고 · 한 가지로만 채우면</h3><ul class="mt-say" style="font-size:.92em"><li>수주팀만: <b>' + only(sj) + '</b> (지난 6개월 월평균 ' + sj.mon.toFixed(1) + '건 · 가장 많은 달 ' + sj.max + '건)</li><li>인테리어 시공만: <b>' + only(cs) + '</b> (지난 6개월 월평균 ' + cs.mon.toFixed(1) + '건 · 가장 많은 달 ' + cs.max + '건)</li></ul>';
+  h += '<h3 class="ea-h">참고 · 한 가지로만 채우면</h3><ul class="mt-say" style="font-size:.92em"><li>수주팀만: 월평균보다 <b>' + only(sj) + '</b> 더 (지난 6개월 월평균 ' + sj.mon.toFixed(1) + '건 · 가장 많은 달 ' + sj.max + '건)</li><li>인테리어 시공만: 월평균보다 <b>' + only(cs) + '</b> 더 (지난 6개월 월평균 ' + cs.mon.toFixed(1) + '건 · 가장 많은 달 ' + cs.max + '건)</li></ul>';
   const fileM = H.ms.filter(m2 => sj.src[m2] === 'file').length;
-  h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 김선재 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 김선재 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요.</p></div>';
+  h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 김선재 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 김선재 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요. <b>월평균만큼은 보통 예상에 이미 들어 있어서</b>(시공은 매장 매출 안, 수주팀은 따로 계산) 위 "추가"는 평소보다 <b>더</b> 하는 건수예요.</p></div>';
   h += '';
   return h;
 }
