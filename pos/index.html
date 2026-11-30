@@ -243,6 +243,7 @@ body.mt-printing #a-final .fd-sec { break-inside: avoid; box-shadow: none; }
 @media (max-width: 760px) { .nx-scs { grid-template-columns: 1fr; } }
 /* 월 전망 · 예정 매출 한눈에 */
 .tag.sjtag { background: #ede9fe; color: #5b21b6; font-weight: 700; white-space: nowrap; }
+.punc.psj { color: #5b21b6; }
 .tag.unctag { background: #fef3c7; color: #92400e; font-weight: 700; white-space: nowrap; }
 .punc { display: inline-flex; align-items: center; gap: 4px; font-size: .8em; color: var(--ink2); margin-top: 4px; cursor: pointer; white-space: nowrap; }
 .nx-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 4px 0 10px; }
@@ -1466,7 +1467,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30z';
+const POS_BUILD = '2026-12-01a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4517,7 +4518,8 @@ function sjNames() { const a = (S.settings && S.settings.sjNames) || []; return 
 const sjLabel = () => sjNames().join(' · ');
 function sjHas(v) { const t = String(v == null ? '' : v).replace(/\s+/g, ''); return !!t && sjNames().some(n => t.indexOf(n) >= 0); }
 /* 수주팀 매출: 담당 · 거래처 · 메모 어디에든 수주팀 담당자 이름이 있거나 "수주"라는 글자가 들어 있으면 (띄어쓰기 무시) */
-function planSJ(p) { const t = [p && p.mgr, p && p.cust, p && p.memo].map(v => String(v == null ? '' : v).replace(/\s+/g, '')).join('|'); return /수주/.test(t) || sjHas(t); }
+function planSJ(p) { if (p && typeof p.sj === 'boolean') return p.sj;   /* 건마다 직접 고른 것이 먼저 */
+  const t = [p && p.mgr, p && p.cust, p && p.memo].map(v => String(v == null ? '' : v).replace(/\s+/g, '')).join('|'); return /수주/.test(t) || sjHas(t); }
 const sjTag = p => planSJ(p) ? '<span class="tag sjtag">🏗️ 수주팀 매출</span> ' : '';
 async function loadPlans(force) {
   if (S.plans && !force) return;
@@ -4610,6 +4612,7 @@ function renderPlanList() {
   const row = (p, kind) => {
     /* 상태 고르기: 예정 · 매출 반영됨 · 연기 · 무산 — 예정만 목표 · 예상 매출에 더해짐 */
     const st = '<select class="pst" data-pst="' + p.id + '" aria-label="상태">' + PLAN_ST.map(([v, l]) => '<option value="' + v + '"' + (p.st === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+      '<br><label class="punc psj" title="수주팀 매출인지 직접 고르기 (담당 이름과 상관없이)"><input type="checkbox" data-psj="' + p.id + '"' + (planSJ(p) ? ' checked' : '') + '> 🏗️ 수주팀 매출' + (typeof p.sj === 'boolean' ? ' <small>(직접)</small>' : ' <small class="muted">(자동)</small>') + '</label>' +
       ((p.st === 'open' || p.st === 'hold') ? '<br><label class="punc" title="체크하면 목표 · 예상 매출 계산에서 빠져요"><input type="checkbox" data-punc="' + p.id + '"' + (p.unc ? ' checked' : '') + '> 확정 아님 (계산 빼기)</label>' : '') +
       (p.st === 'done' && p.doneBy === 'pos' ? '<br><small class="muted">POS에 자동으로 잡힘' + (p.matched ? ' (' + eok(p.matched) + ')' : '') + '</small>' : kind === 'late' ? '<br><small class="muted">⚠️ 받았는지 확인</small>' : '');
     const acts = '';
@@ -4634,7 +4637,7 @@ function renderPlanList() {
     (() => { const sj = up.concat(late, hold).filter(planSJ); return sj.length ? kpi('🏗️ 수주팀 매출 (예정 · 지난 · 연기)', won(amtOf(sj)), sj.length + '건 · 담당 ' + esc(sjLabel()) + ' 또는 "수주" 들어간 건') : ''; })() + '</div>';
   /* 수주팀 담당자 이름 바꾸기 */
   h += '<div class="card"><div class="sjn-row"><b>🏗️ 수주팀 담당자</b><input type="text" id="sjNames" maxlength="100" value="' + esc(sjNames().join(', ')) + '" placeholder="예) 김선재, 홍길동" aria-label="수주팀 담당자 이름"><button type="button" class="btn sm" id="sjSave">저장</button><span class="muted" id="sjMsg"></span></div>' +
-    '<p class="muted" style="margin:4px 0 0">여기 적은 이름(여러 명은 쉼표로)이 담당 · 거래처 · 메모에 들어 있거나 "수주"라는 글자가 있으면 <b>🏗️ 수주팀 매출</b>로 봐요. 월 전망 · 최종 발표자료 · 마감 회의의 수주팀 계산에도 같이 쓰여요.</p></div>';
+    '<p class="muted" style="margin:4px 0 0">여기 적은 이름(여러 명은 쉼표로)이 담당 · 거래처 · 메모에 들어 있거나 "수주"라는 글자가 있으면 <b>🏗️ 수주팀 매출</b>로 봐요(자동). 수주팀이 아닌 건은 목록의 상태 칸에서 <b>🏗️ 수주팀 매출</b> 체크를 풀면 돼요(직접 고른 것이 먼저). 월 전망 · 최종 발표자료 · 마감 회의의 수주팀 계산에도 같이 쓰여요.</p></div>';
   h += '<div class="card"><h2>앞으로 예정 ' + up.length + '건 · 합계 ' + won(sumW) + (up.some(p => p.unc) ? ' <small class="muted">(확정 아님 뺌)</small>' : '') + '</h2>' + (up.length ? table(head, up.map(p => row(p, 'up'))) : '<p class="muted">예정 건이 없습니다.</p>') + '</div>';
   if (late.length) h += '<div class="card"><h2>⚠️ 예정일이 지났는데 POS에 안 잡힌 건 ' + late.length + '건</h2><p class="muted" style="margin-top:-6px">상태 칸에서 골라 주세요 — 이미 들어왔으면 <b>매출 반영됨</b>, 미뤄졌으면 <b>연기</b>(또는 예정일을 새 날짜로), 안 받게 됐으면 <b>무산</b>. 그대로 두면 목표 계산에서 빠집니다.</p>' + table(head, late.map(p => row(p, 'late'))) + '</div>';
   if (hold.length) h += '<div class="card"><h2>⏸ 연기된 건 ' + hold.length + '건 · ' + won(amtOf(hold)) + '</h2><p class="muted" style="margin-top:-6px">연기된 건은 목표 · 예상 매출 계산에서 빠져요. 다시 진행되면 예정일을 새 날짜로 고르고 상태를 <b>예정</b>으로 바꾸세요.</p>' + table(head, hold.map(p => row(p, 'hold'))) + '</div>';
@@ -4704,6 +4707,12 @@ function renderPlanList() {
     try { await setDoc(doc(db, C.config, 'settings'), { sjNames: arr }, { merge: true }); S.settings.sjNames = arr; renderPlanList(); toast('수주팀 담당자: ' + arr.join(', ')); }
     catch (e) { $('sjMsg').textContent = '실패: ' + errMsg(e); $('sjSave').disabled = false; }
   });
+  $('pList').querySelectorAll('[data-psj]').forEach(cb => cb.addEventListener('change', async () => {
+    const id = cb.dataset.psj, p = (S.plans || []).find(x => x.id === id); if (!p) return;
+    cb.disabled = true;
+    try { await setDoc(doc(db, C.plans, id), { sj: cb.checked, editedAt: serverTimestamp() }, { merge: true }); p.sj = cb.checked; renderPlanList(); toast(String(p.cust || '').slice(0, 20) + (cb.checked ? ' → 🏗️ 수주팀 매출' : ' → 수주팀 아님')); }
+    catch (e) { toast('실패: ' + errMsg(e)); cb.disabled = false; cb.checked = !cb.checked; }
+  }));
   $('pList').querySelectorAll('[data-punc]').forEach(cb => cb.addEventListener('change', async () => {
     const id = cb.dataset.punc, p = (S.plans || []).find(x => x.id === id); if (!p) return;
     cb.disabled = true;
