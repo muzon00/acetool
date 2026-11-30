@@ -229,6 +229,7 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-sc-how { margin: 0 0 10px; font-size: .9em; } .nx-sc-how summary { cursor: pointer; color: var(--ink2); }
 @media (max-width: 760px) { .nx-scs { grid-template-columns: 1fr; } }
 /* 월 전망 · 예정 매출 한눈에 */
+.tag.sjtag { background: #ede9fe; color: #5b21b6; font-weight: 700; white-space: nowrap; }
 .nx-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 4px 0 10px; }
 .nx-chip { border: 1px solid var(--line); border-left: 4px solid var(--ink3); border-radius: 10px; padding: 8px 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 2px; }
 .nx-chip small { color: var(--ink2); font-size: .8em; } .nx-chip b { font-size: 1.1em; }
@@ -1431,7 +1432,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30l';
+const POS_BUILD = '2026-11-30m';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4476,6 +4477,9 @@ async function rebuildConsSummary() {
   await b.commit();
 }
 /* ===================== 예정 매출 (외판 견적·발주 미리 입력) ===================== */
+/* 수주팀 매출: 담당 · 거래처 · 메모 어디에든 "김선재"가 있거나 "수주"라는 글자가 들어 있으면 (띄어쓰기 무시) */
+function planSJ(p) { const t = [p && p.mgr, p && p.cust, p && p.memo].map(v => String(v == null ? '' : v).replace(/\s+/g, '')).join('|'); return /김선재|수주/.test(t); }
+const sjTag = p => planSJ(p) ? '<span class="tag sjtag">🏗️ 수주팀 매출</span> ' : '';
 async function loadPlans(force) {
   if (S.plans && !force) return;
   const snap = await getDocs(collection(db, C.plans));
@@ -4555,7 +4559,7 @@ function renderPlanList() {
     const editable = p.st === 'open' || p.st === 'hold';
     /* 아직 열린 건은 예정일을 바로 고칠 수 있음 (처음 예정일은 아래에 작게) */
     const dCell = editable ? '<input type="date" class="pdate" data-pdt="' + p.id + '" value="' + dLabel(p.d) + '" title="눌러서 예정일 바꾸기"><small class="muted"> (' + DOWK[dowOf(p.d)] + ')</small>' : mdLabel(p.d) + ' (' + DOWK[dowOf(p.d)] + ')';
-    return [dCell + (p.d0 && p.d0 !== p.d ? '<br><small class="muted">처음 ' + mdLabel(p.d0) + '</small>' : ''), esc(p.cust) + '<br><input type="text" class="pmemo" data-pmm="' + p.id + '" maxlength="200" value="' + esc(p.memo || '') + '" placeholder="✏️ 메모 쓰기" title="눌러서 메모 쓰기 · 고치기 (Enter로 저장)">', '<input type="text" class="pmgr" data-pmg="' + p.id + '" list="mgrList" maxlength="30" autocomplete="off" value="' + esc(p.mgr || '') + '" placeholder="✏️ 담당" title="눌러서 담당 바꾸기 · 직접 적기 (Enter로 저장)">', (editable ? '<input type="text" inputmode="numeric" class="pamt" data-pam="' + p.id + '" value="' + won(p.amt) + '" title="눌러서 금액 고치기">' : won(p.amt)) + (p.amt0 && p.amt0 !== p.amt ? '<br><small class="muted">처음 ' + won(p.amt0) + '</small>' : ''),
+    return [dCell + (p.d0 && p.d0 !== p.d ? '<br><small class="muted">처음 ' + mdLabel(p.d0) + '</small>' : ''), sjTag(p) + esc(p.cust) + '<br><input type="text" class="pmemo" data-pmm="' + p.id + '" maxlength="200" value="' + esc(p.memo || '') + '" placeholder="✏️ 메모 쓰기" title="눌러서 메모 쓰기 · 고치기 (Enter로 저장)">', '<input type="text" class="pmgr" data-pmg="' + p.id + '" list="mgrList" maxlength="30" autocomplete="off" value="' + esc(p.mgr || '') + '" placeholder="✏️ 담당" title="눌러서 담당 바꾸기 · 직접 적기 (Enter로 저장)">', (editable ? '<input type="text" inputmode="numeric" class="pamt" data-pam="' + p.id + '" value="' + won(p.amt) + '" title="눌러서 금액 고치기">' : won(p.amt)) + (p.amt0 && p.amt0 !== p.amt ? '<br><small class="muted">처음 ' + won(p.amt0) + '</small>' : ''),
       st,
       '<button class="btn danger sm" data-px="' + p.id + '">삭제</button>'];
   };
@@ -4568,7 +4572,8 @@ function renderPlanList() {
     kpi('예정일 지난 건', won(amtOf(late)), late.length + '건 · 받았는지 확인 필요') +
     kpi((cym % 100) + '월 예정 (지난 건 포함)', won(amtOf(thisM)), thisM.length + '건') +
     kpi((addMonths(cym, 1) % 100) + '월 예정', won(amtOf(nextM)), nextM.length + '건') +
-    kpi('⏸ 연기', won(amtOf(hold)), hold.length + '건 · 예상 매출에서 빠짐') + '</div>';
+    kpi('⏸ 연기', won(amtOf(hold)), hold.length + '건 · 예상 매출에서 빠짐') +
+    (() => { const sj = up.concat(late, hold).filter(planSJ); return sj.length ? kpi('🏗️ 수주팀 매출 (예정 · 지난 · 연기)', won(amtOf(sj)), sj.length + '건 · 담당 김선재 또는 "수주" 들어간 건') : ''; })() + '</div>';
   h += '<div class="card"><h2>앞으로 예정 ' + up.length + '건 · 합계 ' + won(sumW) + '</h2>' + (up.length ? table(head, up.map(p => row(p, 'up'))) : '<p class="muted">예정 건이 없습니다.</p>') + '</div>';
   if (late.length) h += '<div class="card"><h2>⚠️ 예정일이 지났는데 POS에 안 잡힌 건 ' + late.length + '건</h2><p class="muted" style="margin-top:-6px">상태 칸에서 골라 주세요 — 이미 들어왔으면 <b>매출 반영됨</b>, 미뤄졌으면 <b>연기</b>(또는 예정일을 새 날짜로), 안 받게 됐으면 <b>무산</b>. 그대로 두면 목표 계산에서 빠집니다.</p>' + table(head, late.map(p => row(p, 'late'))) + '</div>';
   if (hold.length) h += '<div class="card"><h2>⏸ 연기된 건 ' + hold.length + '건 · ' + won(amtOf(hold)) + '</h2><p class="muted" style="margin-top:-6px">연기된 건은 목표 · 예상 매출 계산에서 빠져요. 다시 진행되면 예정일을 새 날짜로 고르고 상태를 <b>예정</b>으로 바꾸세요.</p>' + table(head, hold.map(p => row(p, 'hold'))) + '</div>';
@@ -7801,7 +7806,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   }
   if (x.stale.length) acts.push('<b>정리 안 된 오래된 예정 건 ' + x.stale.length + '건 (' + mtWon(x.stale.reduce((s2, p) => s2 + (Number(p.amt) || 0), 0)) + ')</b> — 60일 넘게 예정 · 연기로 남아 있어 예상에는 안 넣었어요. 예정 매출 탭에서 받았으면 ✅, 무산이면 ✖, 아직이면 날짜를 바꿔 주세요: ' + x.stale.slice(0, 3).map(p => esc(p.cust) + ' ' + mtWon(p.amt) + '(' + mdLabel(p.d) + ')').join(', '));
   if (cfg.T) acts.push(cLabel + ' 목표 ' + cfg.T + '건 — 상담만 하고 계약 안 한 고객 다시 연락 · 견적서 빨리 보내기 · 홍보 한 번 더');
-  const ptab = (list, more) => table(['예정일', '거래처', '담당', '금액'], list.slice(0, 12).map(p => [mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (list.length > 12 ? '<p class="muted">…외 ' + (list.length - 12) + '건</p>' : '');
+  const ptab = (list, more) => table(['예정일', '거래처', '담당', '금액'], list.slice(0, 12).map(p => [mdLabel(p.d), sjTag(p) + esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (list.length > 12 ? '<p class="muted">…외 ' + (list.length - 12) + '건</p>' : '');
   /* 보수 · 보통 · 낙관 나란히 */
   const scCard = (key, ttl, sub, s2, cls) => {
     const gap = x.T ? s2.tot - x.T : null, mg = x.GP && s2.mar !== null ? s2.mar - x.GP : null;
@@ -7824,7 +7829,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
     '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + easy + '</p>' +
     (noList ? '<p class="muted" style="margin:6px 0 0">예정 건 목록은 위 <b>📅 예정 매출 한눈에</b>에 있어요.</p>' : '') +
     (noList ? '' : x.open.length ? '<h3 class="ea-h">' + (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 매출 ' + x.open.length + '건 · ' + mtWon(x.P) + '</h3>' + ptab(x.open) : '<p class="muted">' + Nm + '에 등록된 예정 매출이 없어요.</p>') +
-    (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
+    (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), sjTag(p) + esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
     (!noList && x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
     '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
     (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 금액 ' + x.usualL.map(v => mtWon(v)).join(' · ') + (x.usualL.length >= 3 ? '의 가운데 값 ' : ' 평균 ') + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
@@ -7852,7 +7857,7 @@ function nxPlanBoard(N, x) {
   const wkRange = w => { const a = Math.max(1, (w - 1) * 7 - off + 1), b = Math.min(dim, w * 7 - off); return (N % 100) + '/' + a + '~' + (N % 100) + '/' + b; };
   const amt = p => Number(p.amt) || 0, sum = a => a.reduce((t, p) => t + amt(p), 0);
   const day = p => p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d) + '(' + WD[dowOf(p.d)] + ')';
-  const tr = (p, tag) => '<tr><td style="white-space:nowrap">' + day(p) + '</td><td><b>' + esc(p.cust || '-') + '</b>' + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : '') + '</td><td>' + esc(p.mgr || '-') + '</td><td style="text-align:right;white-space:nowrap"><b>' + won(amt(p)) + '</b></td><td style="white-space:nowrap">' + tag + '</td></tr>';
+  const tr = (p, tag) => '<tr><td style="white-space:nowrap">' + day(p) + '</td><td>' + sjTag(p) + '<b>' + esc(p.cust || '-') + '</b>' + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : '') + '</td><td>' + esc(p.mgr || '-') + '</td><td style="text-align:right;white-space:nowrap"><b>' + won(amt(p)) + '</b></td><td style="white-space:nowrap">' + tag + '</td></tr>';
   const head = '<tr><th>날짜</th><th>거래처 · 메모</th><th>담당</th><th style="text-align:right">금액</th><th>상태</th></tr>';
   const all = x.P + x.C + x.L, n = x.open.length + x.carry.length + x.late.length;
   let h = '<div class="card"><div class="bk-h"><h2>📅 ' + Nm + ' 예정 매출 한눈에 · ' + n + '건 ' + mtWon(all) + '</h2><button class="btn" type="button" id="nxPlans2">✏️ 예정 매출 고치기 · 추가</button></div>';
@@ -7861,6 +7866,7 @@ function nxPlanBoard(N, x) {
   const chip = (l, v, c) => '<div class="nx-chip" style="border-left-color:' + c + '"><small>' + l + '</small><b>' + v + '</b></div>';
   h += '<div class="nx-chips">' + chip((x.lastDay ? '남은 날 ' : Nm + ' ') + '예정', x.open.length + '건 · ' + mtWon(x.P), 'var(--s1, #2563eb)') +
     chip('연기돼서 넘어온 건', x.carry.length + '건 · ' + mtWon(x.C), '#d97706') + chip('예정일 지났는데 안 들어온 건', x.late.length + '건 · ' + mtWon(x.L), '#dc2626') +
+    (() => { const sj = x.open.concat(x.carry, x.late).filter(planSJ), sa = sum(sj); return sj.length ? chip('🏗️ 그중 수주팀 매출', sj.length + '건 · ' + mtWon(sa) + ' · 그 밖 ' + mtWon(all - sa), '#7c3aed') : ''; })() +
     (x.T ? chip('예정 매출 ÷ 목표', pct(all / x.T, 0), 'var(--ink3)') : '') + '</div>';
   /* 넘어온 건 · 밀린 건 먼저 (날짜 확인이 필요한 것) */
   if (x.carry.length || x.late.length) {
@@ -8073,7 +8079,7 @@ function renderMeet() {
     if (fb && NT) e5 += ' 지금 흐름 그대로면 목표의 <b>' + pct(fb.rate, 0) + '</b>로 끝날 것 같아요' + (planAmt ? ', 예정 매출을 다 받으면 ' + pct(withPlan / NT, 0) + '까지 갈 수 있어요.' : '.');
     h += '<div class="card"><h2>⑤ ' + Nm + ' 현재 · 예상 매출</h2><div class="kpis">' + k + '</div>' +
       (e5 ? '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + e5 + '</p>' : '') +
-      (ahead.length ? '<h3 class="ea-h">앞으로 들어올 예정 매출</h3>' + table(['예정일', '거래처', '담당', '금액'], ahead.slice(0, 10).map(p => [mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (ahead.length > 10 ? '<p class="muted">…외 ' + (ahead.length - 10) + '건</p>' : '') : '') +
+      (ahead.length ? '<h3 class="ea-h">앞으로 들어올 예정 매출</h3>' + table(['예정일', '거래처', '담당', '금액'], ahead.slice(0, 10).map(p => [mdLabel(p.d), sjTag(p) + esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (ahead.length > 10 ? '<p class="muted">…외 ' + (ahead.length - 10) + '건</p>' : '') : '') +
       '<p class="muted" style="margin:6px 0 0">예상 마감 = 최근 몇 달의 요일별(평일·토·일) 하루 평균을 남은 영업일에 곱해 더한 값이에요. 보수는 낮게, 낙관은 높게 잡은 것.</p></div>';
 
     /* 6. 목표 달성을 위해 할 일 (자료로 자동 + 점장 메모) */
