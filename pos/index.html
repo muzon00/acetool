@@ -691,7 +691,8 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 @media print {
   body.mt-printing #adminHead, body.mt-printing #adminAlert, body.mt-printing #v-admin > p.muted, body.mt-printing .mt-np, body.mt-printing #a-meet textarea { display: none !important; }
   body.mt-printing .mt-pv { display: block !important; }
-  body.mt-printing #a-meet .card { break-inside: avoid; box-shadow: none; }
+  body.mt-printing #a-meet .card, body.mt-printing #a-next .card { break-inside: avoid; box-shadow: none; }
+  body.mt-printing #a-next textarea { display: none !important; }
   body.mt-printing #a-vc .card { break-inside: avoid; box-shadow: none; }
 }
 @media print {
@@ -910,6 +911,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="eval">월별 평가·원인</button>
         <button class="pill" data-tab="vc">🎥 마감 회의</button>
         <button class="pill" data-tab="cust">👥 내판 객수</button>
+        <button class="pill" data-tab="next">📈 다음 달 전망</button>
         <button class="pill" data-tab="meet">📝 회의 자료</button>
         <button class="pill" data-tab="brief">🗣 회의 전달</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
@@ -1093,6 +1095,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     <div id="a-eval" class="hide"></div>
     <div id="a-vc" class="hide"></div>
     <div id="a-cust" class="hide"></div>
+    <div id="a-next" class="hide"></div>
     <div id="a-meet" class="hide"></div>
     <div id="a-brief" class="hide"></div>
     <div id="a-sga" class="hide"></div>
@@ -1397,7 +1400,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30a';
+const POS_BUILD = '2026-11-30b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3096,7 +3099,7 @@ window.addEventListener('resize', () => {
 
 /* ===================== 관리자: 탭 ===================== */
 document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.tab)));
-const ATABS = ['upload', 'eval', 'vc', 'cust', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
+const ATABS = ['upload', 'eval', 'vc', 'cust', 'next', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3109,6 +3112,7 @@ function showAdminTab(t) {
   if (t === 'tree') loadTree();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
+  if (t === 'next') loadNext();
   if (t === 'vc') loadVc();
   if (t === 'cust') loadCust();
   if (t === 'brief') loadBrief();
@@ -7683,6 +7687,56 @@ function mtNextHtml(N, cfg, cLabel) {
     '<b>외판</b>: 예정 매출 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.U) + '). 보수는 평소 주문을 70%만, 낙관은 밀린 예정 건까지 들어온다고 본 것. ' +
     '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
   return { h5, say, acts };
+}
+/* ===================== 📈 다음 달 전망 (매달 월말 회의 준비) =====================
+   예정 매출 + 작년 같은 달 + 최근 3개월 흐름으로 다음 달(또는 그다음 달) 예상 매출 · 마진 · 할 일.
+   할 일 메모는 회의 자료 탭 "⑥ 할 일" 메모와 같은 칸(config/meet → r{전달}.act)이라 양쪽에 똑같이 보임 */
+let NX = { ym: 0 };
+async function loadNext() {
+  const el = $('a-next');
+  el.innerHTML = '<div class="card muted">다음 달 전망을 만드는 중…</div>';
+  try { await loadBase(); await loadDetail(); }
+  catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  try { await loadCons(); } catch (e) { S.cons = S.cons || []; }
+  try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
+  try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
+  renderNext();
+}
+function renderNext() {
+  const el = $('a-next'), curYm = ymOf(todayInt()), opts = [1, 2].map(k => addMonths(curYm, k));
+  if (!opts.includes(NX.ym)) NX.ym = opts[0];
+  eaCache = {};
+  const N = NX.ym, Nm = (N % 100) + '월', P = addMonths(N, -1), cfg = consCfg(), cLabel = cfg.scope === 'bath' ? '욕실 시공' : '시공';
+  const x = mtNextHtml(N, cfg, cLabel), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
+  let h = '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select id="nxYm" aria-label="전망할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
+    '<button class="btn" id="nxPlans" type="button">예정 매출 등록하러 가기</button><button class="btn primary" id="nxPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
+    '<p class="muted" style="margin:0 0 10px">매달 말 다음 달 목표 회의 전에 보세요. 예정 매출 탭에 견적·발주를 빠짐없이 적어 둘수록 예상이 정확해져요. 금액은 모두 <b>VAT 별도 실매출</b>이에요.</p>' +
+    (!tg.total ? '<div class="banner warn"><b>' + ymLabel(N) + ' 목표가 아직 없어요.</b> 목표·설정 › 월 목표 등록에 매출 · 매출총이익 · 매총율 목표를 넣으면 목표 대비 비교와 할 일이 나와요. <button class="btn" type="button" id="nxSet">목표 넣으러 가기</button></div>' : (!tg.gp && (tg.gr === null || tg.gr === undefined) ? '<div class="banner warn">' + ymLabel(N) + ' <b>마진 목표</b>(매출총이익 또는 매총율)가 없어요. 목표·설정에 넣으면 마진 비교가 나와요.</div>' : '')) +
+    '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + x.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>';
+  h += x.h5.replace('⑤ ', '① ');
+  h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
+    '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
+    '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
+    '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" class="btn primary" id="nxSave">메모 저장</button><span class="muted" id="nxMsg">' + (memoN.act ? '저장됨' : '') + '</span></div></div>';
+  el.innerHTML = h;
+  $('nxYm').addEventListener('change', e => { NX.ym = Number(e.target.value); renderNext(); });
+  $('nxPlans').addEventListener('click', () => showAdminTab('plans'));
+  if ($('nxSet')) $('nxSet').addEventListener('click', () => showAdminTab('settings'));
+  $('nxSave').addEventListener('click', async () => {
+    const act = $('nxMemo').value.trim(); $('nxSave').disabled = true; $('nxMsg').textContent = '저장 중…';
+    try {
+      await setDoc(doc(db, C.config, 'meet'), { ['r' + P]: { act, at: serverTimestamp() } }, { merge: true });
+      MT.memo = MT.memo || {}; MT.memo['r' + P] = Object.assign({}, MT.memo['r' + P] || {}, { act });
+      $('nxMsg').textContent = '저장했어요'; toast('할 일 메모를 저장했어요');
+    } catch (e) { $('nxMsg').textContent = '실패: ' + errMsg(e); }
+    $('nxSave').disabled = false;
+  });
+  $('nxPrint').addEventListener('click', () => {
+    const t = $('nxMemo'), pv = t.nextElementSibling; if (pv) pv.textContent = t.value.trim() ? '📝 ' + t.value : '';
+    document.body.classList.add('mt-printing');
+    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50);
+  });
 }
 async function loadMeet() {
   const el = $('a-meet');
