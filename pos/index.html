@@ -1434,7 +1434,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30n';
+const POS_BUILD = '2026-11-30o';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7877,6 +7877,7 @@ async function loadNext() {
   try { await loadCons(); } catch (e) { S.cons = S.cons || []; }
   try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
   try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
+  if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
   renderNext();
 }
 /* 📅 예정 매출 한눈에: 이 달 예정(주차별) + 연기돼서 넘어온 건 + 예정일 지났는데 안 들어온 건 — 전부 */
@@ -7916,13 +7917,66 @@ function nxPlanBoard(N, x) {
     x.uncP.map(p => tr(p, '<span class="tag unctag">확정 아님</span>')).join('') + '</table></div><p class="muted" style="margin:4px 0 0">확정되면 예정 매출 탭에서 <b>확정 아님</b> 체크를 풀면 예상에 들어가요. 다 받으면 보통 예상이 ' + mtWon(x.F.mid.tot + sum(x.uncP)) + '가 돼요.</p>';
   return h + '<p class="muted" style="margin:6px 0 0">"안 들어옴"은 예정일이 지났는데 POS 외판에 같은 거래처 매출이 안 보이는 건이에요. 이미 받았으면 예정 매출 탭에서 <b>✅ 매출 반영됨</b>, 미뤄졌으면 날짜를 바꿔 주세요.</p></div>';
 }
+/* 🎯 목표 채우기 계획: 보통 예상이 목표에 모자라면, 지난 6개월 실적의 건당 평균으로 수주팀 · 인테리어 시공 몇 건을 더 해야 하는지
+   수주팀 건 = 수주팀 자료(전산 판매번호별)가 있는 달은 그 자료, 없으면 POS 담당 "김선재" 외판을 날짜 · 거래처별로 묶은 것
+   시공 건 = 시공 자료(취소 뺌, 영업일자 기준, 전체 시공). 시공은 지난 6개월 가장 많았던 달 − 월평균만큼(최소 2건)을 먼저, 나머지를 수주팀으로 */
+function nxHist(N) {
+  const ms = []; for (let k = 1; ms.length < 6 && k <= 12; k++) { const m = addMonths(N, -k); if (eaLive(m)) continue; if (Object.keys((S.daily || {})[m] || {}).length) ms.push(m); }
+  const sj = { n: 0, s: 0, r: 0, per: [], src: {} }, cs = { n: 0, s: 0, r: 0, per: [] };
+  ms.forEach(m => {
+    let n = 0, sum = 0, mar = 0; const F = VC.sj && VC.sj[m] && (VC.sj[m].rows || []).length ? VC.sj[m] : null;
+    const G = {};
+    if (F) { F.rows.filter(x => vcSjInc(F, x.c, x)).forEach(x => { const k = x.no || (x.d + '|' + vcKey(x.c)); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.net) || 0; g.m += Number(x.mar) || 0; }); sj.src[m] = 'file'; }
+    else { Object.keys((S.detail || {})[m] || {}).forEach(dd => (S.detail[m][dd] || []).forEach(x => { if (x.g === 'o' && vcSJ(x.m)) { const k = dd + '|' + custKey(x.c); const g = G[k] || (G[k] = { v: 0, m: 0 }); g.v += Number(x.n) || 0; g.m += Number(x.r) || 0; } })); sj.src[m] = 'pos'; }
+    Object.values(G).forEach(g => { if (g.v > 0) { n++; sum += g.v; mar += g.m; } });
+    sj.n += n; sj.s += sum; sj.r += mar; sj.per.push(n);
+    const rs = (S.cons || []).filter(r => !r.cx && r.d && ymOf(r.d) === m && (Number(r.net) || 0) > 0);
+    cs.n += rs.length; cs.s += rs.reduce((t, r) => t + (Number(r.net) || 0), 0); cs.r += rs.reduce((t, r) => t + (Number(r.mar) || 0), 0); cs.per.push(rs.length);
+  });
+  const fin = o => Object.assign(o, { avg: o.n ? o.s / o.n : 0, rate: o.s ? o.r / o.s : null, mon: ms.length ? o.n / ms.length : 0, max: o.per.length ? Math.max(...o.per) : 0 });
+  return { ms, sj: fin(sj), cs: fin(cs) };
+}
+function nxGapHtml(N, x) {
+  const Nm = (N % 100) + '월', m = x.F.mid, T = x.T;
+  NX.gapSay = '';
+  if (!T) return '';
+  const G = T - m.tot, H = nxHist(N), sj = H.sj, cs = H.cs;
+  const span = H.ms.length ? ymLabel(H.ms[H.ms.length - 1]) + ' ~ ' + ymLabel(H.ms[0]) : '';
+  let h = '<div class="card"><h2>🎯 ' + Nm + ' 목표 채우기 계획 · 수주팀 + 인테리어 시공</h2>';
+  if (G <= 0) return h + '<p style="margin:0">⚖️ 보통 예상 ' + mtWon(m.tot) + '이 목표 ' + mtWon(T) + '를 이미 넘어요 (' + mtSW(-G).replace('−', '+') + '). 추가로 채울 금액이 없어요.</p></div>';
+  if (!sj.n && !cs.n) return h + '<p class="muted" style="margin:0">지난 6개월 수주팀 · 시공 실적이 없어서 건당 평균을 낼 수 없어요.</p></div>';
+  /* 시공을 먼저 늘릴 수 있는 만큼, 나머지는 수주팀 */
+  const cCap = cs.n ? Math.max(2, Math.round(cs.max - cs.mon)) : 0;
+  let cN = cs.avg ? Math.min(cCap, Math.ceil(G / cs.avg)) : 0, rest = Math.max(0, G - cN * cs.avg);
+  let sN = sj.avg ? Math.ceil(rest / sj.avg) : 0;
+  if (!sj.avg && rest > 0 && cs.avg) { cN = Math.ceil(G / cs.avg); rest = 0; }
+  const addS = sN * sj.avg, addC = cN * cs.avg, mS = addS * (sj.rate || 0), mC = addC * (cs.rate || 0);
+  const tot2 = m.tot + addS + addC, mar2 = (m.mar || 0) + mS + mC, rate2 = tot2 ? mar2 / tot2 : null;
+  const only = (o, l) => o.avg ? Math.ceil(G / o.avg) + '건' : '-';
+  const row = (l, n, avg, add, rt, mr) => [l, n ? '<b>' + n + '건</b>' : '-', avg ? mtWon(avg) : '-', n ? '<b>' + mtWon(add) + '</b>' : '-', rt !== null && rt !== undefined ? pct(rt) : '-', n ? mtWon(mr) : '-'];
+  h += '<p class="mt-easy" style="margin-top:0">💬 <b>이렇게 채우겠습니다</b> · ⚖️ 보통 예상 <b>' + mtWon(m.tot) + '</b>은 목표 ' + mtWon(T) + '보다 <b>' + mtWon(G) + '</b> 모자라요. ' +
+    (sN ? '<b>🏗️ 수주팀 ' + mtWon(sj.avg) + '짜리 ' + sN + '건</b>' : '') + (sN && cN ? ' + ' : '') + (cN ? '<b>🛁 인테리어 시공 ' + mtWon(cs.avg) + '짜리 ' + cN + '건</b>' : '') +
+    '을 더 하면 <b>' + mtWon(tot2) + '</b>(목표의 ' + pct(tot2 / T, 0) + ')로 목표를 채워요.' +
+    (x.GP && m.mar !== null ? ' 마진은 ' + mtWon(mar2) + '(' + pct(rate2) + ')로 목표 ' + mtWon(x.GP) + ' ' + (mar2 >= x.GP ? '<b>달성</b>.' : '대비 <b>' + mtWon(x.GP - mar2) + ' 부족</b>.') : '') + '</p>';
+  NX.gapSay = '목표까지 ' + mtWon(G) + '이 모자라 ' + [sN ? '<b>수주팀 ' + sN + '건(건당 약 ' + mtWon(sj.avg) + ')</b>' : '', cN ? '<b>인테리어 시공 ' + cN + '건(건당 약 ' + mtWon(cs.avg) + ')</b>' : ''].filter(Boolean).join('과 ') + '을 더 해서 ' + mtWon(tot2) + '으로 목표를 달성하겠습니다.';
+  h += table(['구분', '더 할 건수', '건당 평균', '더해지는 매출', '마진율', '더해지는 마진'], [
+    row('🏗️ 수주팀', sN, sj.avg, addS, sj.rate, mS), row('🛁 인테리어 시공', cN, cs.avg, addC, cs.rate, mC),
+    ['<b>합계</b>', (sN + cN) + '건', '', '<b>' + mtWon(addS + addC) + '</b>', rate2 !== null ? '전체 ' + pct(rate2) : '-', mtWon(mS + mC)]]);
+  /* 마진 목표까지 모자라면 시공(마진 높음) 몇 건 더 */
+  if (x.GP && m.mar !== null && mar2 < x.GP && cs.avg && cs.rate) { const k = Math.ceil((x.GP - mar2) / (cs.avg * cs.rate)); h += '<p class="mt-easy">💡 마진 목표 ' + mtWon(x.GP) + '까지 채우려면 <b>인테리어 시공 ' + k + '건</b>을 더 하면 돼요 (시공 마진율 ' + pct(cs.rate) + ' — 수주팀 ' + (sj.rate !== null ? pct(sj.rate) : '-') + '보다 높아서 마진에 유리).</p>'; }
+  h += '<h3 class="ea-h">참고 · 한 가지로만 채우면</h3><ul class="mt-say" style="font-size:.92em"><li>수주팀만: <b>' + only(sj) + '</b> (지난 6개월 월평균 ' + sj.mon.toFixed(1) + '건 · 가장 많은 달 ' + sj.max + '건)</li><li>인테리어 시공만: <b>' + only(cs) + '</b> (지난 6개월 월평균 ' + cs.mon.toFixed(1) + '건 · 가장 많은 달 ' + cs.max + '건)</li></ul>';
+  const fileM = H.ms.filter(m2 => sj.src[m2] === 'file').length;
+  h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 김선재 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 김선재 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요.</p></div>';
+  h += '';
+  return h;
+}
 function renderNext() {
   /* 이번 달 · 다음 달 · 그다음 달. 1~19일은 이번 달, 20일부터는 다음 달이 기본 (월말 회의 준비) */
   const el = $('a-next'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
   if (!opts.includes(NX.ym)) NX.ym = td % 100 >= 20 ? opts[1] : opts[0];
   eaCache = {};
   const N = NX.ym, Nm = (N % 100) + '월', P = addMonths(N, -1), cfg = consCfg(), cLabel = cfg.scope === 'bath' ? '욕실 시공' : '시공';
-  const x = mtNextHtml(N, cfg, cLabel, true), fc = mtNextFc(N), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
+  const x = mtNextHtml(N, cfg, cLabel, true), fc = mtNextFc(N), gapH = nxGapHtml(N, fc), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
   let h = '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<select id="nxYm" aria-label="전망할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (이번 달)' : m === opts[1] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
     '<button class="btn" id="nxPlans" type="button">예정 매출 등록하러 가기</button><button class="btn primary" id="nxPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
@@ -7937,9 +7991,10 @@ function renderNext() {
     })() +
     '<p class="muted" style="margin:0 0 10px">매달 말 다음 달 목표 회의 전에 보세요. 예정 매출 탭에 견적·발주를 빠짐없이 적어 둘수록 예상이 정확해져요. 금액은 모두 <b>VAT 별도 실매출</b>이에요.</p>' +
     (!tg.total ? '<div class="banner warn"><b>' + ymLabel(N) + ' 목표가 아직 없어요.</b> 목표·설정 › 월 목표 등록에 매출 · 매출총이익 · 매총율 목표를 넣으면 목표 대비 비교와 할 일이 나와요. <button class="btn" type="button" id="nxSet">목표 넣으러 가기</button></div>' : (!tg.gp && (tg.gr === null || tg.gr === undefined) ? '<div class="banner warn">' + ymLabel(N) + ' <b>마진 목표</b>(매출총이익 또는 매총율)가 없어요. 목표·설정에 넣으면 마진 비교가 나와요.</div>' : '')) +
-    '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + x.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>';
+    '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + x.say.concat(NX.gapSay ? [NX.gapSay] : []).map(v => '<li>' + v + '</li>').join('') + '</ol></div>';
   h += nxPlanBoard(N, fc);
   h += x.h5.replace('⑤ ', '① ');
+  h += gapH;
   h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
     '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
     '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
