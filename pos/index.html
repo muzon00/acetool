@@ -216,6 +216,12 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
 .nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
+/* 최종 발표자료 */
+#a-final .fd-wrap{}
+#a-final .fd-sec, .vc-sl .fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;position:relative}#a-final .fd-sec h2, .vc-sl .fd-sec h2{margin:0 0 12px;font-size:1.25em}#a-final .fd-sec h2 small, .vc-sl .fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}#a-final .fd-no, .vc-sl .fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}#a-final .fd-bigs, .vc-sl .fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}#a-final .fd-big, .vc-sl .fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;display:flex;flex-direction:column;gap:2px}#a-final .fd-big small, .vc-sl .fd-big small{color:#4b5563;font-weight:700;font-size:.82em}#a-final .fd-big b, .vc-sl .fd-big b{font-size:1.45em;letter-spacing:-.5px}#a-final .fd-big span, .vc-sl .fd-big span{color:#6b7280;font-size:.82em}#a-final .fd-big.lo, .vc-sl .fd-big.lo{border-top-color:#64748b}#a-final .fd-big.mid, .vc-sl .fd-big.mid{border-top-color:#2563eb}#a-final .fd-big.hi, .vc-sl .fd-big.hi{border-top-color:#16a34a}#a-final .fd-say, .vc-sl .fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}#a-final .fd-say-h, .vc-sl .fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}#a-final .fd-say ol, .vc-sl .fd-say ol{margin:0;padding-left:1.3em}#a-final .fd-say li, .vc-sl .fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em}#a-final .fd-sec table, .vc-sl .fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}#a-final .fd-sec th, .vc-sl .fd-sec th,#a-final .fd-sec td, .vc-sl .fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}#a-final .fd-sec th, .vc-sl .fd-sec th{background:#f3f4f6}#a-final .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}#a-final .tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}
+body.mt-printing #a-final .fd-sec { break-inside: avoid; box-shadow: none; }
+.vc-sl .fd-bigs { font-size: .9em; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #a-final .fd-sec, :root:not([data-theme="light"]) .vc-sl .fd-big { color: #111827; } }
 /* 월 전망 · 보수 · 보통 · 낙관 */
 .nx-scs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 8px; }
 .nx-sc { border: 1px solid var(--line); border-top: 5px solid var(--ink3); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
@@ -945,6 +951,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="vc">🎥 마감 회의</button>
         <button class="pill" data-tab="cust">👥 내판 객수</button>
         <button class="pill" data-tab="next">📈 월 전망</button>
+        <button class="pill" data-tab="final">🎤 최종 발표자료</button>
         <button class="pill" data-tab="meet">📝 회의 자료</button>
         <button class="pill" data-tab="brief">🗣 회의 전달</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
@@ -1130,6 +1137,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     <div id="a-vc" class="hide"></div>
     <div id="a-cust" class="hide"></div>
     <div id="a-next" class="hide"></div>
+    <div id="a-final" class="hide"></div>
     <div id="a-meet" class="hide"></div>
     <div id="a-brief" class="hide"></div>
     <div id="a-sga" class="hide"></div>
@@ -1434,7 +1442,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30p';
+const POS_BUILD = '2026-11-30q';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3133,7 +3141,7 @@ window.addEventListener('resize', () => {
 
 /* ===================== 관리자: 탭 ===================== */
 document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.tab)));
-const ATABS = ['upload', 'eval', 'vc', 'cust', 'next', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
+const ATABS = ['upload', 'eval', 'vc', 'cust', 'next', 'final', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3147,6 +3155,7 @@ function showAdminTab(t) {
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
   if (t === 'next') loadNext();
+  if (t === 'final') loadFinal();
   if (t === 'vc') loadVc();
   if (t === 'cust') loadCust();
   if (t === 'brief') loadBrief();
@@ -7954,22 +7963,36 @@ function nxHist(N) {
   const fin = o => Object.assign(o, { avg: o.n ? o.s / o.n : 0, rate: o.s ? o.r / o.s : null, mon: ms.length ? o.n / ms.length : 0, max: o.per.length ? Math.max(...o.per) : 0 });
   return { ms, sj: fin(sj), cs: fin(cs) };
 }
+/* 목표 채우기 계산 (월 전망 칸 · 최종 발표자료가 같이 씀) */
+function nxGapCalc(N, x) {
+  const m = x.F.mid, T = x.T; if (!T) return null;
+  const G = T - m.tot, H = nxHist(N), sj = H.sj, cs = H.cs;
+  const o = { G, H, sj, cs, cCap: 0, cN: 0, sN: 0, addS: 0, addC: 0, mS: 0, mC: 0, tot2: m.tot, mar2: m.mar || 0, rate2: m.rate, none: !sj.n && !cs.n, cMar: 0 };
+  if (G <= 0 || o.none) return o;
+  /* 시공을 먼저 늘릴 수 있는 만큼, 나머지는 수주팀 */
+  o.cCap = cs.n ? Math.max(2, Math.round(cs.max - cs.mon)) : 0;
+  o.cN = cs.avg ? Math.min(o.cCap, Math.ceil(G / cs.avg)) : 0; let rest = Math.max(0, G - o.cN * cs.avg);
+  o.sN = sj.avg ? Math.ceil(rest / sj.avg) : 0;
+  if (!sj.avg && rest > 0 && cs.avg) { o.cN = Math.ceil(G / cs.avg); rest = 0; }
+  o.addS = o.sN * sj.avg; o.addC = o.cN * cs.avg; o.mS = o.addS * (sj.rate || 0); o.mC = o.addC * (cs.rate || 0);
+  o.tot2 = m.tot + o.addS + o.addC; o.mar2 = (m.mar || 0) + o.mS + o.mC; o.rate2 = o.tot2 ? o.mar2 / o.tot2 : null;
+  if (x.GP && m.mar !== null && o.mar2 < x.GP) {
+    o.marGap = x.GP - o.mar2; o.ppNeed = o.tot2 ? o.marGap / o.tot2 : null;   /* 마진율을 몇 %p 올려야 하나 */
+    if (cs.avg && cs.rate) o.cMar = Math.ceil(o.marGap / (cs.avg * cs.rate));
+    o.cMarOk = o.cMar > 0 && o.cMar <= Math.max(3, cs.max);   /* 시공으로 채울 수 있는 현실적인 건수인지 (지난 6개월 가장 많은 달 건수까지) */
+  }
+  return o;
+}
 function nxGapHtml(N, x) {
   const Nm = (N % 100) + '월', m = x.F.mid, T = x.T;
   NX.gapSay = '';
   if (!T) return '';
-  const G = T - m.tot, H = nxHist(N), sj = H.sj, cs = H.cs;
+  const g = nxGapCalc(N, x), G = g.G, H = g.H, sj = g.sj, cs = g.cs;
   const span = H.ms.length ? ymLabel(H.ms[H.ms.length - 1]) + ' ~ ' + ymLabel(H.ms[0]) : '';
   let h = '<div class="card"><h2>🎯 ' + Nm + ' 목표 채우기 계획 · 수주팀 + 인테리어 시공</h2>';
   if (G <= 0) return h + '<p style="margin:0">⚖️ 보통 예상 ' + mtWon(m.tot) + '이 목표 ' + mtWon(T) + '를 이미 넘어요 (' + mtSW(-G).replace('−', '+') + '). 추가로 채울 금액이 없어요.</p></div>';
   if (!sj.n && !cs.n) return h + '<p class="muted" style="margin:0">지난 6개월 수주팀 · 시공 실적이 없어서 건당 평균을 낼 수 없어요.</p></div>';
-  /* 시공을 먼저 늘릴 수 있는 만큼, 나머지는 수주팀 */
-  const cCap = cs.n ? Math.max(2, Math.round(cs.max - cs.mon)) : 0;
-  let cN = cs.avg ? Math.min(cCap, Math.ceil(G / cs.avg)) : 0, rest = Math.max(0, G - cN * cs.avg);
-  let sN = sj.avg ? Math.ceil(rest / sj.avg) : 0;
-  if (!sj.avg && rest > 0 && cs.avg) { cN = Math.ceil(G / cs.avg); rest = 0; }
-  const addS = sN * sj.avg, addC = cN * cs.avg, mS = addS * (sj.rate || 0), mC = addC * (cs.rate || 0);
-  const tot2 = m.tot + addS + addC, mar2 = (m.mar || 0) + mS + mC, rate2 = tot2 ? mar2 / tot2 : null;
+  const { cCap, cN, sN, addS, addC, mS, mC, tot2, mar2, rate2 } = g;
   const only = (o, l) => o.avg ? Math.ceil(G / o.avg) + '건' : '-';
   const f1 = v => (Math.round(v * 10) / 10).toString();
   const row = (l, o, n, add, mr) => [l, f1(o.mon) + '건 <small class="muted">(' + mtWon(o.mon * o.avg) + ')</small>', n ? '<b>+' + n + '건</b>' : '-', '<b>' + Math.round(o.mon + n) + '건</b>', o.avg ? mtWon(o.avg) : '-', n ? '<b>' + mtWon(add) + '</b>' : '-', o.rate !== null && o.rate !== undefined ? pct(o.rate) : '-', n ? mtWon(mr) : '-'];
@@ -7983,7 +8006,7 @@ function nxGapHtml(N, x) {
     row('🛁 인테리어 시공', cs, cN, addC, mC), row('🏗️ 수주팀', sj, sN, addS, mS),
     ['<b>합계</b>', '', '<b>+' + (sN + cN) + '건</b>', '', '', '<b>' + mtWon(addS + addC) + '</b>', rate2 !== null ? '전체 ' + pct(rate2) : '-', mtWon(mS + mC)]]);
   /* 마진 목표까지 모자라면 시공(마진 높음) 몇 건 더 */
-  if (x.GP && m.mar !== null && mar2 < x.GP && cs.avg && cs.rate) { const k = Math.ceil((x.GP - mar2) / (cs.avg * cs.rate)); h += '<p class="mt-easy">💡 마진 목표 ' + mtWon(x.GP) + '까지 채우려면 <b>인테리어 시공 ' + k + '건</b>을 더 하면 돼요 (시공 마진율 ' + pct(cs.rate) + ' — 수주팀 ' + (sj.rate !== null ? pct(sj.rate) : '-') + '보다 높아서 마진에 유리).</p>'; }
+  if (g.marGap > 0) h += '<p class="mt-easy">💡 매출을 채워도 마진은 목표 ' + mtWon(x.GP) + '보다 <b>' + mtWon(g.marGap) + '</b> 모자라요. ' + (g.cMarOk ? '마진율이 높은 <b>인테리어 시공을 ' + g.cMar + '건 더</b> 하면 채워요 (시공 마진율 ' + pct(cs.rate) + ' · 수주팀 ' + (sj.rate !== null ? pct(sj.rate) : '-') + ').' : '시공만으로 채우려면 ' + (g.cMar || '-') + '건이 필요해 어려워요. <b>전체 마진율을 ' + (g.ppNeed !== null ? eaPP(g.ppNeed).replace('+', '') : '-') + ' 올리는 것</b>(PB 권유 · 외판 할인 기준 · 원가 확인)이 필요해요.') + '</p>';
   h += '<h3 class="ea-h">참고 · 한 가지로만 채우면</h3><ul class="mt-say" style="font-size:.92em"><li>수주팀만: 월평균보다 <b>' + only(sj) + '</b> 더 (지난 6개월 월평균 ' + sj.mon.toFixed(1) + '건 · 가장 많은 달 ' + sj.max + '건)</li><li>인테리어 시공만: 월평균보다 <b>' + only(cs) + '</b> 더 (지난 6개월 월평균 ' + cs.mon.toFixed(1) + '건 · 가장 많은 달 ' + cs.max + '건)</li></ul>';
   const fileM = H.ms.filter(m2 => sj.src[m2] === 'file').length;
   h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 김선재 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 김선재 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요. <b>월평균만큼은 보통 예상에 이미 들어 있어서</b>(시공은 매장 매출 안, 수주팀은 따로 계산) 위 "추가"는 평소보다 <b>더</b> 하는 건수예요.</p></div>';
@@ -8038,6 +8061,122 @@ function renderNext() {
     document.body.classList.add('mt-printing');
     setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50);
   });
+}
+/* ===================== 🎤 최종 발표자료 =====================
+   월 전망과 같은 계산으로, 발표 순서대로 "큰 숫자 + 그대로 읽을 문장"을 만듦.
+   발표 모드(전체 화면 한 장씩) · 인쇄 · PDF · 파일(HTML) · 대본(텍스트) 내려받기 */
+let FN = { ym: 0, sl: null };
+async function loadFinal() {
+  const el = $('a-final');
+  el.innerHTML = '<div class="card muted">최종 발표자료를 만드는 중…</div>';
+  try { await loadBase(); await loadDetail(); }
+  catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  try { await loadCons(); } catch (e) { S.cons = S.cons || []; }
+  try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
+  try { const s2 = await getDoc(doc(db, C.config, 'meet')); MT.memo = s2.exists() ? s2.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
+  if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
+  renderFinal();
+}
+const fdTxt = h => String(h || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+function finalSlides(N) {
+  eaCache = {};
+  const cfg = consCfg(), cLabel = cfg.scope === 'bath' ? '욕실 시공' : '시공', x = mtNextFc(N), g = nxGapCalc(N, x), m = x.F.mid, Nm = (N % 100) + '월';
+  const R = addMonths(N, -1), Rm = (R % 100) + '월', sl = [];
+  const big = (l, v, sub, cls) => ({ l, v, sub: sub || '', cls: cls || '' });
+  /* 1. 표지 · 목표 */
+  const tg = x.tg || {}, T = x.T;
+  sl.push({ t: '일산점 ' + Nm + ' 목표 달성 계획', sub: ymLabel(N) + ' · 금액은 모두 VAT 별도 실매출',
+    big: [big('🎯 ' + Nm + ' 매출 목표', T ? krw(T) : '미등록', tg.n || tg.o ? '내판 ' + (tg.n ? krw(tg.n) : '-') + ' · 외판 ' + (tg.o ? krw(tg.o) : '-') : ''), big('📊 목표 매총율', x.GR !== null ? pct(x.GR) : '미등록'), big('💰 목표 매총이익', x.GP ? krw(x.GP) : '미등록')],
+    say: ['일산점 ' + Nm + ' 목표 달성 계획을 보고드리겠습니다.', T ? Nm + ' 목표는 매출 <b>' + mtWon(T) + '</b>' + (x.GP ? ', 매출총이익 <b>' + mtWon(x.GP) + '</b>' : '') + (x.GR !== null ? ', 매총율 <b>' + pct(x.GR) + '</b>' : '') + '입니다.' : Nm + ' 목표는 아직 등록되지 않았습니다.',
+      '영업일은 ' + x.bd + '일로, 하루 평균 <b>' + (T ? mtWon(T / x.bd) : '-') + '</b>을 팔아야 합니다.'] });
+  /* 2. 지난달 실적 */
+  if (Object.keys((S.daily || {})[R] || {}).length) {
+    const up = eaUpto(R), c = eaAgg(R, up), TR = ((S.targets || {})[R] || {}).total || null, rate = eaRate(c), ly = eaAgg(R - 100, up), lyRate = eaRate(ly), mar = c.det ? c.mar.n + c.mar.o : null, live = eaLive(R);
+    const say = [Rm + ' 매출은 ' + (live ? up + '일까지 ' : '') + '<b>' + mtWon(c.tot) + '</b>' + (TR ? '으로 목표 ' + mtWon(TR) + '의 <b>' + pct(c.tot / TR, 0) + '</b>입니다.' : '입니다.')];
+    if (ly.days && ly.tot) say.push('작년 ' + Rm + '보다 <b>' + chgTxt(c.tot / ly.tot - 1) + '</b>입니다. 매장(내판) ' + chgTxt(chg(c.n, ly.n)) + ', 외판 ' + chgTxt(chg(c.o, ly.o)) + '입니다.');
+    if (rate !== null) say.push('마진은 ' + mtWon(mar) + ', 마진율 <b>' + pct(rate) + '</b>' + (lyRate !== null ? '로 작년 ' + pct(lyRate) + ' 대비 ' + eaPP(rate - lyRate) + '입니다.' : '입니다.'));
+    sl.push({ t: Rm + ' 실적 돌아보기', sub: live ? '1~' + up + '일 기준' : '',
+      big: [big(Rm + ' 매출', mtWon(c.tot), TR ? '목표의 ' + pct(c.tot / TR, 0) : ''), big('작년 대비', ly.days && ly.tot ? chgTxt(c.tot / ly.tot - 1) : '-', ly.days ? '작년 ' + mtWon(ly.tot) : ''), big('마진율', rate !== null ? pct(rate) : '-', mar !== null ? '마진 ' + mtWon(mar) : '')], say });
+  }
+  /* 3. 예상 */
+  const scTxt = s2 => mtWon(s2.tot) + (T ? '(' + pct(s2.tot / T, 0) + ')' : '');
+  const say3 = [(x.lastDay ? Nm + ' ' + x.lastDay + '일까지 <b>' + mtWon(x.aN + x.aO) + '</b>을 팔았고, 남은 날을 더하면 ' : '현재 등록된 예정 매출과 최근 흐름으로 보면 ') + Nm + '은 <b>' + mtWon(m.tot) + '</b>' + (T ? ', 목표의 <b>' + pct(m.tot / T, 0) + '</b>' : '') + '로 예상합니다.',
+    '안 좋게 보면 ' + scTxt(x.F.lo) + ', 잘 풀리면 ' + scTxt(x.F.hi) + '입니다.'];
+  if (m.mar !== null) say3.push('예상 마진은 <b>' + mtWon(m.mar) + '</b>(마진율 ' + pct(m.rate) + ')' + (x.GP ? (m.mar >= x.GP ? '로 목표를 넘습니다.' : '로 목표보다 <b>' + mtWon(x.GP - m.mar) + '</b> 부족합니다.') : '입니다.'));
+  sl.push({ t: Nm + ' 예상 매출 · 마진', sub: x.lastDay ? '1~' + x.lastDay + '일 실적 + 남은 날 예상' : '예정 매출 + 최근 흐름',
+    big: [big('🛡 보수', mtWon(x.F.lo.tot), T ? '목표의 ' + pct(x.F.lo.tot / T, 0) : '', 'lo'), big('⚖️ 보통', mtWon(m.tot), T ? '목표의 ' + pct(m.tot / T, 0) : '', 'mid'), big('🚀 낙관', mtWon(x.F.hi.tot), T ? '목표의 ' + pct(x.F.hi.tot / T, 0) : '', 'hi')],
+    say: say3, body: table(['', '보수', '보통', '낙관', '목표'], [['매장 (내판)', mtWon(x.F.lo.n), mtWon(m.n), mtWon(x.F.hi.n), tg.n ? mtWon(tg.n) : '-'], ['외판 (수주팀 포함)', mtWon(x.F.lo.o), mtWon(m.o), mtWon(x.F.hi.o), tg.o ? mtWon(tg.o) : '-'], ['<b>합계</b>', '<b>' + mtWon(x.F.lo.tot) + '</b>', '<b>' + mtWon(m.tot) + '</b>', '<b>' + mtWon(x.F.hi.tot) + '</b>', T ? '<b>' + mtWon(T) + '</b>' : '-'], ['마진 · 마진율', x.F.lo.mar !== null ? mtWon(x.F.lo.mar) + ' · ' + pct(x.F.lo.rate) : '-', m.mar !== null ? mtWon(m.mar) + ' · ' + pct(m.rate) : '-', x.F.hi.mar !== null ? mtWon(x.F.hi.mar) + ' · ' + pct(x.F.hi.rate) : '-', x.GP ? mtWon(x.GP) + ' · ' + (x.GR !== null ? pct(x.GR) : '-') : '-']]) });
+  /* 4. 예정 매출 */
+  const allPl = x.open.concat(x.carry, x.late), amt = a => a.reduce((t, p) => t + (Number(p.amt) || 0), 0), sjP = allPl.filter(planSJ);
+  const say4 = [Nm + ' 예정 매출은 <b>' + allPl.length + '건 ' + mtWon(amt(allPl)) + '</b>입니다.' + (sjP.length ? ' 이 중 수주팀이 ' + sjP.length + '건 ' + mtWon(amt(sjP)) + '입니다.' : '')];
+  if (x.carry.length || x.late.length) say4.push('지난달에서 연기되거나 아직 안 들어온 건 ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) + '이 포함되어 있어 날짜를 확인하고 있습니다.');
+  if (x.uncP.length) say4.push('확정되지 않은 ' + x.uncP.length + '건 ' + mtWon(amt(x.uncP)) + '은 계산에서 뺐습니다.');
+  const top = allPl.slice().sort((a, b) => b.amt - a.amt).slice(0, 6);
+  if (top.length) say4.push('주요 건은 ' + top.slice(0, 3).map(p => esc(p.cust) + ' ' + mtWon(p.amt) + (p.src ? '(연기)' : '(' + mdLabel(p.d) + ')')).join(', ') + '입니다.');
+  sl.push({ t: Nm + ' 예정 매출', sub: '확정 아님은 뺀 금액',
+    big: [big('예정 매출', mtWon(amt(allPl)), allPl.length + '건'), big('🏗️ 그중 수주팀', mtWon(amt(sjP)), sjP.length + '건'), big('🔸 확정 아님 (뺌)', mtWon(amt(x.uncP)), x.uncP.length + '건')],
+    say: say4, body: top.length ? table(['날짜', '거래처', '담당', '금액'], top.map(p => [p.src ? '연기' : mdLabel(p.d), sjTag(p) + esc(p.cust || '-'), esc(p.mgr || '-'), won(p.amt)])) : '' });
+  /* 5. 목표 채우기 */
+  if (g && T) {
+    const f1 = v => (Math.round(v * 10) / 10).toString();
+    if (g.G <= 0) sl.push({ t: '목표 달성 계획', big: [big('보통 예상', mtWon(m.tot), '목표 ' + mtWon(T)), big('초과 예상', mtSW(-g.G).replace('−', '+'), '')], say: ['보통 예상으로도 목표를 <b>' + mtWon(-g.G) + '</b> 넘을 것으로 봅니다. 예정 건이 미뤄지지 않도록 관리하겠습니다.'] });
+    else if (!g.none) {
+      const say5 = ['보통 예상으로는 목표까지 <b>' + mtWon(g.G) + '</b>이 부족합니다. 이를 인테리어 시공과 수주팀으로 채우겠습니다.'];
+      if (g.cN) say5.push('<b>인테리어 시공</b>은 월평균 ' + f1(g.cs.mon) + '건에서 <b>' + g.cN + '건을 더해 ' + Math.round(g.cs.mon + g.cN) + '건</b>, 건당 약 ' + mtWon(g.cs.avg) + '으로 ' + mtWon(g.addC) + '을 더하겠습니다.');
+      if (g.sN) say5.push('<b>수주팀</b>은 월평균 ' + f1(g.sj.mon) + '건에서 <b>' + g.sN + '건을 더해 ' + Math.round(g.sj.mon + g.sN) + '건</b>, 건당 약 ' + mtWon(g.sj.avg) + '으로 ' + mtWon(g.addS) + '을 더하겠습니다.');
+      say5.push('이렇게 하면 매출 <b>' + mtWon(g.tot2) + '</b>, 목표의 ' + pct(g.tot2 / T, 0) + '를 달성합니다.');
+      sl.push({ t: '목표 달성 계획 · 인테리어 시공 + 수주팀', sub: '월평균은 이미 예상에 들어 있고, 그 위에 더 하는 건수',
+        big: [big('부족한 금액', mtWon(g.G), '보통 예상 기준'), big('🛁 인테리어 시공', g.cN ? f1(g.cs.mon) + '건 → ' + Math.round(g.cs.mon + g.cN) + '건' : '-', g.cN ? '+' + g.cN + '건 · ' + mtWon(g.addC) : ''), big('🏗️ 수주팀', g.sN ? f1(g.sj.mon) + '건 → ' + Math.round(g.sj.mon + g.sN) + '건' : '-', g.sN ? '+' + g.sN + '건 · ' + mtWon(g.addS) : '')],
+        say: say5 });
+    }
+  }
+  /* 6. 마진 */
+  if (x.GR !== null && m.rate !== null) {
+    const r2 = g && g.G > 0 && !g.none ? g.rate2 : m.rate, mr2 = g && g.G > 0 && !g.none ? g.mar2 : m.mar;
+    const say6 = ['마진율 목표 ' + pct(x.GR) + '에 대해 계획대로 하면 <b>' + pct(r2) + '</b>, 마진 ' + mtWon(mr2) + '입니다.'];
+    if (x.GP && mr2 < x.GP) { const pp = mr2 !== null && (g && g.tot2 || m.tot) ? (x.GP - mr2) / (g && g.G > 0 && !g.none ? g.tot2 : m.tot) : null;
+      say6.push('마진 목표까지 <b>' + mtWon(x.GP - mr2) + '</b>이 부족합니다. ' + (g && g.cMarOk ? '마진율이 높은 인테리어 시공을 <b>' + g.cMar + '건 더</b> 늘리고, ' : '') + 'PB 상품 권유, 외판 할인 기준 준수, 원가 점검으로 마진율을 <b>' + (pp !== null ? eaPP(pp).replace('+', '') : '-') + '</b> 올리겠습니다.'); }
+    say6.push('참고로 마진율 1%p는 약 <b>' + mtWon((T || m.tot) * 0.01) + '</b>입니다.');
+    sl.push({ t: '마진 계획', big: [big('목표 매총율', pct(x.GR), x.GP ? krw(x.GP) : ''), big('계획대로 하면', pct(r2), mtWon(mr2)), big('1%p =', mtWon((T || m.tot) * 0.01), '')], say: say6 });
+  }
+  /* 7. 실행 계획 */
+  const acts = mtNextHtml(N, cfg, cLabel, true).acts.map(fdTxt).filter(v => v && !/^매출 .*더 만들기|^참고:|^마진율 .*→|시공 목표 \d+건 —/.test(v)).slice(0, 6);
+  const memo = String((((MT.memo || {})['r' + R] || {}).act) || '').split(/\n+/).map(v => v.trim()).filter(Boolean);
+  sl.push({ t: '실행 계획', sub: memo.length ? '점장 계획 + 자료로 뽑은 할 일' : '자료로 뽑은 할 일',
+    big: [], say: (memo.length ? memo.map(v => '📝 ' + esc(v)) : []).concat(acts.map(esc)) });
+  /* 8. 마무리 */
+  sl.push({ t: '마무리', big: [], say: [Nm + ' 목표 ' + (T ? mtWon(T) : '') + ' 달성을 위해 매일 하루 매출 ' + (T ? mtWon(T / x.bd) : '') + '을 점검하고, 매주 예정 매출과 시공 · 수주팀 건수를 확인하겠습니다.', '이상으로 보고를 마치겠습니다. 감사합니다.'] });
+  return sl;
+}
+function fdSecHtml(s2, i) {
+  return '<section class="fd-sec"><div class="fd-no">' + (i + 1) + '</div><h2>' + s2.t + (s2.sub ? ' <small>' + s2.sub + '</small>' : '') + '</h2>' +
+    (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') +
+    '<div class="fd-say"><div class="fd-say-h">🗣 이렇게 말하세요</div><ol>' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') + '</section>';
+}
+const FD_CSS = '.fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;position:relative}.fd-sec h2{margin:0 0 12px;font-size:1.25em}.fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}.fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}' +
+  '.fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}.fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;display:flex;flex-direction:column;gap:2px}.fd-big small{color:#4b5563;font-weight:700;font-size:.82em}.fd-big b{font-size:1.45em;letter-spacing:-.5px}.fd-big span{color:#6b7280;font-size:.82em}.fd-big.lo{border-top-color:#64748b}.fd-big.mid{border-top-color:#2563eb}.fd-big.hi{border-top-color:#16a34a}' +
+  '.fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}.fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}.fd-say ol{margin:0;padding-left:1.3em}.fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em}' +
+  '.fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}.fd-sec th,.fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}.fd-sec th{background:#f3f4f6}.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}.tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}';
+function renderFinal() {
+  const el = $('a-final'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
+  if (!opts.includes(FN.ym)) FN.ym = td % 100 >= 20 ? opts[1] : opts[0];
+  const N = FN.ym, Nm = (N % 100) + '월', sl = FN.sl = finalSlides(N);
+  let h = '<div class="card mt-np"><div class="bk-h"><h2>🎤 ' + ymLabel(N) + ' 최종 발표자료</h2><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select id="fdYm" aria-label="발표할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (이번 달)' : m === opts[1] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
+    '<button class="btn primary" id="fdShow" type="button">▶ 발표 모드</button><button class="btn" id="fdPrint" type="button">🖨 인쇄 · PDF</button>' +
+    '<button class="btn" id="fdHtml" type="button">⬇️ 발표자료 파일</button><button class="btn" id="fdTxt" type="button">⬇️ 대본 (텍스트)</button><button class="btn" id="fdCopy" type="button">📋 대본 복사</button></div></div>' +
+    '<p class="muted" style="margin:0">📈 월 전망과 같은 계산으로 만든 ' + sl.length + '장이에요. 노란 칸 <b>🗣 이렇게 말하세요</b>를 위에서부터 그대로 읽으면 돼요. <b>▶ 발표 모드</b>는 화상 회의에서 화면 공유할 때 전체 화면으로 한 장씩 넘겨요 (← → · 스페이스 · Esc). <b>⬇️ 발표자료 파일</b>은 인터넷 없이도 열리는 파일이라 메일 · 메신저로 보낼 수 있어요. 숫자를 바꾸려면 목표·설정 · 예정 매출 · 월 전망 메모를 고친 뒤 다시 열면 돼요.</p></div>';
+  h += '<div class="fd-wrap">' + sl.map(fdSecHtml).join('') + '</div>';
+  el.innerHTML = h;
+  const fname = ext => '일산점_' + Nm + '_최종발표자료_' + td + '.' + ext;
+  const script = () => sl.map((s2, i) => (i + 1) + '. ' + fdTxt(s2.t) + (s2.sub ? ' (' + fdTxt(s2.sub) + ')' : '') + '\n' + (s2.big.length ? s2.big.map(b => '   · ' + fdTxt(b.l) + ': ' + fdTxt(b.v) + (b.sub ? ' (' + fdTxt(b.sub) + ')' : '')).join('\n') + '\n' : '') + s2.say.map(v => '   - ' + fdTxt(v)).join('\n')).join('\n\n');
+  const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  $('fdYm').addEventListener('change', e => { FN.ym = Number(e.target.value); renderFinal(); });
+  $('fdShow').addEventListener('click', () => vcShow(sl.map(s2 => ({ t: s2.t, b: (s2.sub ? '<p class="bfs-sub">' + s2.sub + '</p>' : '') + (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') + '<div class="bfs-one vc-sl-say"><ol class="vc-sl-ol">' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') }))));
+  $('fdPrint').addEventListener('click', () => { document.body.classList.add('mt-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50); });
+  $('fdHtml').addEventListener('click', () => dl(fname('html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>일산점 ' + Nm + ' 최종 발표자료</title><style>body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#111827;background:#f3f4f6}h1{font-size:1.5em}' + FD_CSS + '@media print{body{background:#fff;margin:0}.fd-sec{break-inside:avoid;page-break-inside:avoid}}</style></head><body><h1>🎤 일산점 ' + ymLabel(N) + ' 최종 발표자료</h1><p style="color:#6b7280">만든 날 ' + dLabel(td) + ' · 금액은 VAT 별도 실매출</p>' + sl.map(fdSecHtml).join('') + '</body></html>', 'text/html;charset=utf-8'));
+  $('fdTxt').addEventListener('click', () => dl(fname('txt'), '﻿일산점 ' + ymLabel(N) + ' 최종 발표자료 (대본)\n만든 날 ' + dLabel(td) + '\n\n' + script() + '\n', 'text/plain;charset=utf-8'));
+  $('fdCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(script()); toast('대본을 복사했어요'); } catch (e) { toast('복사하지 못했어요 — ⬇️ 대본 (텍스트)를 써 주세요'); } });
 }
 async function loadMeet() {
   const el = $('a-meet');
