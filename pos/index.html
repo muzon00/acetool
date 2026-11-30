@@ -839,6 +839,12 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
 /* 🎥 마감 회의 인쇄: 장수를 줄이는 촘촘한 모양 (A4 세로, 여백 7mm, 작은 글씨 · 카드 4칸 · 표 줄 간격 좁게, 카드가 페이지 사이에서 나뉘어도 됨) */
 @page vcp { size: A4 portrait; margin: 7mm; }
 @media print {
+  body.fd-printing { page: vcp; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.fd-printing header.topbar, body.fd-printing .site-foot, body.fd-printing .fab-bar { display: none !important; }
+  html:has(body.fd-printing), body.fd-printing .wrap, body.fd-printing #v-admin, body.fd-printing #a-final { background: #fff !important; }
+  body.fd-printing .wrap, body.fd-printing main, body.fd-printing #v-admin { max-width: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; }
+}
+@media print {
   body.vc-printing { page: vcp; background: #fff !important; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.vc-printing header.topbar, body.vc-printing .site-foot, body.vc-printing .fab-bar { display: none !important; }
   html:has(body.vc-printing), body.vc-printing .wrap, body.vc-printing #v-admin, body.vc-printing #a-vc { background: #fff !important; }
@@ -1442,7 +1448,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30q';
+const POS_BUILD = '2026-11-30s';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8142,14 +8148,14 @@ function finalSlides(N) {
   /* 7. 실행 계획 */
   const acts = mtNextHtml(N, cfg, cLabel, true).acts.map(fdTxt).filter(v => v && !/^매출 .*더 만들기|^참고:|^마진율 .*→|시공 목표 \d+건 —/.test(v)).slice(0, 6);
   const memo = String((((MT.memo || {})['r' + R] || {}).act) || '').split(/\n+/).map(v => v.trim()).filter(Boolean);
-  sl.push({ t: '실행 계획', sub: memo.length ? '점장 계획 + 자료로 뽑은 할 일' : '자료로 뽑은 할 일',
+  sl.push({ t: '실행 계획', cls: 'fd-act', sub: memo.length ? '점장 계획 + 자료로 뽑은 할 일' : '자료로 뽑은 할 일',
     big: [], say: (memo.length ? memo.map(v => '📝 ' + esc(v)) : []).concat(acts.map(esc)) });
   /* 8. 마무리 */
-  sl.push({ t: '마무리', big: [], say: [Nm + ' 목표 ' + (T ? mtWon(T) : '') + ' 달성을 위해 매일 하루 매출 ' + (T ? mtWon(T / x.bd) : '') + '을 점검하고, 매주 예정 매출과 시공 · 수주팀 건수를 확인하겠습니다.', '이상으로 보고를 마치겠습니다. 감사합니다.'] });
+  sl.push({ t: '마무리', cls: 'fd-end', big: [], say: [Nm + ' 목표 ' + (T ? mtWon(T) : '') + ' 달성을 위해 매일 하루 매출 ' + (T ? mtWon(T / x.bd) : '') + '을 점검하고, 매주 예정 매출과 시공 · 수주팀 건수를 확인하겠습니다.', '이상으로 보고를 마치겠습니다. 감사합니다.'] });
   return sl;
 }
 function fdSecHtml(s2, i) {
-  return '<section class="fd-sec"><div class="fd-no">' + (i + 1) + '</div><h2>' + s2.t + (s2.sub ? ' <small>' + s2.sub + '</small>' : '') + '</h2>' +
+  return '<section class="fd-sec' + (s2.cls ? ' ' + s2.cls : s2.body || s2.say.length > 4 ? ' fd-wide' : '') + '"><div class="fd-no">' + (i + 1) + '</div><h2>' + s2.t + (s2.sub ? ' <small>' + s2.sub + '</small>' : '') + '</h2>' +
     (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') +
     '<div class="fd-say"><div class="fd-say-h">🗣 이렇게 말하세요</div><ol>' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') + '</section>';
 }
@@ -8157,6 +8163,13 @@ const FD_CSS = '.fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px
   '.fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}.fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;display:flex;flex-direction:column;gap:2px}.fd-big small{color:#4b5563;font-weight:700;font-size:.82em}.fd-big b{font-size:1.45em;letter-spacing:-.5px}.fd-big span{color:#6b7280;font-size:.82em}.fd-big.lo{border-top-color:#64748b}.fd-big.mid{border-top-color:#2563eb}.fd-big.hi{border-top-color:#16a34a}' +
   '.fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}.fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}.fd-say ol{margin:0;padding-left:1.3em}.fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em}' +
   '.fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}.fd-sec th,.fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}.fd-sec th{background:#f3f4f6}.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}.tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}';
+/* 인쇄용 촘촘한 모양: 작은 글씨 · 좁은 여백 · 짧은 장은 2단 (표 · 긴 목록이 있는 장은 한 줄 전체) */
+const FD_PRINT = '.fd-ptitle{display:block!important;font-size:12px;font-weight:800;margin:0 0 4px}.fd-ptitle small{font-weight:500;color:#6b7280;margin-left:6px}' +
+  '.fd-wrap{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.fd-sec{grid-column:span 3}.fd-sec.fd-act{grid-column:span 4}.fd-sec.fd-end{grid-column:span 2}.fd-sec{padding:5px 8px!important;margin:0!important;border-radius:6px!important;break-inside:avoid;page-break-inside:avoid;font-size:9.5px;box-shadow:none!important;border:1px solid #c9ced6!important}.fd-sec.fd-wide{grid-column:1/-1}.fd-sec.fd-end .fd-say li{font-size:9px!important}' +
+  '.fd-sec h2{font-size:11.5px!important;margin:0 0 4px!important}.fd-no{top:5px!important;right:8px!important;font-size:9px}.fd-bigs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin:0 0 4px!important}' +
+  '.fd-big{padding:3px 6px!important;border-top-width:3px!important;border-radius:5px!important}.fd-big b{font-size:12.5px!important}.fd-big small,.fd-big span{font-size:8px!important}' +
+  '.fd-say{padding:4px 8px!important;margin:0 0 4px!important;border-radius:6px!important}.fd-say-h{font-size:8.5px!important;margin:0 0 1px!important}.fd-say li{margin:0!important;line-height:1.32!important;font-size:9.2px!important}' +
+  '.fd-sec table{font-size:8.5px!important}.fd-sec th,.fd-sec td{padding:2px 5px!important}';
 function renderFinal() {
   const el = $('a-final'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
   if (!opts.includes(FN.ym)) FN.ym = td % 100 >= 20 ? opts[1] : opts[0];
@@ -8166,15 +8179,16 @@ function renderFinal() {
     '<button class="btn primary" id="fdShow" type="button">▶ 발표 모드</button><button class="btn" id="fdPrint" type="button">🖨 인쇄 · PDF</button>' +
     '<button class="btn" id="fdHtml" type="button">⬇️ 발표자료 파일</button><button class="btn" id="fdTxt" type="button">⬇️ 대본 (텍스트)</button><button class="btn" id="fdCopy" type="button">📋 대본 복사</button></div></div>' +
     '<p class="muted" style="margin:0">📈 월 전망과 같은 계산으로 만든 ' + sl.length + '장이에요. 노란 칸 <b>🗣 이렇게 말하세요</b>를 위에서부터 그대로 읽으면 돼요. <b>▶ 발표 모드</b>는 화상 회의에서 화면 공유할 때 전체 화면으로 한 장씩 넘겨요 (← → · 스페이스 · Esc). <b>⬇️ 발표자료 파일</b>은 인터넷 없이도 열리는 파일이라 메일 · 메신저로 보낼 수 있어요. 숫자를 바꾸려면 목표·설정 · 예정 매출 · 월 전망 메모를 고친 뒤 다시 열면 돼요.</p></div>';
-  h += '<div class="fd-wrap">' + sl.map(fdSecHtml).join('') + '</div>';
+  h += '<style>@media print{' + FD_PRINT.replace(/(^|\})([^{}]+)\{/g, (a, b, sel) => b + sel.split(',').map(x => 'body.fd-printing #a-final ' + x.trim()).join(',') + '{') + '}</style>';
+  h += '<div class="fd-ptitle" style="display:none">🎤 일산점 ' + ymLabel(N) + ' 최종 발표자료<small>' + dLabel(td) + ' · VAT 별도 실매출</small></div><div class="fd-wrap">' + sl.map(fdSecHtml).join('') + '</div>';
   el.innerHTML = h;
   const fname = ext => '일산점_' + Nm + '_최종발표자료_' + td + '.' + ext;
   const script = () => sl.map((s2, i) => (i + 1) + '. ' + fdTxt(s2.t) + (s2.sub ? ' (' + fdTxt(s2.sub) + ')' : '') + '\n' + (s2.big.length ? s2.big.map(b => '   · ' + fdTxt(b.l) + ': ' + fdTxt(b.v) + (b.sub ? ' (' + fdTxt(b.sub) + ')' : '')).join('\n') + '\n' : '') + s2.say.map(v => '   - ' + fdTxt(v)).join('\n')).join('\n\n');
   const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   $('fdYm').addEventListener('change', e => { FN.ym = Number(e.target.value); renderFinal(); });
   $('fdShow').addEventListener('click', () => vcShow(sl.map(s2 => ({ t: s2.t, b: (s2.sub ? '<p class="bfs-sub">' + s2.sub + '</p>' : '') + (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') + '<div class="bfs-one vc-sl-say"><ol class="vc-sl-ol">' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') }))));
-  $('fdPrint').addEventListener('click', () => { document.body.classList.add('mt-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50); });
-  $('fdHtml').addEventListener('click', () => dl(fname('html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>일산점 ' + Nm + ' 최종 발표자료</title><style>body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#111827;background:#f3f4f6}h1{font-size:1.5em}' + FD_CSS + '@media print{body{background:#fff;margin:0}.fd-sec{break-inside:avoid;page-break-inside:avoid}}</style></head><body><h1>🎤 일산점 ' + ymLabel(N) + ' 최종 발표자료</h1><p style="color:#6b7280">만든 날 ' + dLabel(td) + ' · 금액은 VAT 별도 실매출</p>' + sl.map(fdSecHtml).join('') + '</body></html>', 'text/html;charset=utf-8'));
+  $('fdPrint').addEventListener('click', () => { document.body.classList.add('mt-printing', 'fd-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing', 'fd-printing'), 500); }, 50); });
+  $('fdHtml').addEventListener('click', () => dl(fname('html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>일산점 ' + Nm + ' 최종 발표자료</title><style>body{font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#111827;background:#f3f4f6}h1{font-size:1.5em}' + FD_CSS + '@page{size:A4 portrait;margin:7mm}@media print{body{background:#fff;margin:0;max-width:none;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}' + FD_PRINT + '}</style></head><body><h1 class="no-print">🎤 일산점 ' + ymLabel(N) + ' 최종 발표자료</h1><p class="no-print" style="color:#6b7280">만든 날 ' + dLabel(td) + ' · 금액은 VAT 별도 실매출 · 인쇄(Ctrl+P)하면 촘촘하게 나와요</p><div class="fd-ptitle" style="display:none">🎤 일산점 ' + ymLabel(N) + ' 최종 발표자료<small>' + dLabel(td) + ' · VAT 별도 실매출</small></div><div class="fd-wrap">' + sl.map(fdSecHtml).join('') + '</div></body></html>', 'text/html;charset=utf-8'));
   $('fdTxt').addEventListener('click', () => dl(fname('txt'), '﻿일산점 ' + ymLabel(N) + ' 최종 발표자료 (대본)\n만든 날 ' + dLabel(td) + '\n\n' + script() + '\n', 'text/plain;charset=utf-8'));
   $('fdCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(script()); toast('대본을 복사했어요'); } catch (e) { toast('복사하지 못했어요 — ⬇️ 대본 (텍스트)를 써 주세요'); } });
 }
