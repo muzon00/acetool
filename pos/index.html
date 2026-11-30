@@ -209,6 +209,12 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .card.work { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .card.work h2 { margin-bottom: 4px; }
 .card.work a.btn { text-decoration: none; }
+/* 내판 · 외판 나누기 */
+.tsplit { margin-top: 10px; }
+.tsplit .tsp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 6px; }
+.tsplit .tsp { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); color: inherit; font: inherit; cursor: pointer; }
+.tsplit .tsp:hover { border-color: var(--ink2); }
+.tsplit .tsp small { font-size: .8em; color: var(--ink2); }
 /* 목표 진행 */
 .g-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .g-tg { font-size: .78em; font-weight: 500; color: var(--ink2); background: var(--surface2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
@@ -1020,6 +1026,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         </div>
         <div id="tSumHint" class="muted" style="margin-top:6px"></div>
         <div id="tGpHint" class="muted" style="margin-top:4px"></div>
+        <div id="tSplit" class="tsplit"></div>
         <div id="tMsg" class="muted" style="margin-top:8px"></div>
         <div class="scroll" style="margin-top:10px"><table id="tTable"></table></div>
       </div>
@@ -1400,7 +1407,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30c';
+const POS_BUILD = '2026-11-30d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5743,6 +5750,31 @@ function rpSheet(wb, D, T, boss) {
 }
 
 /* ===================== 관리자: 목표·설정 ===================== */
+/* 내판 · 외판 목표 나누기: 그동안 실적의 내판 : 외판 비율로 목표 합계를 나눔
+   기준 — 최근 12개월 · 최근 3개월 · 작년 같은 달 (끝난 달만, 20일이 지나면 이번 달도 넣음). 내판은 10만원 단위로 맞추고 외판 = 합계 − 내판 */
+function splitBases(ym) {
+  const cur = ymOf(todayInt()), D = S.daily || {}, tot = m => { let n = 0, o = 0, d = 0; Object.values(D[m] || {}).forEach(v => { n += Number(v.n) || 0; o += Number(v.o) || 0; d++; }); return { n, o, d }; };
+  const done = Object.keys(D).map(Number).filter(m => m < ym && (m < cur || todayInt() % 100 >= 20) && tot(m).d).sort((a, b) => b - a);
+  const mk = (k, l, ms) => { let n = 0, o = 0; ms.forEach(m => { const t = tot(m); n += t.n; o += t.o; }); return n + o > 0 ? { k, l, ms, n, o, r: n / (n + o) } : null; };
+  return [mk('y', '최근 12개월 평균', done.slice(0, 12)), mk('q', '최근 3개월 평균', done.slice(0, 3)), mk('ly', '작년 ' + (ym % 100) + '월', tot(ym - 100).d ? [ym - 100] : [])].filter(Boolean);
+}
+function splitHint() {
+  const el = $('tSplit'); if (!el) return;
+  const t = amtVal('tTotal'), v = $('tYm').value;
+  if (!S.daily || !t || Number.isNaN(t) || !v) { el.innerHTML = ''; return; }
+  const ym = Number(v.replace('-', '')), bs = splitBases(ym);
+  if (!bs.length) { el.innerHTML = '<p class="muted" style="margin:8px 0 0">나눌 실적 자료가 아직 없어요.</p>'; return; }
+  const cut = b => { const n = Math.round(t * b.r / 1e5) * 1e5; return { n, o: t - n }; };
+  const span = b => b.ms.length > 1 ? ymLabel(b.ms[b.ms.length - 1]) + ' ~ ' + ymLabel(b.ms[0]) : ymLabel(b.ms[0]);
+  el.innerHTML = '<div class="tsp-h"><b>내판 · 외판 목표 나누기</b> <span class="muted">— 그동안 실적의 비율로 목표 합계 ' + krw(t) + '을 나눠요. 고르면 위 칸에 채워져요.</span></div>' +
+    '<div class="tsp-list">' + bs.map(b => { const c = cut(b); return '<button type="button" class="tsp" data-sp="' + b.k + '"><b>' + b.l + '</b><small>' + span(b) + ' · 내판 ' + pct(b.r) + ' : 외판 ' + pct(1 - b.r) + '</small><span>내판 <b>' + krw(c.n) + '</b><br>외판 <b>' + krw(c.o) + '</b></span><small class="muted">실적 내판 ' + eok(b.n / b.ms.length) + ' · 외판 ' + eok(b.o / b.ms.length) + (b.ms.length > 1 ? ' (월평균)' : '') + '</small></button>'; }).join('') + '</div>' +
+    '<p class="muted" style="margin:6px 0 0">💡 12월처럼 계절을 타는 달은 <b>작년 같은 달</b>, 요즘 흐름을 따르려면 <b>최근 3개월</b>, 무난하게는 <b>최근 12개월</b>. 외판은 큰 건 하나로 크게 흔들리니 예정 매출도 같이 보세요.</p>';
+  el.querySelectorAll('[data-sp]').forEach(btn => btn.addEventListener('click', () => {
+    const b = bs.find(x => x.k === btn.dataset.sp), c = cut(b);
+    $('tN').value = c.n.toLocaleString('ko-KR'); $('tO').value = c.o.toLocaleString('ko-KR'); syncAmt('tN'); syncAmt('tO');
+    $('tMsg').textContent = b.l + ' 비율로 나눴어요. 확인한 뒤 저장을 눌러 주세요.';
+  }));
+}
 /* 목표 미리 채우기 링크: #admin/settings?t=연월-목표합계-매총이익-매총율 (예: 203001-100000000-20000000-20)
    숫자는 주소(#) 뒤에만 있어서 서버나 코드에 남지 않음. 관리자 로그인 뒤 채워 넣고 확인을 받아 저장 */
 let T_PREFILL = (/[?&]t=(\d{6})-(\d+)-(\d*)-([\d.]*)/.exec(location.hash) || null);
@@ -5856,10 +5888,12 @@ function gpHint() {
   else if (t && gp && gr === null) { const r = Math.round(gp / t * 10000) / 100; h = '매총이익 ÷ 목표 매출 = 매총율 ' + r + '% <button class="btn ghost sm" type="button" id="tGrFill">매총율에 채우기</button>'; }
   else if (t && gp && gr !== null) { const r = gp / t * 100; h = Math.abs(r - gr) <= 0.05 ? '✅ 매출 × 매총율 = 매총이익 (서로 맞아요)' : '⚠️ 매총이익 ÷ 매출 = ' + r.toFixed(2) + '%로 매총율 ' + gr + '%와 달라요 (어느 쪽이 맞는지 확인해 주세요)'; }
   el.innerHTML = h;
+  splitHint();
   if ($('tGpFill')) $('tGpFill').addEventListener('click', () => { $('tGp').value = Math.round(t * gr / 100).toLocaleString('ko-KR'); syncAmt('tGp'); });
   if ($('tGrFill')) $('tGrFill').addEventListener('click', () => { $('tGr').value = Math.round(gp / t * 10000) / 100; gpHint(); });
 }
 $('tGr').addEventListener('input', gpHint);
+$('tYm').addEventListener('change', splitHint);
 document.querySelectorAll('.amt-chips[data-for]').forEach(box => {
   const id = box.dataset.for, inp = $(id);
   box.innerHTML = AMT_STEPS.map(([v, l]) => '<button type="button" data-v="' + v + '">' + l + '</button>').join('') + '<button type="button" data-v="0" class="clr">지우기</button>';
