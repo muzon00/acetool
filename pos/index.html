@@ -244,6 +244,7 @@ body.mt-printing #a-final .fd-sec { break-inside: avoid; box-shadow: none; }
 /* 월 전망 · 예정 매출 한눈에 */
 .tag.sjtag { background: #ede9fe; color: #5b21b6; font-weight: 700; white-space: nowrap; }
 .punc.psj { color: #5b21b6; }
+.pdate-warn { outline: 3px solid #f59e0b; border-radius: 6px; }
 .tag.unctag { background: #fef3c7; color: #92400e; font-weight: 700; white-space: nowrap; }
 .punc { display: inline-flex; align-items: center; gap: 4px; font-size: .8em; color: var(--ink2); margin-top: 4px; cursor: pointer; white-space: nowrap; }
 .nx-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 4px 0 10px; }
@@ -1467,7 +1468,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-01a';
+const POS_BUILD = '2026-12-01b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -1539,7 +1540,7 @@ function pref(key, def, val) {
   try { if (val !== undefined) localStorage.setItem('pos.' + key, val); const v = localStorage.getItem('pos.' + key); return v || def; } catch (e) { return val || def; }
 }
 let toastT = null;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 3500); }
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, ms || 3500); }
 function setStatus(t) { $('status').textContent = t; }
 
 /* ===================== 파일 집계 (POS 원본 / 백업 CSV) ===================== */
@@ -4725,7 +4726,10 @@ function renderPlanList() {
     const f = v === 'done' ? { st: 'done', doneBy: 'manual', doneAt: serverTimestamp() } : v === 'cancel' ? { st: 'cancel', doneAt: serverTimestamp() }
       : v === 'hold' ? { st: 'hold', heldAt: serverTimestamp(), d0: p.d0 || p.d } : { st: 'open', doneBy: '', matched: 0 };
     sel.disabled = true;
-    try { await setDoc(doc(db, C.plans, id), f, { merge: true }); await rebuildPlanSum(); renderPlanList(); toast(String(p.cust || '').slice(0, 20) + ' → ' + (PLAN_ST.find(x => x[0] === v) || ['', v])[1]); }
+    try { await setDoc(doc(db, C.plans, id), f, { merge: true }); await rebuildPlanSum(); renderPlanList();
+      /* 연기 → 예정으로 바꿨는데 예정일이 이미 지났으면: 새 날짜로 바꾸라고 알림 (그대로 두면 "안 들어온 건"으로 보수 예상에서 빠짐) */
+      if (v === 'open' && p.d < todayInt()) { toast('📅 예정으로 바꿨어요 — 예정일 ' + mdLabel(p.d) + '이 지났어요. 날짜 칸을 눌러 받을 날짜로 바꿔 주세요', 6000); const di = $('pList').querySelector('[data-pdt="' + id + '"]'); if (di) { di.classList.add('pdate-warn'); di.scrollIntoView({ block: 'center' }); } }
+      else toast(String(p.cust || '').slice(0, 20) + ' → ' + (PLAN_ST.find(x => x[0] === v) || ['', v])[1]); }
     catch (e) { toast('실패: ' + errMsg(e)); sel.disabled = false; sel.value = p.st; }
   }));
   act('data-pd', id => setDoc(doc(db, C.plans, id), { st: 'done', doneBy: 'manual', doneAt: serverTimestamp() }, { merge: true }));
