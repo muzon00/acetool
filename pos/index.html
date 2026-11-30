@@ -209,6 +209,13 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .card.work { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .card.work h2 { margin-bottom: 4px; }
 .card.work a.btn { text-decoration: none; }
+/* 다음 달 전망 맨 위 목표 3칸 */
+.nx-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.nx-goal { border: 1px solid var(--line); border-top: 4px solid var(--ink); border-radius: 12px; padding: 12px 14px; background: var(--surface2); }
+.nx-goal .l { font-size: .85em; color: var(--ink2); font-weight: 700; }
+.nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
+.nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
+@media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
 /* 내판 · 외판 나누기 */
 .tsplit { margin-top: 10px; }
 .tsplit .tsp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -1407,7 +1414,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30e';
+const POS_BUILD = '2026-11-30f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7772,6 +7779,15 @@ function renderNext() {
   let h = '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<select id="nxYm" aria-label="전망할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
     '<button class="btn" id="nxPlans" type="button">예정 매출 등록하러 가기</button><button class="btn primary" id="nxPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
+    (() => {
+      const T = tg.total || null, gr0 = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) : null;
+      const GP = tg.gp || (T && gr0 !== null ? Math.round(T * gr0 / 100) : null), GR = gr0 !== null ? gr0 / 100 : (GP && T ? GP / T : null);
+      const box = (l, v, sub) => '<div class="nx-goal"><div class="l">' + l + '</div><div class="v">' + v + '</div><div class="s">' + (sub || '&nbsp;') + '</div></div>';
+      return '<div class="nx-goals">' +
+        box('🎯 ' + Nm + ' 매출 목표', T ? krw(T) : '미등록', T && (tg.n || tg.o) ? '내판 ' + (tg.n ? krw(tg.n) : '-') + ' · 외판 ' + (tg.o ? krw(tg.o) : '-') : (T ? '' : '목표·설정에서 넣어 주세요')) +
+        box('📊 목표 매총율', GR !== null ? pct(GR) : '미등록', GR !== null ? '100원 팔면 ' + Math.round(GR * 100) + '원 남기기' : '') +
+        box('💰 목표 매총이익', GP ? krw(GP) : '미등록', GP && !tg.gp ? '매출 × 매총율로 계산' : '') + '</div>';
+    })() +
     '<p class="muted" style="margin:0 0 10px">매달 말 다음 달 목표 회의 전에 보세요. 예정 매출 탭에 견적·발주를 빠짐없이 적어 둘수록 예상이 정확해져요. 금액은 모두 <b>VAT 별도 실매출</b>이에요.</p>' +
     (!tg.total ? '<div class="banner warn"><b>' + ymLabel(N) + ' 목표가 아직 없어요.</b> 목표·설정 › 월 목표 등록에 매출 · 매출총이익 · 매총율 목표를 넣으면 목표 대비 비교와 할 일이 나와요. <button class="btn" type="button" id="nxSet">목표 넣으러 가기</button></div>' : (!tg.gp && (tg.gr === null || tg.gr === undefined) ? '<div class="banner warn">' + ymLabel(N) + ' <b>마진 목표</b>(매출총이익 또는 매총율)가 없어요. 목표·설정에 넣으면 마진 비교가 나와요.</div>' : '')) +
     '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + x.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>';
