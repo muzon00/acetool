@@ -225,6 +225,7 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 /* 최종 발표자료 */
 #a-final .fd-wrap{}
 #a-final .fd-sec, .vc-sl .fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;color:#111827;position:relative}#a-final .fd-sec h2, .vc-sl .fd-sec h2{margin:0 0 12px;font-size:1.25em}#a-final .fd-sec h2 small, .vc-sl .fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}#a-final .fd-no, .vc-sl .fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}#a-final .fd-bigs, .vc-sl .fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}#a-final .fd-big, .vc-sl .fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;color:#111827;display:flex;flex-direction:column;gap:2px}#a-final .fd-big small, .vc-sl .fd-big small{color:#4b5563;font-weight:700;font-size:.82em}#a-final .fd-big b, .vc-sl .fd-big b{font-size:1.45em;letter-spacing:-.5px}#a-final .fd-big span, .vc-sl .fd-big span{color:#6b7280;font-size:.82em}#a-final .fd-big.lo, .vc-sl .fd-big.lo{border-top-color:#64748b}#a-final .fd-big.mid, .vc-sl .fd-big.mid{border-top-color:#2563eb}#a-final .fd-big.hi, .vc-sl .fd-big.hi{border-top-color:#16a34a}#a-final .fd-say, .vc-sl .fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}#a-final .fd-say-h, .vc-sl .fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}#a-final .fd-say ol, .vc-sl .fd-say ol{margin:0;padding-left:1.3em}#a-final .fd-say li, .vc-sl .fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em;color:#111827}#a-final .fd-sec table, .vc-sl .fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}#a-final .fd-sec th, .vc-sl .fd-sec th,#a-final .fd-sec td, .vc-sl .fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}#a-final .fd-sec th, .vc-sl .fd-sec th{background:#f3f4f6}#a-final .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}#a-final .tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}
+#a-final .fd-glance, .vc-sl .fd-glance{border:2px solid #2563eb;border-radius:12px;padding:8px 12px;margin:0 0 10px;background:#f8fbff;color:#111827}#a-final .fd-glance-h, .vc-sl .fd-glance-h{font-weight:900;color:#1d4ed8;margin:0 0 4px}#a-final .fd-glance table, .vc-sl .fd-glance table{margin:0;border-collapse:collapse;width:100%}#a-final .fd-glance td, .vc-sl .fd-glance td,#a-final .fd-glance th, .vc-sl .fd-glance th{font-size:1.02em;padding:6px 8px;border-bottom:1px solid #dbe3f0;text-align:left;color:#111827}#a-final .fd-glance th, .vc-sl .fd-glance th{background:#eef4ff}#a-final .fd-glance-n, .vc-sl .fd-glance-n{margin:4px 0 0;color:#6b7280;font-size:.8em}#a-final .fd-ok, .vc-sl .fd-ok{color:#15803d;font-weight:700}#a-final .fd-bad, .vc-sl .fd-bad{color:#b91c1c;font-weight:700}
 body.mt-printing #a-final .fd-sec { break-inside: avoid; box-shadow: none; }
 .vc-sl .fd-bigs { font-size: .9em; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #a-final .fd-sec, :root:not([data-theme="light"]) .vc-sl .fd-big { color: #111827; } }
@@ -1465,7 +1466,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30w';
+const POS_BUILD = '2026-11-30z';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8133,17 +8134,29 @@ function finalSlides(N) {
   /* 하루 필요 매출: 이미 판 금액을 빼고 남은 영업일로 (달이 시작 전이면 전체 ÷ 영업일) */
   const sold = x.aN + x.aO, needDay = T && x.remBd ? Math.max(0, T - sold) / x.remBd : null;
   const daySay = !T ? '' : x.lastDay ? Nm + ' ' + x.lastDay + '일까지 ' + mtWon(sold) + '을 팔아, 남은 영업일 ' + x.remBd + '일 동안 하루 평균 <b>' + mtWon(needDay) + '</b>을 팔아야 합니다.' : '영업일은 ' + x.bd + '일로, 하루 평균 <b>' + mtWon(needDay) + '</b>을 팔아야 합니다.';
-  sl.push({ t: '일산점 ' + Nm + ' 목표 달성 계획', sub: ymLabel(N) + ' · 금액은 모두 VAT 별도 실매출',
+  /* 📌 한눈에 보기: 목표 · 예상(보수 · 보통 · 낙관) · 계획 실행 시 — 매출액 · 매총이익률 · 매총이익액 */
+  const planOn = g && T && g.G > 0 && !g.none, cell = (v, f) => v === null || v === undefined || Number.isNaN(v) ? '-' : f(v);
+  const gapC = (v, t, f) => v === null || v === undefined || !t ? '' : ' <small class="' + (v >= t ? 'fd-ok' : 'fd-bad') + '">' + (v >= t ? '+' : '−') + f(Math.abs(v - t)) + '</small>';
+  const ppF = v => (v * 100).toFixed(1) + '%p';
+  const glRow = (lbl, s2, strong) => { const w = v => strong ? '<b>' + v + '</b>' : v; return [w(lbl), cell(s2.n, mtWon), cell(s2.o, mtWon), w(cell(s2.tot, mtWon)) + gapC(s2.tot, T, mtWon), w(cell(s2.rate, pct)) + gapC(s2.rate, x.GR, ppF), w(cell(s2.mar, mtWon)) + gapC(s2.mar, x.GP, mtWon)]; };
+  const glance = '<div class="fd-glance"><div class="fd-glance-h">📌 한눈에 보기 · 예상 매출 · 매총이익률 · 매총이익</div>' + table(['구분', '매장 (내판)', '외판', '매출액', '매총이익률', '매총이익액'], [
+    ['🎯 <b>목표</b>', tg.n ? mtWon(tg.n) : '-', tg.o ? mtWon(tg.o) : '-', T ? '<b>' + mtWon(T) + '</b>' : '-', x.GR !== null ? '<b>' + pct(x.GR) + '</b>' : '-', x.GP ? '<b>' + mtWon(x.GP) + '</b>' : '-'],
+    glRow('🛡 보수 예상', x.F.lo), glRow('⚖️ 보통 예상', m, true), glRow('🚀 낙관 예상', x.F.hi)]
+    .concat(planOn ? [glRow('✅ 계획 실행 시 <small>(시공 +' + g.cN + ' · 수주 +' + g.sN + '건)</small>', { n: m.n + g.addC, o: m.o + g.addS, tot: g.tot2, rate: g.rate2, mar: g.mar2 }, true)] : [])) +
+    '<p class="fd-glance-n">작은 숫자 = 목표 대비 (+ 넘음 · − 모자람) · 외판은 수주팀 포함 · 계획 실행 시 시공은 매장, 수주팀은 외판에 더함</p></div>';
+  const glSay = '한눈에 보면, ' + Nm + ' 예상은 매출 <b>' + mtWon(m.tot) + '</b>, 매총이익률 <b>' + cell(m.rate, pct) + '</b>, 매총이익 <b>' + cell(m.mar, mtWon) + '</b>입니다.' +
+    (planOn ? ' 계획을 실행하면 매출 <b>' + mtWon(g.tot2) + '</b>, 매총이익률 <b>' + cell(g.rate2, pct) + '</b>, 매총이익 <b>' + mtWon(g.mar2) + '</b>이 됩니다.' : '');
+  sl.push({ t: '일산점 ' + Nm + ' 목표 달성 계획', cls: 'fd-wide fd-2c fd-2g', body: '<div class="fd-side">' + glance + '</div>', sub: ymLabel(N) + ' · 금액은 모두 VAT 별도 실매출',
     big: [big('🎯 ' + Nm + ' 매출 목표', T ? krw(T) : '미등록', tg.n || tg.o ? '내판 ' + (tg.n ? krw(tg.n) : '-') + ' · 외판 ' + (tg.o ? krw(tg.o) : '-') : ''), big('📊 목표 매총율', x.GR !== null ? pct(x.GR) : '미등록'), big('💰 목표 매총이익', x.GP ? krw(x.GP) : '미등록')],
     say: ['일산점 ' + Nm + ' 목표 달성 계획을 보고드리겠습니다.', T ? Nm + ' 목표는 매출 <b>' + mtWon(T) + '</b>' + (x.GP ? ', 매출총이익 <b>' + mtWon(x.GP) + '</b>' : '') + (x.GR !== null ? ', 매총율 <b>' + pct(x.GR) + '</b>' : '') + '입니다.' : Nm + ' 목표는 아직 등록되지 않았습니다.',
-      daySay].filter(Boolean) });
+      daySay, T ? glSay : ''].filter(Boolean) });
   /* 2. 지난달 실적 */
   if (Object.keys((S.daily || {})[R] || {}).length) {
     const up = eaUpto(R), c = eaAgg(R, up), TR = ((S.targets || {})[R] || {}).total || null, rate = eaRate(c), ly = eaAgg(R - 100, up), lyRate = eaRate(ly), mar = c.det ? c.mar.n + c.mar.o : null, live = eaLive(R);
     const say = [Rm + ' 매출은 ' + (live ? up + '일까지 ' : '') + '<b>' + mtWon(c.tot) + '</b>' + (TR ? '으로 목표 ' + mtWon(TR) + '의 <b>' + pct(c.tot / TR, 0) + '</b>입니다.' : '입니다.')];
     if (ly.days && ly.tot) say.push('작년 ' + Rm + '보다 <b>' + chgTxt(c.tot / ly.tot - 1) + '</b>입니다. 매장(내판) ' + chgTxt(chg(c.n, ly.n)) + ', 외판 ' + chgTxt(chg(c.o, ly.o)) + '입니다.');
     if (rate !== null) say.push('마진은 ' + mtWon(mar) + ', 마진율 <b>' + pct(rate) + '</b>' + (lyRate !== null ? '로 작년 ' + pct(lyRate) + ' 대비 ' + eaPP(rate - lyRate) + '입니다.' : '입니다.'));
-    sl.push({ t: Rm + ' 실적 돌아보기', sub: live ? '1~' + up + '일 기준' : '',
+    sl.push({ t: Rm + ' 실적 돌아보기', cls: 'fd-half', sub: live ? '1~' + up + '일 기준' : '',
       big: [big(Rm + ' 매출', mtWon(c.tot), TR ? '목표의 ' + pct(c.tot / TR, 0) : ''), big('작년 대비', ly.days && ly.tot ? chgTxt(c.tot / ly.tot - 1) : '-', ly.days ? '작년 ' + mtWon(ly.tot) : ''), big('마진율', rate !== null ? pct(rate) : '-', mar !== null ? '마진 ' + mtWon(mar) : '')], say });
   }
   /* 3. 예상 */
@@ -8153,7 +8166,7 @@ function finalSlides(N) {
   if (m.mar !== null) say3.push('예상 마진은 <b>' + mtWon(m.mar) + '</b>(마진율 ' + pct(m.rate) + ')' + (x.GP ? (m.mar >= x.GP ? '로 목표를 넘습니다.' : '로 목표보다 <b>' + mtWon(x.GP - m.mar) + '</b> 부족합니다.') : '입니다.'));
   sl.push({ t: Nm + ' 예상 매출 · 마진', sub: x.lastDay ? '1~' + x.lastDay + '일 실적 + 남은 날 예상' : '예정 매출 + 최근 흐름',
     big: [big('🛡 보수', mtWon(x.F.lo.tot), T ? '목표의 ' + pct(x.F.lo.tot / T, 0) : '', 'lo'), big('⚖️ 보통', mtWon(m.tot), T ? '목표의 ' + pct(m.tot / T, 0) : '', 'mid'), big('🚀 낙관', mtWon(x.F.hi.tot), T ? '목표의 ' + pct(x.F.hi.tot / T, 0) : '', 'hi')],
-    say: say3, body: table(['', '보수', '보통', '낙관', '목표'], [['매장 (내판)', mtWon(x.F.lo.n), mtWon(m.n), mtWon(x.F.hi.n), tg.n ? mtWon(tg.n) : '-'], ['외판 (수주팀 포함)', mtWon(x.F.lo.o), mtWon(m.o), mtWon(x.F.hi.o), tg.o ? mtWon(tg.o) : '-'], ['<b>합계</b>', '<b>' + mtWon(x.F.lo.tot) + '</b>', '<b>' + mtWon(m.tot) + '</b>', '<b>' + mtWon(x.F.hi.tot) + '</b>', T ? '<b>' + mtWon(T) + '</b>' : '-'], ['마진 · 마진율', x.F.lo.mar !== null ? mtWon(x.F.lo.mar) + ' · ' + pct(x.F.lo.rate) : '-', m.mar !== null ? mtWon(m.mar) + ' · ' + pct(m.rate) : '-', x.F.hi.mar !== null ? mtWon(x.F.hi.mar) + ' · ' + pct(x.F.hi.rate) : '-', x.GP ? mtWon(x.GP) + ' · ' + (x.GR !== null ? pct(x.GR) : '-') : '-']]) });
+    say: say3, cls: 'fd-half' });
   /* 4. 예정 매출 */
   const allPl = x.open.concat(x.carry, x.late), amt = a => a.reduce((t, p) => t + (Number(p.amt) || 0), 0), sjP = allPl.filter(planSJ);
   const say4 = [Nm + ' 예정 매출은 <b>' + allPl.length + '건 ' + mtWon(amt(allPl)) + '</b>입니다.' + (sjP.length ? ' 이 중 수주팀이 ' + sjP.length + '건 ' + mtWon(amt(sjP)) + '입니다.' : '')];
@@ -8163,7 +8176,7 @@ function finalSlides(N) {
   if (top.length) say4.push('주요 건은 ' + top.slice(0, 3).map(p => esc(p.cust) + ' ' + mtWon(p.amt) + (p.src ? '(연기)' : '(' + mdLabel(p.d) + ')')).join(', ') + '입니다.');
   sl.push({ t: Nm + ' 예정 매출', sub: '확정 아님은 뺀 금액',
     big: [big('예정 매출', mtWon(amt(allPl)), allPl.length + '건'), big('🏗️ 그중 수주팀', mtWon(amt(sjP)), sjP.length + '건'), big('🔸 확정 아님 (뺌)', mtWon(amt(x.uncP)), x.uncP.length + '건')],
-    say: say4, body: top.length ? table(['날짜', '거래처', '담당', '금액'], top.map(p => [p.src ? '연기' : mdLabel(p.d), sjTag(p) + esc(p.cust || '-'), esc(p.mgr || '-'), won(p.amt)])) : '' });
+    say: say4, cls: 'fd-wide fd-2c', body: top.length ? '<div class="fd-side">' + table(['날짜', '거래처', '담당', '금액'], top.map(p => [p.src ? '연기' : mdLabel(p.d), sjTag(p) + esc(p.cust || '-'), esc(p.mgr || '-'), won(p.amt)])) + '</div>' : '' });
   /* 5. 목표 채우기 */
   if (g && T) {
     const f1 = v => (Math.round(v * 10) / 10).toString();
@@ -8173,7 +8186,7 @@ function finalSlides(N) {
       if (g.cN) say5.push('<b>인테리어 시공</b>은 월평균 ' + f1(g.cs.mon) + '건에서 <b>' + g.cN + '건을 더해 ' + Math.round(g.cs.mon + g.cN) + '건</b>, 건당 약 ' + mtWon(g.cs.avg) + '으로 ' + mtWon(g.addC) + '을 더하겠습니다.');
       if (g.sN) say5.push('<b>수주팀</b>은 월평균 ' + f1(g.sj.mon) + '건에서 <b>' + g.sN + '건을 더해 ' + Math.round(g.sj.mon + g.sN) + '건</b>, 건당 약 ' + mtWon(g.sj.avg) + '으로 ' + mtWon(g.addS) + '을 더하겠습니다.');
       say5.push('이렇게 하면 매출 <b>' + mtWon(g.tot2) + '</b>, 목표의 ' + pct(g.tot2 / T, 0) + '를 달성합니다.');
-      sl.push({ t: '목표 달성 계획 · 인테리어 시공 + 수주팀', sub: '월평균은 이미 예상에 들어 있고, 그 위에 더 하는 건수',
+      sl.push({ t: '목표 달성 계획 · 인테리어 시공 + 수주팀', cls: 'fd-wide fd-2b', sub: '월평균은 이미 예상에 들어 있고, 그 위에 더 하는 건수',
         big: [big('부족한 금액', mtWon(g.G), '보통 예상 기준'), big('🛁 인테리어 시공', g.cN ? f1(g.cs.mon) + '건 → ' + Math.round(g.cs.mon + g.cN) + '건' : '-', g.cN ? '+' + g.cN + '건 · ' + mtWon(g.addC) : ''), big('🏗️ 수주팀', g.sN ? f1(g.sj.mon) + '건 → ' + Math.round(g.sj.mon + g.sN) + '건' : '-', g.sN ? '+' + g.sN + '건 · ' + mtWon(g.addS) : '')],
         say: say5 });
     }
@@ -8184,8 +8197,20 @@ function finalSlides(N) {
     const say6 = ['마진율 목표 ' + pct(x.GR) + '에 대해 계획대로 하면 <b>' + pct(r2) + '</b>, 마진 ' + mtWon(mr2) + '입니다.'];
     if (x.GP && mr2 < x.GP) { const pp = mr2 !== null && (g && g.tot2 || m.tot) ? (x.GP - mr2) / (g && g.G > 0 && !g.none ? g.tot2 : m.tot) : null;
       say6.push('마진 목표까지 <b>' + mtWon(x.GP - mr2) + '</b>이 부족합니다. ' + (g && g.cMarOk ? '마진율이 높은 인테리어 시공을 <b>' + g.cMar + '건 더</b> 늘리고, ' : '') + 'PB 상품 권유, 외판 할인 기준 준수, 원가 점검으로 마진율을 <b>' + (pp !== null ? eaPP(pp).replace('+', '') : '-') + '</b> 올리겠습니다.'); }
-    say6.push('참고로 마진율 1%p는 약 <b>' + mtWon((T || m.tot) * 0.01) + '</b>입니다.');
-    sl.push({ t: '마진 계획', big: [big('목표 매총율', pct(x.GR), x.GP ? krw(x.GP) : ''), big('계획대로 하면', pct(r2), mtWon(mr2)), big('1%p =', mtWon((T || m.tot) * 0.01), '')], say: say6 });
+    /* 마진율 1%p = 얼마 는 큰 숫자 칸에 있음 */
+    /* 왜 마진율이 낮은가: 매장 · 일반 외판 · 수주팀(+ 계획 추가분)별 매출 비중과 마진율 */
+    const segs = [{ l: '🏬 매장 (내판)', v: m.n, r: x.rn }, { l: '🤝 일반 외판', v: Math.max(0, m.o - (m.sj || 0)), r: x.roN }, { l: '🏗️ 수주팀', v: m.sj || 0, r: x.rsj }];
+    if (g && g.G > 0 && !g.none) { if (g.addC) segs.push({ l: '🛁 시공 추가 (계획)', v: g.addC, r: g.cs.rate }); if (g.addS) segs.push({ l: '🏗️ 수주팀 추가 (계획)', v: g.addS, r: g.sj.rate }); }
+    const sv = segs.filter(z => z.v > 0 && z.r !== null && z.r !== undefined), tv = sv.reduce((t, z) => t + z.v, 0), tm = sv.reduce((t, z) => t + z.v * z.r, 0);
+    const base = z => fdTxt(z.l).replace(/^\S+\s/, '').replace(/\s*추가 \(계획\)$/, '').replace(/\s*\(내판\)$/, ''), mg = {};
+    sv.forEach(z => { const k = base(z), o = mg[k] || (mg[k] = { n: k, v: 0, m: 0 }); o.v += z.v; o.m += z.v * z.r; });
+    const ms = Object.values(mg).map(o => ({ n: o.n, v: o.v, r: o.v ? o.m / o.v : 0 }));
+    const low = ms.filter(z => z.r < x.GR).sort((a, b) => b.v - a.v), high = ms.filter(z => z.r >= x.GR);
+    const why = low.length ? '마진율이 목표보다 낮은 이유는 매출의 <b>' + pct(low.reduce((t, z) => t + z.v, 0) / tv, 0) + '</b>를 차지하는 ' + low.map(z => z.n + '(마진율 ' + pct(z.r) + ')').join(', ') + ' 때문입니다.' + (high.length ? ' ' + high.map(z => z.n + ' ' + pct(z.r)).join(', ') + '는 목표보다 높습니다.' : '') : '';
+    if (why) say6.splice(1, 0, why);
+    if (g && g.addS && g.sj.rate !== null && g.sj.rate < x.GR) say6.splice(2, 0, '수주팀으로 매출을 채우면 목표 매출에는 닿지만, 수주팀 마진율이 ' + pct(g.sj.rate) + '로 낮아 전체 마진율은 ' + pct(m.rate) + '에서 ' + pct(g.rate2) + '로 내려갑니다. 그래서 마진이 높은 매장 · 시공 · PB 비중을 함께 늘리겠습니다.');
+    const segT = sv.length ? table(['구분', '예상 매출', '비중', '마진율', '마진'], sv.map(z => [z.l, mtWon(z.v), pct(z.v / tv, 0), (z.r < x.GR ? '<b class="fd-bad">' : '<b class="fd-ok">') + pct(z.r) + '</b>', mtWon(z.v * z.r)]).concat([['<b>합계</b>', '<b>' + mtWon(tv) + '</b>', '100%', '<b>' + pct(tm / tv) + '</b> <small>(목표 ' + pct(x.GR) + ')</small>', '<b>' + mtWon(tm) + '</b>']])) : '';
+    sl.push({ t: '마진 계획', cls: 'fd-wide fd-2c', body: segT ? '<div class="fd-side"><div class="fd-glance-h" style="margin-top:2px">🔍 왜 마진율이 낮은가 — 구분별 비중 · 마진율</div>' + segT + '</div>' : '', big: [big('목표 매총율', pct(x.GR), x.GP ? krw(x.GP) : ''), big('계획대로 하면', pct(r2), mtWon(mr2)), big('1%p =', mtWon((T || m.tot) * 0.01), '')], say: say6 });
   }
   /* 7. 실행 계획 */
   const acts = mtNextHtml(N, cfg, cLabel, true).acts.map(fdTxt).filter(v => v && !/^매출 .*더 만들기|^참고:|^마진율 .*→|시공 목표 \d+건 —/.test(v)).slice(0, 6);
@@ -8201,16 +8226,19 @@ function fdSecHtml(s2, i) {
     (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') +
     '<div class="fd-say"><div class="fd-say-h">🗣 이렇게 말하세요</div><ol>' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') + '</section>';
 }
-const FD_CSS = '.fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;color:#111827;position:relative}.fd-sec h2{margin:0 0 12px;font-size:1.25em}.fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}.fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}' +
+const FD_CSS = '.fd-glance{border:2px solid #2563eb;border-radius:12px;padding:8px 12px;margin:0 0 10px;background:#f8fbff}.fd-glance-h{font-weight:900;color:#1d4ed8;margin:0 0 4px}.fd-glance table{margin:0}.fd-glance td,.fd-glance th{font-size:1.02em}.fd-glance-n{margin:4px 0 0;color:#6b7280;font-size:.8em}.fd-ok{color:#15803d;font-weight:700}.fd-bad{color:#b91c1c;font-weight:700}' +
+  '.fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;color:#111827;position:relative}.fd-sec h2{margin:0 0 12px;font-size:1.25em}.fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}.fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}' +
   '.fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}.fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;color:#111827;display:flex;flex-direction:column;gap:2px}.fd-big small{color:#4b5563;font-weight:700;font-size:.82em}.fd-big b{font-size:1.45em;letter-spacing:-.5px}.fd-big span{color:#6b7280;font-size:.82em}.fd-big.lo{border-top-color:#64748b}.fd-big.mid{border-top-color:#2563eb}.fd-big.hi{border-top-color:#16a34a}' +
   '.fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}.fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}.fd-say ol{margin:0;padding-left:1.3em}.fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em;color:#111827}' +
   '.fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}.fd-sec th,.fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}.fd-sec th{background:#f3f4f6}.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}.tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}';
 /* 인쇄용 촘촘한 모양: 작은 글씨 · 좁은 여백 · 짧은 장은 2단 (표 · 긴 목록이 있는 장은 한 줄 전체) */
 const FD_PRINT = '.fd-ptitle{display:block!important;font-size:12px;font-weight:800;margin:0 0 4px}.fd-ptitle small{font-weight:500;color:#6b7280;margin-left:6px}' +
-  '.fd-wrap{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.fd-sec{grid-column:span 3}.fd-sec.fd-act{grid-column:span 4}.fd-sec.fd-end{grid-column:span 2}.fd-sec{padding:5px 8px!important;margin:0!important;border-radius:6px!important;break-inside:avoid;page-break-inside:avoid;font-size:9.5px;box-shadow:none!important;border:1px solid #c9ced6!important}.fd-sec.fd-wide{grid-column:1/-1}.fd-sec.fd-end .fd-say li{font-size:9px!important}' +
+  '.fd-wrap{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;zoom:.95}.fd-sec{grid-column:span 3}.fd-sec.fd-act{grid-column:span 4}.fd-sec.fd-end{grid-column:span 2}.fd-sec{padding:5px 8px!important;margin:0!important;border-radius:6px!important;break-inside:avoid;page-break-inside:avoid;font-size:9.5px;box-shadow:none!important;border:1px solid #c9ced6!important}.fd-sec.fd-wide{grid-column:1/-1}.fd-sec.fd-end .fd-say li{font-size:9px!important}' +
   '.fd-sec h2{font-size:11.5px!important;margin:0 0 4px!important}.fd-no{top:5px!important;right:8px!important;font-size:9px}.fd-bigs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;margin:0 0 4px!important}' +
   '.fd-big{padding:3px 6px!important;border-top-width:3px!important;border-radius:5px!important}.fd-big b{font-size:12.5px!important}.fd-big small,.fd-big span{font-size:8px!important}' +
-  '.fd-say{padding:4px 8px!important;margin:0 0 4px!important;border-radius:6px!important}.fd-say-h{font-size:8.5px!important;margin:0 0 1px!important}.fd-say li{margin:0!important;line-height:1.32!important;font-size:9.2px!important}' +
+  '.fd-say{padding:4px 8px!important;margin:0 0 4px!important;border-radius:6px!important}.fd-say-h{font-size:8.5px!important;margin:0 0 1px!important}.fd-say li{margin:0!important;line-height:1.28!important;font-size:9px!important}' +
+  '.fd-glance{padding:3px 8px!important;margin:0 0 4px!important;border-width:1.5px!important}.fd-glance-h{font-size:9.5px!important;margin:0 0 1px!important}.fd-glance td,.fd-glance th{font-size:9px!important}.fd-glance-n{font-size:7.5px!important;margin:1px 0 0!important}' +
+  '.fd-sec.fd-2c.fd-2g{grid-template-columns:.8fr 1.6fr!important}.fd-2g .fd-bigs{grid-template-columns:1fr!important}.fd-sec.fd-2c,.fd-sec.fd-2b{display:grid!important;grid-template-columns:1fr 1.15fr;column-gap:8px;align-items:start}.fd-sec.fd-2c>h2,.fd-sec.fd-2b>h2{grid-column:1/-1}.fd-2c>.fd-bigs,.fd-2c>.fd-say{grid-column:1}.fd-2c>.fd-side{grid-column:2;grid-row:2/span 2}.fd-2b>.fd-bigs{grid-column:1;grid-row:2;grid-template-columns:1fr!important}.fd-2b>.fd-say{grid-column:2;grid-row:2}.fd-2c .fd-bigs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fd-side .fd-glance{margin:0!important}' +
   '.fd-sec table{font-size:8.5px!important}.fd-sec th,.fd-sec td{padding:2px 5px!important}';
 function renderFinal() {
   const el = $('a-final'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
