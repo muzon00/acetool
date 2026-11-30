@@ -216,6 +216,10 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
 .nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
+/* 월 전망 안 전환 버튼 */
+.nx-sw { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 10px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); }
+.nx-sw button { border: 0; background: transparent; color: var(--ink2); font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 9px; cursor: pointer; }
+.nx-sw button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 /* 최종 발표자료 */
 #a-final .fd-wrap{}
 #a-final .fd-sec, .vc-sl .fd-sec{border:1px solid #e5e7eb;border-radius:14px;padding:18px 20px;margin:0 0 14px;background:#fff;position:relative}#a-final .fd-sec h2, .vc-sl .fd-sec h2{margin:0 0 12px;font-size:1.25em}#a-final .fd-sec h2 small, .vc-sl .fd-sec h2 small{font-size:.65em;color:#6b7280;font-weight:600;margin-left:6px}#a-final .fd-no, .vc-sl .fd-no{position:absolute;top:14px;right:16px;color:#9ca3af;font-weight:800}#a-final .fd-bigs, .vc-sl .fd-bigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 12px}#a-final .fd-big, .vc-sl .fd-big{border:1px solid #e5e7eb;border-top:4px solid #374151;border-radius:12px;padding:10px 12px;background:#f9fafb;display:flex;flex-direction:column;gap:2px}#a-final .fd-big small, .vc-sl .fd-big small{color:#4b5563;font-weight:700;font-size:.82em}#a-final .fd-big b, .vc-sl .fd-big b{font-size:1.45em;letter-spacing:-.5px}#a-final .fd-big span, .vc-sl .fd-big span{color:#6b7280;font-size:.82em}#a-final .fd-big.lo, .vc-sl .fd-big.lo{border-top-color:#64748b}#a-final .fd-big.mid, .vc-sl .fd-big.mid{border-top-color:#2563eb}#a-final .fd-big.hi, .vc-sl .fd-big.hi{border-top-color:#16a34a}#a-final .fd-say, .vc-sl .fd-say{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;margin:0 0 10px}#a-final .fd-say-h, .vc-sl .fd-say-h{font-weight:800;color:#92400e;margin-bottom:4px}#a-final .fd-say ol, .vc-sl .fd-say ol{margin:0;padding-left:1.3em}#a-final .fd-say li, .vc-sl .fd-say li{margin:4px 0;line-height:1.65;font-size:1.05em}#a-final .fd-sec table, .vc-sl .fd-sec table{border-collapse:collapse;width:100%;font-size:.92em}#a-final .fd-sec th, .vc-sl .fd-sec th,#a-final .fd-sec td, .vc-sl .fd-sec td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left}#a-final .fd-sec th, .vc-sl .fd-sec th{background:#f3f4f6}#a-final .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:.8em}#a-final .tag.sjtag{background:#ede9fe;color:#5b21b6;font-weight:700}
@@ -957,7 +961,6 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="vc">🎥 마감 회의</button>
         <button class="pill" data-tab="cust">👥 내판 객수</button>
         <button class="pill" data-tab="next">📈 월 전망</button>
-        <button class="pill" data-tab="final">🎤 최종 발표자료</button>
         <button class="pill" data-tab="meet">📝 회의 자료</button>
         <button class="pill" data-tab="brief">🗣 회의 전달</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
@@ -1448,7 +1451,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30s';
+const POS_BUILD = '2026-11-30t';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3152,7 +3155,7 @@ function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
   if (S.view === 'admin') setHash('#admin/' + t); // 새로고침해도 이 탭으로
-  document.querySelectorAll('#adminTabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('#adminTabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'final' && b.dataset.tab === 'next')));   /* 최종 발표자료는 월 전망 안 */
   ATABS.forEach(x => $('a-' + x).classList.toggle('hide', x !== t));
   if (t === 'download') renderDownloads();
   if (t === 'plans') loadPlansTab();
@@ -8026,7 +8029,7 @@ function renderNext() {
   eaCache = {};
   const N = NX.ym, Nm = (N % 100) + '월', P = addMonths(N, -1), cfg = consCfg(), cLabel = cfg.scope === 'bath' ? '욕실 시공' : '시공';
   const x = mtNextHtml(N, cfg, cLabel, true), fc = mtNextFc(N), gapH = nxGapHtml(N, fc), memoN = (MT.memo || {})['r' + P] || {}, tg = (S.targets || {})[N] || {};
-  let h = '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
+  let h = nxSwitch('next') + '<div class="card"><div class="bk-h"><h2>📈 ' + ymLabel(N) + ' 전망 · 목표 달성 준비</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<select id="nxYm" aria-label="전망할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (이번 달)' : m === opts[1] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
     '<button class="btn" id="nxPlans" type="button">예정 매출 등록하러 가기</button><button class="btn primary" id="nxPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
     (() => {
@@ -8049,6 +8052,7 @@ function renderNext() {
     '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
     '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" class="btn primary" id="nxSave">메모 저장</button><span class="muted" id="nxMsg">' + (memoN.act ? '저장됨' : '') + '</span></div></div>';
   el.innerHTML = h;
+  nxSwitchBind(el);
   $('nxYm').addEventListener('change', e => { NX.ym = Number(e.target.value); renderNext(); });
   $('nxPlans').addEventListener('click', () => showAdminTab('plans'));
   if ($('nxPlans2')) $('nxPlans2').addEventListener('click', () => showAdminTab('plans'));
@@ -8072,6 +8076,13 @@ function renderNext() {
    월 전망과 같은 계산으로, 발표 순서대로 "큰 숫자 + 그대로 읽을 문장"을 만듦.
    발표 모드(전체 화면 한 장씩) · 인쇄 · PDF · 파일(HTML) · 대본(텍스트) 내려받기 */
 let FN = { ym: 0, sl: null };
+/* 월 전망 안의 전환 버튼: 📈 전망 보기 · 🎤 최종 발표자료 (같은 달로) */
+function nxSwitch(cur) {
+  return '<div class="nx-sw mt-np" role="tablist"><button type="button" class="' + (cur === 'next' ? 'on' : '') + '" data-nxsw="next">📈 전망 보기</button><button type="button" class="' + (cur === 'final' ? 'on' : '') + '" data-nxsw="final">🎤 최종 발표자료</button></div>';
+}
+function nxSwitchBind(el) {
+  el.querySelectorAll('[data-nxsw]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.nxsw; if (t === 'final') FN.ym = NX.ym; else NX.ym = FN.ym; showAdminTab(t); }));
+}
 async function loadFinal() {
   const el = $('a-final');
   el.innerHTML = '<div class="card muted">최종 발표자료를 만드는 중…</div>';
@@ -8174,7 +8185,7 @@ function renderFinal() {
   const el = $('a-final'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
   if (!opts.includes(FN.ym)) FN.ym = td % 100 >= 20 ? opts[1] : opts[0];
   const N = FN.ym, Nm = (N % 100) + '월', sl = FN.sl = finalSlides(N);
-  let h = '<div class="card mt-np"><div class="bk-h"><h2>🎤 ' + ymLabel(N) + ' 최종 발표자료</h2><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+  let h = nxSwitch('final') + '<div class="card mt-np"><div class="bk-h"><h2>🎤 ' + ymLabel(N) + ' 최종 발표자료</h2><div style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<select id="fdYm" aria-label="발표할 달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + (m === opts[0] ? ' (이번 달)' : m === opts[1] ? ' (다음 달)' : '') + '</option>').join('') + '</select>' +
     '<button class="btn primary" id="fdShow" type="button">▶ 발표 모드</button><button class="btn" id="fdPrint" type="button">🖨 인쇄 · PDF</button>' +
     '<button class="btn" id="fdHtml" type="button">⬇️ 발표자료 파일</button><button class="btn" id="fdTxt" type="button">⬇️ 대본 (텍스트)</button><button class="btn" id="fdCopy" type="button">📋 대본 복사</button></div></div>' +
@@ -8185,6 +8196,7 @@ function renderFinal() {
   const fname = ext => '일산점_' + Nm + '_최종발표자료_' + td + '.' + ext;
   const script = () => sl.map((s2, i) => (i + 1) + '. ' + fdTxt(s2.t) + (s2.sub ? ' (' + fdTxt(s2.sub) + ')' : '') + '\n' + (s2.big.length ? s2.big.map(b => '   · ' + fdTxt(b.l) + ': ' + fdTxt(b.v) + (b.sub ? ' (' + fdTxt(b.sub) + ')' : '')).join('\n') + '\n' : '') + s2.say.map(v => '   - ' + fdTxt(v)).join('\n')).join('\n\n');
   const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  nxSwitchBind(el);
   $('fdYm').addEventListener('change', e => { FN.ym = Number(e.target.value); renderFinal(); });
   $('fdShow').addEventListener('click', () => vcShow(sl.map(s2 => ({ t: s2.t, b: (s2.sub ? '<p class="bfs-sub">' + s2.sub + '</p>' : '') + (s2.big.length ? '<div class="fd-bigs">' + s2.big.map(b => '<div class="fd-big ' + b.cls + '"><small>' + b.l + '</small><b>' + b.v + '</b>' + (b.sub ? '<span>' + b.sub + '</span>' : '') + '</div>').join('') + '</div>' : '') + '<div class="bfs-one vc-sl-say"><ol class="vc-sl-ol">' + s2.say.map(v => '<li>' + v + '</li>').join('') + '</ol></div>' + (s2.body || '') }))));
   $('fdPrint').addEventListener('click', () => { document.body.classList.add('mt-printing', 'fd-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing', 'fd-printing'), 500); }, 50); });
