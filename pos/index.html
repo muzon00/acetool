@@ -1431,7 +1431,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30k';
+const POS_BUILD = '2026-11-30l';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7703,11 +7703,13 @@ function mtNextFc(N) {
      보는 기간: 예정일 7일 전(이 달 예정은 이 달 1일부터 — 일찍 납품한 건) ~ 예정일 10일 뒤 또는 자료가 올라온 마지막 날 중 늦은 날 (최대 120일) */
   /* 자료가 올라온 마지막 날 (연기 건이 예정일보다 한참 뒤에 들어와도 알아보게) */
   let lastData = 0; Object.keys(S.detail || {}).forEach(m => Object.keys(S.detail[m] || {}).forEach(dd => { const v = Number(m) * 100 + Number(dd); if (v > lastData) lastData = v; }));
+  /* 같은 거래처: 표기를 맞춘 이름이 같거나, 한쪽이 다른 쪽을 포함 (예: "대아건설" ↔ "대아건설 거창현장", 2글자 이상) */
+  const same = (a, b) => { a = custKey(a); b = custKey(b); return !!a && !!b && (a === b || (a.length >= 2 && b.length >= 2 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0))); };
   const got = p => {
     const k0 = custKey(p.cust); if (!k0 || !(Number(p.amt) > 0)) return false;
     let d = addDaysInt(p.d, -7); if (ymOf(p.d) === N && first < d) d = first;
     const end = Math.max(addDaysInt(p.d, 10), lastData); let sum = 0, guard = 0;
-    for (; d <= end && guard < 120; d = addDaysInt(d, 1), guard++) (((S.detail || {})[ymOf(d)] || {})[dayOf(d)] || []).forEach(r => { if (r.g === 'o' && custKey(r.c) === k0) sum += Number(r.n) || 0; });
+    for (; d <= end && guard < 120; d = addDaysInt(d, 1), guard++) (((S.detail || {})[ymOf(d)] || {})[dayOf(d)] || []).forEach(r => { if (r.g === 'o' && same(r.c, p.cust)) sum += Number(r.n) || 0; });
     return sum >= Number(p.amt) * 0.7;
   };
   const open = plans.filter(p => p.st === 'open' && ymOf(p.d) === N && p.d > cut && !(lastDay && got(p))).sort((a, b) => a.d - b.d);
@@ -7720,15 +7722,19 @@ function mtNextFc(N) {
     const a = Math.round(Number(x.a) || 0); if (x.k !== 'del' || Number(x.to) !== N || !a) return;
     const key = custKey(x.n) + '|' + a; if (seen.has(key)) return; seen.add(key);
     /* 같은 거래처가 이미 이 달 예정 · 연기 · 안 들어온 건으로 있으면 (금액을 조금 다르게 적었어도) 한 번만 */
-    if (custKey(x.n) && open.concat(hold, late).some(p => custKey(p.cust) === custKey(x.n))) return;
+    if (custKey(x.n) && open.concat(hold, late).some(p => same(p.cust, x.n))) return;
     if (got({ d: Number(k.slice(1)) * 100 + 1, cust: x.n, amt: a })) return;
     manual.push({ d: Number(k.slice(1)) * 100 + 1, cust: x.n || '(이름 없음)', amt: a, memo: x.m || '', mgr: '', src: '미뤄짐 (' + (Number(k.slice(5))) + '월 회의 자료)' });
   }));
   const carry = hold.concat(manual).sort((a, b) => a.d - b.d);
+  /* 60일 넘게 📅 예정 · ⏸ 연기로 남아 있는 건 (예상에는 안 넣고 정리하라고 알림) */
+  const stale = plans.filter(p => (p.st === 'open' || p.st === 'hold') && p.d < addDaysInt(first, -60) && !got(p));
   const P = open.reduce((s, p) => s + (Number(p.amt) || 0), 0), L = late.reduce((s, p) => s + (Number(p.amt) || 0), 0), C = carry.reduce((s, p) => s + (Number(p.amt) || 0), 0);
   /* 진행 중인 달(자료가 일부만 있는 달)은 외판을 한 달치로 늘려서 계산 */
-  const usualL = recent.map((m, i) => Math.max(0, ag[i].o * (eaLive(m) ? dimOf(m) / Math.max(1, eaUpto(m)) : 1) - plans.filter(p => p.st === 'done' && ymOf(p.d) === m).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
-  const Ufull = usualL.length ? usualL.reduce((s, v) => s + v, 0) / usualL.length : 0, U = Ufull * f;
+  /* 예정 매출로 들어온 건(완료 + 완료 처리를 안 했지만 실제로 들어온 예정 · 연기 건)은 빼고, 3개월이면 가운데 값
+     — 예정에 안 적은 큰 건이 한 달에 몰려도 평소 주문이 부풀지 않게 */
+  const usualL = recent.map((m, i) => Math.max(0, ag[i].o * (eaLive(m) ? dimOf(m) / Math.max(1, eaUpto(m)) : 1) - plans.filter(p => ymOf(p.d) === m && (p.st === 'done' || ((p.st === 'open' || p.st === 'hold') && got(p)))).reduce((s, p) => s + (Number(p.matched) || Number(p.amt) || 0), 0)));
+  const uS = usualL.slice().sort((a, b) => a - b), Ufull = !uS.length ? 0 : uS.length >= 3 ? uS[1] : uS.reduce((s, v) => s + v, 0) / uS.length, U = Ufull * f;
   /* 마진율: 최근 3개월 (상세 자료 있는 달만) → 없으면 작년 같은 달 */
   const dm = ag.filter(a => a.det), sum = (k, g) => dm.reduce((s, a) => s + a[k][g], 0);
   let rn = dm.length && sum('net', 'n') ? sum('mar', 'n') / sum('net', 'n') : null, ro = dm.length && sum('net', 'o') ? sum('mar', 'o') / sum('net', 'o') : null;
@@ -7743,7 +7749,7 @@ function mtNextFc(N) {
   const tg = (S.targets || {})[N] || {}, T = tg.total || null;
   let GP = tg.gp || null, GR = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) / 100 : null;
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
-  return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, P, L, C, U, Ufull, rn, ro, F, T, GP, GR, tg };
+  return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, stale, usualL, P, L, C, U, Ufull, rn, ro, F, T, GP, GR, tg };
 }
 function mtNextHtml(N, cfg, cLabel, noList) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
@@ -7793,6 +7799,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
     acts.push('<b>마진율 ' + pct(m.rate) + ' → ' + pct(x.GR) + '</b> — 마진율 1%p = 약 ' + mtWon((x.T || m.tot) * 0.01) + '. 마진 높은 PB · 시공(욕실) 상품 먼저 권하기 · 외판 할인 기준 지키기 · 원가 이상한 상품 확인');
     if (x.rn !== null && x.ro !== null) acts.push('참고: 최근 마진율 내판 ' + pct(x.rn) + ' · 외판 ' + pct(x.ro) + ' — 외판 비중이 커질수록 전체 마진율이 내려가요');
   }
+  if (x.stale.length) acts.push('<b>정리 안 된 오래된 예정 건 ' + x.stale.length + '건 (' + mtWon(x.stale.reduce((s2, p) => s2 + (Number(p.amt) || 0), 0)) + ')</b> — 60일 넘게 예정 · 연기로 남아 있어 예상에는 안 넣었어요. 예정 매출 탭에서 받았으면 ✅, 무산이면 ✖, 아직이면 날짜를 바꿔 주세요: ' + x.stale.slice(0, 3).map(p => esc(p.cust) + ' ' + mtWon(p.amt) + '(' + mdLabel(p.d) + ')').join(', '));
   if (cfg.T) acts.push(cLabel + ' 목표 ' + cfg.T + '건 — 상담만 하고 계약 안 한 고객 다시 연락 · 견적서 빨리 보내기 · 홍보 한 번 더');
   const ptab = (list, more) => table(['예정일', '거래처', '담당', '금액'], list.slice(0, 12).map(p => [mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (list.length > 12 ? '<p class="muted">…외 ' + (list.length - 12) + '건</p>' : '');
   /* 보수 · 보통 · 낙관 나란히 */
@@ -7820,7 +7827,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
     (!noList && x.carry.length ? '<h3 class="ea-h">연기돼서 ' + Nm + '로 넘어온 건 · ' + mtWon(x.C) + '</h3>' + table(['원래 날짜', '거래처', '어디서', '금액'], x.carry.map(p => [p.src && p.src.indexOf('회의') >= 0 ? (Math.floor(p.d / 100) % 100) + '월' : mdLabel(p.d), esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.src), won(p.amt)])) : '') +
     (!noList && x.late.length ? '<h3 class="ea-h">예정일이 지났는데 아직 안 들어온 건 · ' + mtWon(x.L) + '</h3>' + ptab(x.late) : '') +
     '<p class="muted" style="margin:6px 0 0">계산 방법 · <b>내판</b>: 작년 ' + Nm + ' 내판 ' + (x.ly.days ? mtWon(x.ly.n) + (x.lyOk ? '' : ' (자료 ' + x.ly.days + '일뿐이라 안 씀)') : '-') + ' × 최근 3개월(' + rcTxt + ') 작년 대비 ' + (x.yoy !== null ? chgTxt(x.yoy - 1) : '-') + ' = ' + (x.byLy !== null ? mtWon(x.byLy) : '-') + ', 최근 3개월 요일별 하루 평균 × ' + Nm + ' 영업일 = ' + (x.byRate !== null ? mtWon(x.byRate) : '-') + ' (낮은 값 보수 · 높은 값 낙관). ' +
-    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 월평균 ' + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
+    (x.lastDay ? '<b>1~' + x.lastDay + '일은 실제 실적</b>, 그 뒤 남은 ' + x.remBd + '일만 아래처럼 예상해요. ' : '') + '<b>외판</b>: ' + Nm + ' 예정 매출 + 연기돼서 넘어온 건(예정 매출의 ⏸ 연기 · 회의 자료에 미뤄짐 → ' + Nm + ') + 예정일이 지났는데 안 들어온 건 + 평소 주문(최근 3개월 외판에서 예정 매출로 들어온 건을 뺀 금액 ' + x.usualL.map(v => mtWon(v)).join(' · ') + (x.usualL.length >= 3 ? '의 가운데 값 ' : ' 평균 ') + mtWon(x.Ufull) + (x.lastDay ? ', 남은 날만큼 ' + mtWon(x.U) : '') + '). 보수는 안 들어온 건을 빼고 평소 주문 70%, 낙관은 평소 주문 115%. ' +
     '<b>마진</b>: 최근 3개월 마진율 내판 ' + (x.rn !== null ? pct(x.rn) : '-') + ' · 외판 ' + (x.ro !== null ? pct(x.ro) : '-') + '로 계산.</p></div>';
   return { h5, say, acts };
 }
