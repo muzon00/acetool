@@ -216,6 +216,8 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
 .nx-goal .s { font-size: .78em; color: var(--ink3); margin-top: 2px; }
 @media (max-width: 640px) { .nx-goals { grid-template-columns: 1fr; } .nx-goal .v { font-size: 1.35em; } }
+/* 수주팀 담당자 이름 칸 */
+.sjn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .sjn-row input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 /* 월 전망 안 전환 버튼 */
 .nx-sw { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 10px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); }
 .nx-sw button { border: 0; background: transparent; color: var(--ink2); font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 9px; cursor: pointer; }
@@ -1463,7 +1465,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-11-30v';
+const POS_BUILD = '2026-11-30w';
 (function () {
   let shown = false;
   const check = async () => {
@@ -1972,7 +1974,7 @@ async function loadBase(force) {
   S.loadedAt = Date.now(); S.loadedDay = todayInt();
   S.targets = {}; tSnap.forEach(s => { const x = s.data(); S.targets[Number(s.id)] = { total: x.total ?? null, n: x.n ?? null, o: x.o ?? null, gp: x.gp ?? null, gr: x.gr ?? null }; });
   const c = cSnap.exists() ? cSnap.data() : {};
-  S.settings = { holidays: Array.isArray(c.holidays) ? c.holidays.map(Number).filter(Boolean) : [], smsVat: c.smsVat === 'incl' ? 'incl' : 'excl', consTarget: Number(c.consTarget) > 0 ? Number(c.consTarget) : 28, consScope: c.consScope === 'all' ? 'all' : 'bath', consBasis: c.consBasis === 'cons' ? 'cons' : 'sale', workUrl: safeUrl(c.workUrl) };
+  S.settings = { holidays: Array.isArray(c.holidays) ? c.holidays.map(Number).filter(Boolean) : [], smsVat: c.smsVat === 'incl' ? 'incl' : 'excl', consTarget: Number(c.consTarget) > 0 ? Number(c.consTarget) : 28, consScope: c.consScope === 'all' ? 'all' : 'bath', consBasis: c.consBasis === 'cons' ? 'cons' : 'sale', workUrl: safeUrl(c.workUrl), sjNames: Array.isArray(c.sjNames) ? c.sjNames.map(v => String(v || '').replace(/\s+/g, '').slice(0, 20)).filter(Boolean) : [] };
 }
 async function loadSms(ym, force) {
   if (!force && S.smsCache[ym]) return S.smsCache[ym];
@@ -4509,8 +4511,12 @@ async function rebuildConsSummary() {
   await b.commit();
 }
 /* ===================== 예정 매출 (외판 견적·발주 미리 입력) ===================== */
-/* 수주팀 매출: 담당 · 거래처 · 메모 어디에든 "김선재"가 있거나 "수주"라는 글자가 들어 있으면 (띄어쓰기 무시) */
-function planSJ(p) { const t = [p && p.mgr, p && p.cust, p && p.memo].map(v => String(v == null ? '' : v).replace(/\s+/g, '')).join('|'); return /김선재|수주/.test(t); }
+/* 수주팀 담당자 이름: 예정 매출 탭에서 바꿀 수 있음 (설정 pos_config/settings.sjNames, 여러 명 가능). 안 넣었으면 기본 김선재 */
+function sjNames() { const a = (S.settings && S.settings.sjNames) || []; return a.length ? a : ['김선재']; }
+const sjLabel = () => sjNames().join(' · ');
+function sjHas(v) { const t = String(v == null ? '' : v).replace(/\s+/g, ''); return !!t && sjNames().some(n => t.indexOf(n) >= 0); }
+/* 수주팀 매출: 담당 · 거래처 · 메모 어디에든 수주팀 담당자 이름이 있거나 "수주"라는 글자가 들어 있으면 (띄어쓰기 무시) */
+function planSJ(p) { const t = [p && p.mgr, p && p.cust, p && p.memo].map(v => String(v == null ? '' : v).replace(/\s+/g, '')).join('|'); return /수주/.test(t) || sjHas(t); }
 const sjTag = p => planSJ(p) ? '<span class="tag sjtag">🏗️ 수주팀 매출</span> ' : '';
 async function loadPlans(force) {
   if (S.plans && !force) return;
@@ -4624,7 +4630,10 @@ function renderPlanList() {
     kpi((addMonths(cym, 1) % 100) + '월 예정', won(amtOf(nextM.filter(p => !p.unc))), nextM.filter(p => !p.unc).length + '건') +
     (uncL.length ? kpi('🔸 확정 아님 (계산에서 뺌)', won(amtOf(uncL)), uncL.length + '건 · 확정되면 체크를 풀어 주세요') : '') +
     kpi('⏸ 연기', won(amtOf(hold)), hold.length + '건 · 예상 매출에서 빠짐') +
-    (() => { const sj = up.concat(late, hold).filter(planSJ); return sj.length ? kpi('🏗️ 수주팀 매출 (예정 · 지난 · 연기)', won(amtOf(sj)), sj.length + '건 · 담당 김선재 또는 "수주" 들어간 건') : ''; })() + '</div>';
+    (() => { const sj = up.concat(late, hold).filter(planSJ); return sj.length ? kpi('🏗️ 수주팀 매출 (예정 · 지난 · 연기)', won(amtOf(sj)), sj.length + '건 · 담당 ' + esc(sjLabel()) + ' 또는 "수주" 들어간 건') : ''; })() + '</div>';
+  /* 수주팀 담당자 이름 바꾸기 */
+  h += '<div class="card"><div class="sjn-row"><b>🏗️ 수주팀 담당자</b><input type="text" id="sjNames" maxlength="100" value="' + esc(sjNames().join(', ')) + '" placeholder="예) 김선재, 홍길동" aria-label="수주팀 담당자 이름"><button type="button" class="btn sm" id="sjSave">저장</button><span class="muted" id="sjMsg"></span></div>' +
+    '<p class="muted" style="margin:4px 0 0">여기 적은 이름(여러 명은 쉼표로)이 담당 · 거래처 · 메모에 들어 있거나 "수주"라는 글자가 있으면 <b>🏗️ 수주팀 매출</b>로 봐요. 월 전망 · 최종 발표자료 · 마감 회의의 수주팀 계산에도 같이 쓰여요.</p></div>';
   h += '<div class="card"><h2>앞으로 예정 ' + up.length + '건 · 합계 ' + won(sumW) + (up.some(p => p.unc) ? ' <small class="muted">(확정 아님 뺌)</small>' : '') + '</h2>' + (up.length ? table(head, up.map(p => row(p, 'up'))) : '<p class="muted">예정 건이 없습니다.</p>') + '</div>';
   if (late.length) h += '<div class="card"><h2>⚠️ 예정일이 지났는데 POS에 안 잡힌 건 ' + late.length + '건</h2><p class="muted" style="margin-top:-6px">상태 칸에서 골라 주세요 — 이미 들어왔으면 <b>매출 반영됨</b>, 미뤄졌으면 <b>연기</b>(또는 예정일을 새 날짜로), 안 받게 됐으면 <b>무산</b>. 그대로 두면 목표 계산에서 빠집니다.</p>' + table(head, late.map(p => row(p, 'late'))) + '</div>';
   if (hold.length) h += '<div class="card"><h2>⏸ 연기된 건 ' + hold.length + '건 · ' + won(amtOf(hold)) + '</h2><p class="muted" style="margin-top:-6px">연기된 건은 목표 · 예상 매출 계산에서 빠져요. 다시 진행되면 예정일을 새 날짜로 고르고 상태를 <b>예정</b>으로 바꾸세요.</p>' + table(head, hold.map(p => row(p, 'hold'))) + '</div>';
@@ -4686,6 +4695,13 @@ function renderPlanList() {
         toast(String(p.cust || '').slice(0, 20) + ' 금액을 ' + krwP(p.amt) + ' → ' + krwP(amt) + '로 바꿨어요');
       } catch (e) { toast('실패: ' + errMsg(e)); inp.disabled = false; inp.value = won(p.amt); }
     });
+  });
+  if ($('sjSave')) $('sjSave').addEventListener('click', async () => {
+    const arr = [...new Set($('sjNames').value.split(/[,，、\/\n]+/).map(v => v.replace(/\s+/g, '').slice(0, 20)).filter(Boolean))].slice(0, 10);
+    if (!arr.length) { $('sjMsg').textContent = '이름을 한 명 이상 적어 주세요'; return; }
+    $('sjSave').disabled = true; $('sjMsg').textContent = '저장 중…';
+    try { await setDoc(doc(db, C.config, 'settings'), { sjNames: arr }, { merge: true }); S.settings.sjNames = arr; renderPlanList(); toast('수주팀 담당자: ' + arr.join(', ')); }
+    catch (e) { $('sjMsg').textContent = '실패: ' + errMsg(e); $('sjSave').disabled = false; }
   });
   $('pList').querySelectorAll('[data-punc]').forEach(cb => cb.addEventListener('change', async () => {
     const id = cb.dataset.punc, p = (S.plans || []).find(x => x.id === id); if (!p) return;
@@ -7303,7 +7319,7 @@ function vcIsAff(name) {
   return /유진/.test(name);
 }
 const vcEugene = name => /유진기업/.test(String(name || '').replace(/\s+/g, ''));
-const vcSJ = m => /김선재/.test(String(m || '').replace(/\s+/g, ''));   // 수주팀 김선재 담당 (수주팀 자료가 없을 때만)
+const vcSJ = m => sjHas(m);   // 수주팀 담당자(예정 매출 탭에서 바꿀 수 있음, 기본 김선재) — 수주팀 자료가 없을 때만
 /* 수주팀 매출 자료 (전산 '판매 영수증' 엑셀: 영업일자 · 거래형태 · 판매(영수증)번호 · 판매원 · 고객명 · 과세결제금액(VAT제외) · 마진금액)
    올리면 그 달 수주팀 금액은 이 자료로 계산 (반품 줄은 빼서 = 순매출). 저장: pos_config/sujoo { m: { YYYYMM: { rows, file, at } } } */
 function vcSjParse(aoa) {
@@ -7526,23 +7542,23 @@ function renderVc() {
   const mx = Math.max(1, ...ms.map(m => m.s));
   const bars = '<div class="vc-bars">' + ms.map(m => '<div class="vc-b' + (m.ym === ym ? ' on' : '') + '"><span>' + (m.ym % 100) + '월</span><i style="width:' + (Math.max(0, m.s) / mx * 100).toFixed(1) + '%"></i><b>' + eok(m.s) + '</b></div>').join('') + '</div>';
   const SJF = sjO.src === 'file' ? VC.sj[ym] : null;   // (수주팀 = 담당 김선재 건)
-  const up = '<div class="vc-up mt-np"><span>📎 <b>수주팀 매출 자료</b> ' + (SJF ? '— ' + esc(SJF.file || '') + ' · ' + Mm + ' ' + SJF.rows.filter(x => vcSjInc(SJF, x.c, x)).length + '건 · 올린 날 ' + (SJF.at ? new Date(SJF.at).toLocaleDateString('ko-KR') : '-') : '— ' + Mm + ' 자료 없음 (지금은 POS 담당자가 "김선재"인 외판 줄로 계산)') + '</span>' +
+  const up = '<div class="vc-up mt-np"><span>📎 <b>수주팀 매출 자료</b> ' + (SJF ? '— ' + esc(SJF.file || '') + ' · ' + Mm + ' ' + SJF.rows.filter(x => vcSjInc(SJF, x.c, x)).length + '건 · 올린 날 ' + (SJF.at ? new Date(SJF.at).toLocaleDateString('ko-KR') : '-') : '— ' + Mm + ' 자료 없음 (지금은 POS 담당자가 "' + esc(sjLabel()) + '"인 외판 줄로 계산)') + '</span>' +
     '<label class="btn ghost sm">' + (SJF ? '다시 올리기' : '엑셀 올리기') + '<input type="file" id="vcSjFile" accept=".xlsx,.xls,.csv" hidden></label>' + (SJF ? '<button class="btn ghost sm" id="vcSjDel" type="button">' + Mm + ' 자료 지우기</button>' : '') + '</div>';
   let grp = '';
   if (SJF && !SJF.rows.some(x => x.sj !== undefined)) { const G = {}; SJF.rows.forEach(x => { const k = vcSjKey(x), g = G[k] || (G[k] = { x, n: 0, sale: 0 }); g.n++; if (x.net > 0) g.sale += x.net; });
-    grp = '<div class="vc-grp mt-np"><b>수주팀(담당 김선재)으로 셀 줄</b> <small class="muted">(판매원 · 고객명 묶음별 — 기본: 판매원 김선재 + "(주*" 표기)</small>' + Object.entries(G).sort((a, b) => b[1].sale - a[1].sale).map(([k, g]) => '<label><input type="checkbox" data-sjinc="' + esc(k) + '"' + (vcSjInc(SJF, g.x.c, g.x) ? ' checked' : '') + '> 판매원 <b>' + esc(g.x.sel || '-') + '</b> · ' + esc(g.x.c || '-') + ' — ' + g.n + '건 · 판매 ' + won(g.sale) + '</label>').join('') + '</div>'; }
+    grp = '<div class="vc-grp mt-np"><b>수주팀(담당 ' + esc(sjLabel()) + ')으로 셀 줄</b> <small class="muted">(판매원 · 고객명 묶음별 — 기본: 판매원 ' + esc(sjLabel()) + ' + "(주*" 표기)</small>' + Object.entries(G).sort((a, b) => b[1].sale - a[1].sale).map(([k, g]) => '<label><input type="checkbox" data-sjinc="' + esc(k) + '"' + (vcSjInc(SJF, g.x.c, g.x) ? ' checked' : '') + '> 판매원 <b>' + esc(g.x.sel || '-') + '</b> · ' + esc(g.x.c || '-') + ' — ' + g.n + '건 · 판매 ' + won(g.sale) + '</label>').join('') + '</div>'; }
   // 영수증 목록: 수주팀 줄만
   const sjRowsF = SJF ? SJF.rows.filter(x => vcSjInc(SJF, x.c, x)).sort((a, b) => a.d - b.d) : [];
   const fileTbl = SJF ? grp + '<details><summary>' + Mm + ' 수주팀 영수증 ' + sjRowsF.length + '건 보기</summary>' + table(['날짜', '거래형태', '판매번호', '판매원', '매출 (VAT 별도)', '마진'], sjRowsF.map(x => [mdLabel(x.d), esc(x.k), esc(x.no), esc(x.sel), (x.net < 0 ? '<b class="down">' + won(x.net) + '</b>' : won(x.net)), won(x.mar)])) + '</details>' : '';
   const mTable = table(['월', '<b>수주팀 매출</b> (전산 기준 · VAT 별도)', '마진율', '참고: 반품', '참고: 반품 뺀 순매출'], ms.map(m => [(m.ym % 100) + '월', '<b>' + won(m.s) + '</b>', rate(m.r, m.s), m.ret ? '−' + won(-m.ret) : '-', won(m.net)])
     .concat([['<b>' + (first % 100) + '~' + (ym % 100) + '월 누적</b>', '<b>' + won(jTot) + '</b>', rate(jR, jTot), jRet ? '−' + won(-jRet) : '-', won(jTot + jRet)]]));
   S2.push({ t: '5. 수주팀 매출 (HP시너지 · 건자재 수주 4팀)', say: [
-      Mm + ' 수주팀(김선재) 매출은 <b>' + won(jNow.s) + '</b>(VAT 별도)' + (jPrev && jPrev.s ? ', 지난달 ' + W(jPrev.s) + ' 대비 ' + chgTxt(jNow.s / jPrev.s - 1) : '') + '입니다.',
+      Mm + ' 수주팀(' + esc(sjLabel()) + ') 매출은 <b>' + won(jNow.s) + '</b>(VAT 별도)' + (jPrev && jPrev.s ? ', 지난달 ' + W(jPrev.s) + ' 대비 ' + chgTxt(jNow.s / jPrev.s - 1) : '') + '입니다.',
       '마진율은 ' + rate(jNow.r, jNow.s) + '이고, 외판의 ' + share(jNow.s, d.cum.o) + '를 차지합니다.',
       (first % 100) + '월 시작 후 누적 <b>' + W(jTot) + '</b>(마진율 ' + rate(jR, jTot) + ')입니다.' + (sjPl.length ? ' 남은 예정 ' + W(pAmt(sjPl)) + '(' + sjPl.length + '건).' : '')],
     big: big(Mm + ' 수주팀 매출', won(jNow.s), 'VAT 별도 · 전산 기준' + (jNow.ret ? ' (반품 ' + W(-jNow.ret) + ' 별도)' : ''), 'sj') + big('마진율', rate(jNow.r, jNow.s), '마진 ' + W(jNow.r)) + big('외판 중 비중', share(jNow.s, d.cum.o), Mm + ' 외판 ' + W(d.cum.o)) + big((first % 100) + '~' + (ym % 100) + '월 누적', W(jTot), '마진율 ' + rate(jR, jTot)),
     body: up + bars + mTable + fileTbl + (sjPl.length ? table(['예정일', '거래처', '담당', '예정 금액'], sjPl.map(p => [mdLabel(p.d), esc(p.cust), esc(p.mgr || ''), W(p.amt)])) : '') +
-      '<p class="muted" style="margin:6px 0 0">수주팀 매출 = 전산(B2B 판매)과 같은 판매 합계, VAT 별도 · 반품은 따로 적었어요. ' + (SJF ? '올린 수주팀 매출 자료 기준이에요.' : '수주팀 자료가 없어서 POS 담당자가 "김선재"인 외판 줄로 계산했어요 — 📎에서 수주팀 정리 파일을 올려 주세요.') + '</p>',
+      '<p class="muted" style="margin:6px 0 0">수주팀 매출 = 전산(B2B 판매)과 같은 판매 합계, VAT 별도 · 반품은 따로 적었어요. ' + (SJF ? '올린 수주팀 매출 자료 기준이에요.' : '수주팀 자료가 없어서 POS 담당자가 "' + esc(sjLabel()) + '"인 외판 줄로 계산했어요 — 📎에서 수주팀 정리 파일을 올려 주세요.') + '</p>',
     slide: bars + mTable });
 
   /* 화면 */
@@ -7580,7 +7596,7 @@ function renderVc() {
   }));
   const sjd = $('vcSjDel');
   if (sjd) sjd.addEventListener('click', async () => {
-    if (!confirm(ymLabel(ym) + ' 수주팀 자료를 지울까요? (지우면 POS 담당자 "김선재" 기준으로 계산)')) return;
+    if (!confirm(ymLabel(ym) + ' 수주팀 자료를 지울까요? (지우면 POS 담당자 "' + sjLabel() + '" 기준으로 계산)')) return;
     const m = Object.assign({}, VC.sj || {}); delete m[ym];
     try { await setDoc(doc(db, C.config, 'sujoo'), { m, at: serverTimestamp() }); VC.sj = m; renderVc(); toast('지웠어요'); } catch (e) { toast('지우지 못했어요: ' + errMsg(e)); }
   });
@@ -8030,7 +8046,7 @@ function nxGapHtml(N, x) {
   if (g.marGap > 0) h += '<p class="mt-easy">💡 매출을 채워도 마진은 목표 ' + mtWon(x.GP) + '보다 <b>' + mtWon(g.marGap) + '</b> 모자라요. ' + (g.cMarOk ? '마진율이 높은 <b>인테리어 시공을 ' + g.cMar + '건 더</b> 하면 채워요 (시공 마진율 ' + pct(cs.rate) + ' · 수주팀 ' + (sj.rate !== null ? pct(sj.rate) : '-') + ').' : '시공만으로 채우려면 ' + (g.cMar || '-') + '건이 필요해 어려워요. <b>전체 마진율을 ' + (g.ppNeed !== null ? eaPP(g.ppNeed).replace('+', '') : '-') + ' 올리는 것</b>(PB 권유 · 외판 할인 기준 · 원가 확인)이 필요해요.') + '</p>';
   h += '<h3 class="ea-h">참고 · 한 가지로만 채우면</h3><ul class="mt-say" style="font-size:.92em"><li>수주팀만: 월평균보다 <b>' + only(sj) + '</b> 더 (지난 6개월 월평균 ' + sj.mon.toFixed(1) + '건 · 가장 많은 달 ' + sj.max + '건)</li><li>인테리어 시공만: 월평균보다 <b>' + only(cs) + '</b> 더 (지난 6개월 월평균 ' + cs.mon.toFixed(1) + '건 · 가장 많은 달 ' + cs.max + '건)</li></ul>';
   const fileM = H.ms.filter(m2 => sj.src[m2] === 'file').length;
-  h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 김선재 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 김선재 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요. <b>월평균만큼은 보통 예상에 이미 들어 있어서</b>(시공은 매장 매출 안, 수주팀은 따로 계산) 위 "추가"는 평소보다 <b>더</b> 하는 건수예요.</p></div>';
+  h += '<p class="muted" style="margin:6px 0 0">기준: ' + span + ' 실적. <b>수주팀 1건</b> = ' + (fileM ? '수주팀 자료의 판매번호 1개' + (fileM < H.ms.length ? ' (자료 없는 달은 POS 담당 ' + esc(sjLabel()) + ' 외판을 날짜 · 거래처별로 묶음)' : '') : 'POS 담당 ' + esc(sjLabel()) + ' 외판을 날짜 · 거래처별로 묶은 것') + ' · 지난 6개월 ' + sj.n + '건 ' + mtWon(sj.s) + '. <b>시공 1건</b> = 시공 자료 1건 (취소 뺌, 전체 시공) · ' + cs.n + '건 ' + mtWon(cs.s) + '. 시공은 지난 6개월 가장 많았던 달만큼(월평균보다 ' + cCap + '건 더)까지 먼저 늘리고 나머지를 수주팀으로 잡았어요. <b>월평균만큼은 보통 예상에 이미 들어 있어서</b>(시공은 매장 매출 안, 수주팀은 따로 계산) 위 "추가"는 평소보다 <b>더</b> 하는 건수예요.</p></div>';
   h += '';
   return h;
 }
