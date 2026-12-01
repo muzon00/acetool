@@ -1468,7 +1468,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-01b';
+const POS_BUILD = '2026-12-01c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2007,7 +2007,8 @@ function softInvalidate() { const d = S.detail, t = S.topCust, sg = S.detailSig;
 async function summaryFor(ym, force) {
   await loadBase(force);
   const months = Object.keys(S.daily).map(Number).filter(m => Object.keys(S.daily[m]).length).sort((a, b) => a - b);
-  if (!ym) ym = months.length ? months[months.length - 1] : ymOf(todayInt());
+  /* 기본 달: 자료가 있는 마지막 달. 단 새 달이 시작됐는데 아직 자료가 없으면(예: 12/1) 이번 달을 보여 줌 — 목표 · 예상 · 지난달 보기 버튼 */
+  if (!ym) { const cur = ymOf(todayInt()), last = months.length ? months[months.length - 1] : cur; ym = cur > last ? cur : last; }
   const sms = await loadSms(ym, force);
   S.ym = ym;
   S.sum = buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), sms, S.settings.smsVat);
@@ -3095,6 +3096,12 @@ function renderHome(d) {
   }
   setStatus(d.last ? '마지막 등록일 ' + dLabel(d.last) + ' · VAT 별도 순매출(반품·취소 차감)' : '이 달에는 등록된 데이터가 없습니다');
   $('homeAlert').innerHTML = alerts(d);
+  /* 새 달 첫날처럼 이번 달 자료가 아직 없을 때: 안내 + 지난달 보기 */
+  if (!d.last && d.ym === ymOf(todayInt()) && d.months.length) {
+    const pm = d.months[d.months.length - 1];
+    $('homeAlert').insertAdjacentHTML('afterbegin', '<div class="banner"><b>📅 ' + ymLabel(d.ym) + '이 시작됐어요.</b> 아직 ' + (d.ym % 100) + '월 매출 파일이 올라오지 않아 비어 있어요 — 첫 POS 파일을 올리면 바로 채워져요. <button type="button" class="btn sm" id="homePrevM">' + ymLabel(pm) + ' 보기</button></div>');
+    const b = $('homePrevM'); if (b) b.addEventListener('click', () => loadHome(pm));
+  }
   let h = '', k = '';
   const fb = d.forecast && d.forecast['기본'];
   k += kpi('누적 매출', won(d.cum.total), '내판 ' + eok(d.cum.n) + ' · 외판 ' + eok(d.cum.o), true);
