@@ -86,6 +86,16 @@ tr.cur td { background: color-mix(in srgb, var(--pri) 14%, transparent); }
 tr[data-c] { cursor: pointer; }
 tr[data-c]:hover td { background: var(--surface2); }
 .tag { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: .78em; font-weight: 800; white-space: nowrap; }
+.tag.zero { background: var(--over-bg); color: var(--over); border: 1px dashed var(--over); }
+.hit.zero { border-color: var(--over); border-style: dashed; background: var(--over-bg); }
+.st.zero { color: var(--over); }
+.cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
+.cats select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface2); min-width: 0; }
+.catbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .85em; color: var(--ink2); margin: 0 0 8px; }
+.catbar .bar { flex: 1 1 140px; margin: 0; }
+tr.grp td { background: var(--surface2); font-weight: 800; color: var(--ink2); font-size: .85em; }
+td .zb { padding: 3px 8px; font-size: .78em; }
+@media (max-width: 640px) { .cats { grid-template-columns: 1fr; } }
 .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.short { background: var(--short-bg); color: var(--short); } .tag.over { background: var(--over-bg); color: var(--over); } .tag.none { background: var(--surface2); color: var(--none); border: 1px solid var(--line); }
 .sub { color: var(--ink3); font-size: .82em; }
 .more { text-align: center; padding: 10px; }
@@ -100,12 +110,12 @@ tr[data-c]:hover td { background: var(--surface2); }
 .dlg .pick div { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .dlg .pick div:hover, .dlg .pick div.on { background: var(--surface2); }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 18px; border-radius: 12px; font-weight: 700; display: none; z-index: 60; max-width: 92vw; }
-.log { font-size: .82em; color: var(--ink2); max-height: 150px; overflow: auto; margin: 0; padding-left: 1.2em; }
+.log { font-size: .82em; color: var(--ink2); max-height: 150px; overflow: auto; margin: 0; padding-left: 2.8em; }
 .hide { display: none !important; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02a';
+const BUILD = '2026-12-02c';
 (function () {
   let busy = false;
   async function check() {
@@ -162,7 +172,9 @@ const BUILD = '2026-12-02a';
   </div>
   <div class="card">
     <div class="filters" id="filters"></div>
-    <input id="q" placeholder="🔍 상품명 · 상품코드 · 바코드 · 분류로 찾기">
+    <div class="cats"><select id="c1" aria-label="대분류"></select><select id="c2" aria-label="중분류"></select><select id="c3" aria-label="소분류"></select></div>
+    <div class="catbar" id="catbar"></div>
+    <input id="q" placeholder="🔍 상품명 · 상품코드 · 바코드로 찾기">
     <div class="list"><table><thead><tr><th>상품</th><th>분류</th><th class="n">목록</th><th class="n">실사</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table><div class="more hide" id="more"><button class="btn sm" type="button" id="bMore">더 보기</button></div></div>
   </div>
 </div>
@@ -204,7 +216,27 @@ const BUILD = '2026-12-02a';
 const $ = id => document.getElementById(id);
 const KEY = 'stock.ilsan.v1';
 let S = { meta: null, items: [], cnt: {}, learned: {}, log: [], unknown: {}, opt: { ask: true, n: 10, sound: true } };
-let IDX = { code: {}, bc: {} }, CUR = null, FILTER = 'all', SHOW = 150;
+let IDX = { code: {}, bc: {} }, CUR = null, FILTER = 'all', SHOW = 150, CAT = { k1: '', k2: '', k3: '' };
+/* 카테고리: 대분류 → 중분류 → 소분류 */
+const inCat = it => (!CAT.k1 || it.k1 === CAT.k1) && (!CAT.k2 || it.k2 === CAT.k2) && (!CAT.k3 || it.k3 === CAT.k3);
+const catItems = () => S.items.filter(inCat);
+const catCmp = (a, b) => (a.k1 || '').localeCompare(b.k1 || '', 'ko') || (a.k2 || '').localeCompare(b.k2 || '', 'ko') || (a.k3 || '').localeCompare(b.k3 || '', 'ko') || (a.n || '').localeCompare(b.n || '', 'ko');
+function renderCats() {
+  const opt = (lvl, cond) => { const m = {}; S.items.filter(cond).forEach(it => { const k = it[lvl] || '(없음)'; const o = m[k] || (m[k] = { n: 0, d: 0 }); o.n++; if (status(it) !== 'none') o.d++; }); return Object.keys(m).sort((a, b) => a.localeCompare(b, 'ko')).map(k => '<option value="' + esc(k) + '"' + (CAT[lvl] === k ? ' selected' : '') + '>' + esc(k) + ' (' + m[k].d + '/' + m[k].n + (m[k].d === m[k].n ? ' ✅' : '') + ')</option>').join(''); };
+  $('c1').innerHTML = '<option value="">대분류 전체</option>' + opt('k1', () => true);
+  $('c2').innerHTML = '<option value="">중분류 전체</option>' + (CAT.k1 ? opt('k2', it => it.k1 === CAT.k1) : '');
+  $('c3').innerHTML = '<option value="">소분류 전체</option>' + (CAT.k2 ? opt('k3', it => it.k1 === CAT.k1 && it.k2 === CAT.k2) : '');
+  $('c2').disabled = !CAT.k1; $('c3').disabled = !CAT.k2;
+  const L = catItems(), done = L.filter(it => status(it) !== 'none').length, left = L.length - done, sel = CAT.k1 || CAT.k2 || CAT.k3;
+  $('catbar').innerHTML = sel ? '<b>' + esc([CAT.k1, CAT.k2, CAT.k3].filter(Boolean).join(' › ')) + '</b> 확인 ' + done + '/' + L.length + '<div class="bar"><i style="width:' + (L.length ? done / L.length * 100 : 0).toFixed(0) + '%"></i></div>' + (left ? '<button class="btn sm" type="button" id="bCatZero">남은 ' + left + '개 → ❌ 없음</button>' : '<span style="color:var(--ok);font-weight:800">✅ 이 분류 다 확인했어요</span>') + '<button class="btn sm" type="button" id="bCatAll">분류 해제</button>' : '<span class="sub">분류를 고르면 그 분류 상품만 보이고, 진행률과 "남은 상품 없음 처리"가 나와요</span>';
+  const z = $('bCatZero'); if (z) z.onclick = () => {
+    const rest = catItems().filter(it => status(it) === 'none');
+    if (!confirm([CAT.k1, CAT.k2, CAT.k3].filter(Boolean).join(' › ') + '에서 아직 안 센 ' + rest.length + '개 상품을 모두 "❌ 없음 (0개)"로 할까요?\n(매장에서 이 분류를 다 둘러보고 못 찾은 경우만)')) return;
+    rest.forEach(it => { S.cnt[it.c] = 0; S.log.push({ t: now(), c: it.c, d: null, set: 0, prev: undefined, how: 'zero' }); });
+    save(); renderHit(); renderProg(); renderList(); renderLog(); toast('❌ ' + rest.length + '개를 없음으로 표시했어요 (↩ 취소는 한 개씩)'); focusScan();
+  };
+  const a = $('bCatAll'); if (a) a.onclick = () => { CAT = { k1: '', k2: '', k3: '' }; SHOW = 150; renderList(); focusScan(); };
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n || 0).toLocaleString('ko-KR');
 const norm = s => String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
@@ -277,8 +309,8 @@ function find(raw) {
   }
   return null;
 }
-function status(it) { const c = S.cnt[it.c]; if (c === undefined) return 'none'; return c === it.q ? 'ok' : c < it.q ? 'short' : 'over'; }
-const ST_L = { none: '미확인', ok: '✅ 일치', short: '⬇ 부족', over: '⬆ 많음' };
+function status(it) { const c = S.cnt[it.c]; if (c === undefined) return 'none'; if (c === 0) return 'zero'; return c === it.q ? 'ok' : c < it.q ? 'short' : 'over'; }
+const ST_L = { none: '미확인', ok: '✅ 일치', short: '⬇ 부족', over: '⬆ 많음', zero: '❌ 없음' };
 function addCnt(it, d, how, raw) {
   const before = S.cnt[it.c];
   S.cnt[it.c] = Math.max(0, (before || 0) + d);
@@ -320,7 +352,7 @@ function renderHit() {
   el.innerHTML = '<div class="cat">' + esc([it.k1, it.k2, it.k3].filter(Boolean).join(' › ')) + (it.br ? ' · ' + esc(it.br) : '') + '</div>' +
     '<div class="nm">' + esc(it.n) + '</div><div class="code">상품코드 ' + it.c + (it.b.length || learnedOf(it.c).length ? ' · 바코드 ' + esc(it.b.concat(learnedOf(it.c)).join(', ')) : '') + '</div>' +
     '<div class="qty"><div><small>목록 수량</small><b>' + num(it.q) + '</b></div><div><small>실사 (센 수량)</small><b>' + (c === undefined ? '-' : num(c)) + '</b></div><div><small>차이</small><b class="st ' + st + '">' + (diff === null ? '-' : (diff > 0 ? '+' : '') + num(diff)) + '</b></div></div>' +
-    '<div class="st ' + st + '" style="margin:0 0 10px">' + (st === 'none' ? '아직 안 셌어요' : st === 'ok' ? '✅ 목록 수량과 맞아요' : st === 'short' ? '⬇ ' + num(-diff) + '개 더 찾아야 해요' : '⬆ 목록보다 ' + num(diff) + '개 많아요') + '</div>' +
+    '<div class="st ' + st + '" style="margin:0 0 10px">' + (st === 'none' ? '아직 안 셌어요' : st === 'zero' ? '❌ 매장에 없음 (0개)으로 표시했어요' : st === 'ok' ? '✅ 목록 수량과 맞아요' : st === 'short' ? '⬇ ' + num(-diff) + '개 더 찾아야 해요' : '⬆ 목록보다 ' + num(diff) + '개 많아요') + '</div>' +
     '<div class="acts"><button class="btn" data-a="minus">−1</button><button class="btn" data-a="plus">+1</button><button class="btn pri" data-a="qty">🔢 수량 입력</button><button class="btn" data-a="zero">없음 (0개)</button><button class="btn" data-a="clear">지우기</button></div>';
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
@@ -331,24 +363,25 @@ function renderHit() {
 }
 const learnedOf = c => Object.keys(S.learned).filter(b => S.learned[b] === c);
 function counts() {
-  const o = { all: S.items.length, none: 0, ok: 0, short: 0, over: 0 }; let q = 0, got = 0;
-  S.items.forEach(it => { o[status(it)]++; q += it.q; got += Math.min(S.cnt[it.c] || 0, it.q); });
-  o.q = q; o.got = got; o.unk = Object.keys(S.unknown).filter(b => !IDX.bc[b]).length; return o;
+  const o = { all: S.items.length, none: 0, ok: 0, short: 0, over: 0, zero: 0 }; let q = 0, got = 0;
+  catItems().forEach(it => { o[status(it)]++; q += it.q; got += Math.min(S.cnt[it.c] || 0, it.q); });
+  o.all = catItems().length; o.q = q; o.got = got; o.unk = Object.keys(S.unknown).filter(b => !IDX.bc[b]).length; return o;
 }
+function countsAll() { const k = CAT; CAT = { k1: '', k2: '', k3: '' }; const o = counts(); CAT = k; return o; }
 function renderProg() {
-  const o = counts(), done = o.all - o.none;
-  $('prog').innerHTML = '<div><small>확인한 품목</small><b>' + num(done) + '</b> / ' + num(o.all) + '</div><div><small>✅ 일치</small><b style="color:var(--ok)">' + num(o.ok) + '</b></div><div><small>⬇ 부족 · ⬆ 많음</small><b><span style="color:var(--short)">' + num(o.short) + '</span> · <span style="color:var(--over)">' + num(o.over) + '</span></b></div><div><small>찾은 수량</small><b>' + num(o.got) + '</b> / ' + num(o.q) + '</div>';
+  const o = countsAll(), done = o.all - o.none;
+  $('prog').innerHTML = '<div><small>확인한 품목</small><b>' + num(done) + '</b> / ' + num(o.all) + '</div><div><small>✅ 일치</small><b style="color:var(--ok)">' + num(o.ok) + '</b></div><div><small>⬇ 부족 · ❌ 없음 · ⬆ 많음</small><b><span style="color:var(--short)">' + num(o.short) + '</span> · <span style="color:var(--over)">' + num(o.zero) + '</span> · <span style="color:var(--over)">' + num(o.over) + '</span></b></div><div><small>찾은 수량</small><b>' + num(o.got) + '</b> / ' + num(o.q) + '</div>';
   $('progBar').style.width = (o.all ? done / o.all * 100 : 0).toFixed(1) + '%';
   $('meta').textContent = (S.meta ? (S.meta.basis || '') + ' · ' + S.meta.file : '') + ' · ' + num(o.all) + '품목 ' + num(o.q) + '개';
 }
 function renderFilters() {
   const o = counts();
-  $('filters').innerHTML = [['all', '전체'], ['none', '미확인'], ['short', '⬇ 부족'], ['over', '⬆ 많음'], ['ok', '✅ 일치']].map(([k, l]) => '<button class="chip' + (FILTER === k ? ' on' : '') + '" data-f="' + k + '">' + l + '<small>' + num(o[k]) + '</small></button>').join('') +
+  $('filters').innerHTML = [['all', '전체'], ['none', '미확인'], ['short', '⬇ 부족'], ['zero', '❌ 없음'], ['over', '⬆ 많음'], ['ok', '✅ 일치']].map(([k, l]) => '<button class="chip' + (FILTER === k ? ' on' : '') + '" data-f="' + k + '">' + l + '<small>' + num(o[k]) + '</small></button>').join('') +
     (o.unk ? '<button class="chip' + (FILTER === 'unk' ? ' on' : '') + '" data-f="unk">❓ 모르는 바코드<small>' + o.unk + '</small></button>' : '');
   $('filters').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; SHOW = 150; renderFilters(); renderList(); });
 }
 function renderList() {
-  renderFilters();
+  renderFilters(); renderCats();
   const tb = $('rows');
   if (FILTER === 'unk') {
     const us = Object.keys(S.unknown).filter(b => !IDX.bc[b]);
@@ -357,15 +390,19 @@ function renderList() {
     $('more').classList.add('hide'); return;
   }
   const q = norm($('q').value);
-  let L = S.items.filter(it => (FILTER === 'all' || status(it) === FILTER) && (!q || norm(it.n + it.c + it.br + it.k1 + it.k2 + it.k3 + it.b.join('') + learnedOf(it.c).join('')).indexOf(q) >= 0));
+  let L = S.items.filter(it => inCat(it) && (FILTER === 'all' || status(it) === FILTER) && (!q || norm(it.n + it.c + it.br + it.k1 + it.k2 + it.k3 + it.b.join('') + learnedOf(it.c).join('')).indexOf(q) >= 0));
+  L.sort(catCmp);
   const more = L.length > SHOW; L = L.slice(0, SHOW);
-  tb.innerHTML = L.map(it => { const st = status(it), c = S.cnt[it.c]; return '<tr data-c="' + it.c + '"' + (it.c === CUR ? ' class="cur"' : '') + '><td><b>' + esc(it.n) + '</b><div class="sub">' + it.c + (it.br ? ' · ' + esc(it.br) : '') + '</div></td><td class="sub">' + esc(it.k2 || it.k1) + '<br>' + esc(it.k3) + '</td><td class="n">' + num(it.q) + '</td><td class="n"><b>' + (c === undefined ? '' : num(c)) + '</b></td><td><span class="tag ' + st + '">' + ST_L[st] + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="sub">해당하는 상품이 없어요</td></tr>';
+  let lastG = '';
+  tb.innerHTML = L.map(it => { const st = status(it), c = S.cnt[it.c], g = [it.k1, it.k2, it.k3].filter(Boolean).join(' › '), head = g !== lastG ? '<tr class="grp"><td colspan="5">📂 ' + esc(g) + '</td></tr>' : ''; lastG = g;
+    return head + '<tr data-c="' + it.c + '"' + (it.c === CUR ? ' class="cur"' : '') + '><td><b>' + esc(it.n) + '</b><div class="sub">' + it.c + (it.br ? ' · ' + esc(it.br) : '') + '</div></td><td class="sub">' + esc(it.k3 || it.k2) + '</td><td class="n">' + num(it.q) + '</td><td class="n"><b>' + (c === undefined ? '' : num(c)) + '</b></td><td><span class="tag ' + st + '">' + ST_L[st] + '</span>' + (st === 'none' ? ' <button class="btn zb" type="button" data-z="' + it.c + '" title="매장에 없음 (0개)">없음</button>' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sub">해당하는 상품이 없어요</td></tr>';
+  tb.querySelectorAll('[data-z]').forEach(b => b.onclick = e => { e.stopPropagation(); const it = IDX.code[b.dataset.z]; if (it) setCnt(it, 0, 'zero'); focusScan(); });
   $('more').classList.toggle('hide', !more);
   tb.querySelectorAll('[data-c]').forEach(r => r.onclick = () => { CUR = r.dataset.c; renderHit(); renderList(); focusScan(); });
 }
 function renderLog() {
   const L = S.log.slice(-30).reverse();
-  $('log').innerHTML = L.map(l => { const it = IDX.code[l.c]; return '<li>' + l.t + ' · ' + esc(it ? it.n : l.c) + ' — ' + (l.how === 'clear' ? '지움' : l.set !== null && l.set !== undefined ? l.set + '개로 바꿈' : (l.d > 0 ? '+' : '') + l.d) + (l.how === 'scan' ? ' (스캔)' : '') + '</li>'; }).join('') || '<li class="sub">아직 없어요</li>';
+  $('log').innerHTML = L.map(l => { const it = IDX.code[l.c]; return '<li>' + l.t + ' · ' + esc(it ? it.n : l.c) + ' — ' + (l.how === 'clear' ? '지움' : l.how === 'zero' ? '❌ 없음' : l.set !== null && l.set !== undefined ? l.set + '개로 바꿈' : (l.d > 0 ? '+' : '') + l.d) + (l.how === 'scan' ? ' (스캔)' : '') + '</li>'; }).join('') || '<li class="sub">아직 없어요</li>';
 }
 function showMain() {
   $('vLoad').classList.add('hide'); $('vMain').classList.remove('hide'); ['bExport', 'bMenu'].forEach(id => $(id).classList.remove('hide'));
@@ -425,6 +462,9 @@ document.addEventListener('keydown', e => {
   if (/^[0-9A-Za-z]$/.test(e.key) && !$('vMain').classList.contains('hide')) { $('scan').focus(); }
 });
 $('q').addEventListener('input', () => { SHOW = 150; renderList(); });
+$('c1').onchange = e => { CAT = { k1: e.target.value, k2: '', k3: '' }; SHOW = 150; renderList(); focusScan(); };
+$('c2').onchange = e => { CAT = { k1: CAT.k1, k2: e.target.value, k3: '' }; SHOW = 150; renderList(); focusScan(); };
+$('c3').onchange = e => { CAT.k3 = e.target.value; SHOW = 150; renderList(); focusScan(); };
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('q').value = ''; renderList(); focusScan(); } });
 $('bMore').onclick = () => { SHOW += 300; renderList(); };
 $('bUndo').onclick = () => {
@@ -445,7 +485,7 @@ $('file').onchange = e => { readFile(e.target.files[0], KEEP); e.target.value = 
 document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readFile(f, !!S.items.length && confirm('지금까지 센 실사 수량을 그대로 두고 새 리스트로 바꿀까요?\n(취소 = 실사 수량도 지우고 새로 시작)')); });
 
 /* ===== 메뉴 ===== */
-$('bMenu').onclick = () => { const o = counts(); $('mInfo').textContent = (S.meta ? S.meta.file + ' · ' + (S.meta.basis || '') + ' · 불러온 시각 ' + new Date(S.meta.at).toLocaleString('ko-KR') : '') + ' · 확인 ' + (o.all - o.none) + '/' + o.all + '품목 · 연결한 바코드 ' + Object.keys(S.learned).length + '개'; $('dMenu').classList.add('on'); };
+$('bMenu').onclick = () => { const o = countsAll(); $('mInfo').textContent = (S.meta ? S.meta.file + ' · ' + (S.meta.basis || '') + ' · 불러온 시각 ' + new Date(S.meta.at).toLocaleString('ko-KR') : '') + ' · 확인 ' + (o.all - o.none) + '/' + o.all + '품목 · 연결한 바코드 ' + Object.keys(S.learned).length + '개'; $('dMenu').classList.add('on'); };
 $('mClose').onclick = () => closeDlg();
 $('mReload').onclick = () => { KEEP = true; closeDlg(); $('file').click(); };
 $('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (리스트와 연결한 바코드는 남아요)')) return; S.cnt = {}; S.log = []; S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); toast('실사 수량을 지웠어요'); };
@@ -455,13 +495,15 @@ $('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연
 $('bExport').onclick = () => {
   if (typeof XLSX === 'undefined') { toast('엑셀 도구를 불러오지 못했어요'); return; }
   const rows = [['상태', '대분류', '중분류', '소분류', '상품코드', '바코드', '상품명', '브랜드', '목록 수량', '실사 수량', '차이 (실사−목록)']];
-  const order = { short: 0, over: 1, none: 2, ok: 3 };
-  S.items.slice().sort((a, b) => order[status(a)] - order[status(b)]).forEach(it => { const c = S.cnt[it.c], st = status(it); rows.push([ST_L[st].replace(/^\W+\s*/, ''), it.k1, it.k2, it.k3, it.c, it.b.concat(learnedOf(it.c)).join(', '), it.n, it.br, it.q, c === undefined ? '' : c, c === undefined ? '' : c - it.q]); });
-  const o = counts(), wb = XLSX.utils.book_new();
-  const sum = [['일산점 장기재고 실사 결과'], ['리스트', S.meta ? S.meta.file : ''], ['재고 기준', S.meta ? S.meta.basis : ''], ['받은 시각', new Date().toLocaleString('ko-KR')], [], ['구분', '품목 수'], ['전체', o.all], ['일치', o.ok], ['부족', o.short], ['많음', o.over], ['미확인', o.none], [], ['목록 수량 합계', o.q], ['찾은 수량 (목록 수량까지)', o.got]];
+  const order = { short: 0, zero: 1, over: 2, none: 3, ok: 4 };
+  S.items.slice().sort((a, b) => order[status(a)] - order[status(b)] || catCmp(a, b)).forEach(it => { const c = S.cnt[it.c], st = status(it); rows.push([ST_L[st].replace(/^\W+\s*/, ''), it.k1, it.k2, it.k3, it.c, it.b.concat(learnedOf(it.c)).join(', '), it.n, it.br, it.q, c === undefined ? '' : c, c === undefined ? '' : c - it.q]); });
+  const o = countsAll(), wb = XLSX.utils.book_new();
+  const sum = [['일산점 장기재고 실사 결과'], ['리스트', S.meta ? S.meta.file : ''], ['재고 기준', S.meta ? S.meta.basis : ''], ['받은 시각', new Date().toLocaleString('ko-KR')], [], ['구분', '품목 수'], ['전체', o.all], ['일치', o.ok], ['부족', o.short], ['없음 (0개)', o.zero], ['많음', o.over], ['미확인', o.none], [], ['목록 수량 합계', o.q], ['찾은 수량 (목록 수량까지)', o.got]];
   const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = [8, 14, 14, 14, 10, 16, 46, 14, 9, 9, 10].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), '요약');
   XLSX.utils.book_append_sheet(wb, ws1, '실사 결과');
+  const cm = {}; S.items.forEach(it => { const k = [it.k1, it.k2, it.k3].join('|'); const r = cm[k] || (cm[k] = [it.k1, it.k2, it.k3, 0, 0, 0, 0, 0, 0, 0]); r[3]++; r[4] += it.q; r[5] += Math.min(S.cnt[it.c] || 0, it.q); const st = status(it); r[{ ok: 6, short: 7, over: 7, zero: 8, none: 9 }[st]]++; });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['대분류', '중분류', '소분류', '품목', '목록 수량', '찾은 수량', '일치', '부족 · 많음', '없음', '미확인']].concat(Object.values(cm).sort((a, b) => (a[0] + a[1] + a[2]).localeCompare(b[0] + b[1] + b[2], 'ko')))), '분류별');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['바코드', '스캔 횟수']].concat(Object.keys(S.unknown).filter(b => !IDX.bc[b]).map(b => [b, S.unknown[b]]))), '모르는 바코드');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['바코드', '상품코드', '상품명']].concat(Object.keys(S.learned).map(b => [b, S.learned[b], (IDX.code[S.learned[b]] || {}).n || '']))), '연결한 바코드');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['시각', '상품코드', '상품명', '더한 수', '바꾼 수량', '방법', '스캔 값']].concat(S.log.map(l => [l.t, l.c, (IDX.code[l.c] || {}).n || '', l.d == null ? '' : l.d, l.set == null ? '' : l.set, { scan: '스캔', btn: '버튼', qty: '수량 입력', set: '수량 바꿈', zero: '없음', clear: '지움' }[l.how] || l.how, l.raw || '']))), '스캔 기록');
