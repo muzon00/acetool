@@ -30,6 +30,7 @@ button, input, select { font: inherit; color: inherit; }
 .top .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; }
 .wrap { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr); gap: 14px; padding: 14px 16px; max-width: 1600px; margin: 0 auto; }
 @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .wrap { padding: 10px; gap: 10px; } .prog { grid-template-columns: repeat(2, 1fr); } #scan { font-size: 1.3em; } .hit .nm { font-size: 1.25em; } .top .meta { flex-basis: 100%; order: 3; } }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .card h2 { font-size: 1em; margin: 0 0 10px; color: var(--ink2); }
 /* 불러오기 */
@@ -115,7 +116,7 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02c';
+const BUILD = '2026-12-02d';
 (function () {
   let busy = false;
   async function check() {
@@ -159,6 +160,7 @@ const BUILD = '2026-12-02c';
       <div class="opts">
         <label><input type="checkbox" id="optAsk"> 목록 수량이 <input type="number" id="optN" min="2" value="10"> 개 이상이면 스캔 후 수량 직접 입력</label>
         <label><input type="checkbox" id="optSound" checked> 소리</label>
+        <label title="블루투스 스캐너를 핸드폰에 연결했을 때 화면 키보드가 올라오지 않게"><input type="checkbox" id="optKb"> 📱 화면 키보드 숨기기</label>
       </div>
       <div class="hit" id="hit"><div class="empty">스캔한 상품이 여기에 크게 나와요</div></div>
     </div>
@@ -215,7 +217,8 @@ const BUILD = '2026-12-02c';
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'stock.ilsan.v1';
-let S = { meta: null, items: [], cnt: {}, learned: {}, log: [], unknown: {}, opt: { ask: true, n: 10, sound: true } };
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+let S = { meta: null, items: [], cnt: {}, learned: {}, log: [], unknown: {}, opt: { ask: true, n: 10, sound: true, kb: TOUCH } };
 let IDX = { code: {}, bc: {} }, CUR = null, FILTER = 'all', SHOW = 150, CAT = { k1: '', k2: '', k3: '' };
 /* 카테고리: 대분류 → 중분류 → 소분류 */
 const inCat = it => (!CAT.k1 || it.k1 === CAT.k1) && (!CAT.k2 || it.k2 === CAT.k2) && (!CAT.k3 || it.k3 === CAT.k3);
@@ -248,6 +251,7 @@ function toast(t, ms) { const el = $('toast'); el.textContent = t; el.style.disp
 /* 소리: 맞음 · 넘침 · 모름 */
 let AC = null;
 function beep(kind) {
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 40 : kind === 'done' ? [40, 60, 40] : kind === 'over' ? [80, 60, 80] : 300); } catch (e) { }
   if (!S.opt.sound) return;
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const tone = (f, t0, d) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'square'; g.gain.value = .06; o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t0); o.stop(AC.currentTime + t0 + d); };
     if (kind === 'ok') tone(1320, 0, .07); else if (kind === 'done') { tone(1320, 0, .07); tone(1760, .09, .1); } else if (kind === 'over') { tone(660, 0, .12); tone(660, .16, .12); } else tone(220, 0, .35);
@@ -407,6 +411,7 @@ function renderLog() {
 function showMain() {
   $('vLoad').classList.add('hide'); $('vMain').classList.remove('hide'); ['bExport', 'bMenu'].forEach(id => $(id).classList.remove('hide'));
   $('optAsk').checked = !!S.opt.ask; $('optN').value = S.opt.n; $('optSound').checked = !!S.opt.sound;
+  if (S.opt.kb === undefined) S.opt.kb = TOUCH; $('optKb').checked = !!S.opt.kb; applyKb();
   renderHit(); renderProg(); renderList(); renderLog(); focusScan();
 }
 
@@ -475,6 +480,9 @@ $('bUndo').onclick = () => {
 $('optAsk').onchange = e => { S.opt.ask = e.target.checked; save(); focusScan(); };
 $('optN').onchange = e => { S.opt.n = Math.max(2, Number(e.target.value) || 10); save(); focusScan(); };
 $('optSound').onchange = e => { S.opt.sound = e.target.checked; save(); focusScan(); };
+/* 화면 키보드 숨기기: 스캐너(블루투스 키보드) 입력은 그대로, 화면 키보드만 안 올라옴 */
+function applyKb() { const el = $('scan'); if (S.opt.kb) { el.setAttribute('inputmode', 'none'); el.placeholder = '바코드를 스캔하세요 (📱 키보드 숨김)'; } else { el.removeAttribute('inputmode'); el.placeholder = '바코드를 스캔하세요'; } }
+$('optKb').onchange = e => { S.opt.kb = e.target.checked; save(); applyKb(); $('scan').blur(); focusScan(); };
 
 /* ===== 파일 고르기 · 끌어 놓기 ===== */
 let KEEP = false;
