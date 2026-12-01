@@ -116,7 +116,7 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02d';
+const BUILD = '2026-12-02e';
 (function () {
   let busy = false;
   async function check() {
@@ -138,6 +138,7 @@ const BUILD = '2026-12-02d';
 <div class="top">
   <h1>📦 장기재고 스캔 · 일산점</h1>
   <div class="meta" id="meta">본사 장기재고 리스트를 불러와 주세요</div>
+  <button class="btn sm" id="bCloud" type="button">☁️ 로그인 · 연동</button>
   <button class="btn sm hide" id="bExport" type="button">⬇️ 결과 엑셀</button>
   <button class="btn sm hide" id="bMenu" type="button">⚙️ 파일 · 초기화</button>
 </div>
@@ -211,6 +212,14 @@ const BUILD = '2026-12-02d';
   <p class="sub">연결한 바코드는 "전부 지우기" 전까지 남아 있어요. 다른 노트북으로 옮길 때는 ⬇️ 결과 엑셀의 「연결한 바코드」 시트를 새 리스트 파일의 바코드 칸에 넣으면 돼요.</p>
   <div class="row"><button class="btn pri" type="button" id="mClose">닫기</button></div>
 </div></div>
+<div class="dlg" id="dLogin"><div class="box">
+  <h3>☁️ 핸드폰 · 노트북 연동</h3>
+  <p class="sub" id="lInfo">매출현황 · 근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.</p>
+  <div id="lForm"><input id="lEmail" type="email" autocomplete="username" placeholder="이메일" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);margin:4px 0">
+  <input id="lPw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);margin:4px 0"></div>
+  <p class="sub" id="lMsg"></p>
+  <div class="row"><button class="btn hide" type="button" id="lOut">로그아웃</button><button class="btn" type="button" id="lCancel">닫기</button><button class="btn pri" type="button" id="lGo">로그인</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -236,6 +245,7 @@ function renderCats() {
     const rest = catItems().filter(it => status(it) === 'none');
     if (!confirm([CAT.k1, CAT.k2, CAT.k3].filter(Boolean).join(' › ') + '에서 아직 안 센 ' + rest.length + '개 상품을 모두 "❌ 없음 (0개)"로 할까요?\n(매장에서 이 분류를 다 둘러보고 못 찾은 경우만)')) return;
     rest.forEach(it => { S.cnt[it.c] = 0; S.log.push({ t: now(), c: it.c, d: null, set: 0, prev: undefined, how: 'zero' }); });
+    if (CL()) CL().setMany(rest.map(it => it.c), 0);
     save(); renderHit(); renderProg(); renderList(); renderLog(); toast('❌ ' + rest.length + '개를 없음으로 표시했어요 (↩ 취소는 한 개씩)'); focusScan();
   };
   const a = $('bCatAll'); if (a) a.onclick = () => { CAT = { k1: '', k2: '', k3: '' }; SHOW = 150; renderList(); focusScan(); };
@@ -281,11 +291,12 @@ function parseBook(wb, fname) {
   if (!items.length) return { error: '일산 재고가 있는 상품이 없어요.' };
   return { items, basis, fname };
 }
-function applyList(res, keepCnt) {
-  S.items = res.items; S.meta = { file: res.fname, basis: res.basis, at: Date.now() };
+function applyList(res, keepCnt, fromCloud) {
+  S.items = res.items; S.meta = res.meta || { file: res.fname, basis: res.basis, at: Date.now() };
   if (!keepCnt) { S.cnt = {}; S.log = []; S.unknown = {}; }
+  if (!fromCloud && CL()) { CL().pushList(S.meta, S.items).then(() => toast('☁️ 리스트를 연동했어요 — 다른 기기에도 들어가요')).catch(e => toast('⚠️ 리스트 연동 실패: ' + e.message, 5000)); if (!keepCnt) CL().resetCounts(); }
   save(); buildIdx(); showMain();
-  toast('✅ 일산점 ' + num(S.items.length) + '품목 · ' + num(S.items.reduce((s, x) => s + x.q, 0)) + '개를 불러왔어요', 4000);
+  if (!fromCloud) toast('✅ 일산점 ' + num(S.items.length) + '품목 · ' + num(S.items.reduce((s, x) => s + x.q, 0)) + '개를 불러왔어요', 4000);
 }
 function readFile(f, keepCnt) {
   if (!f) return;
@@ -315,9 +326,11 @@ function find(raw) {
 }
 function status(it) { const c = S.cnt[it.c]; if (c === undefined) return 'none'; if (c === 0) return 'zero'; return c === it.q ? 'ok' : c < it.q ? 'short' : 'over'; }
 const ST_L = { none: '미확인', ok: '✅ 일치', short: '⬇ 부족', over: '⬆ 많음', zero: '❌ 없음' };
+const CL = () => (window.CLOUD && window.CLOUD.on()) ? window.CLOUD : null;
 function addCnt(it, d, how, raw) {
   const before = S.cnt[it.c];
   S.cnt[it.c] = Math.max(0, (before || 0) + d);
+  if (CL()) { if ((before || 0) + d < 0) CL().set(it.c, 0); else CL().add(it.c, d); }
   S.log.push({ t: now(), c: it.c, d, set: null, prev: before, raw: raw || '', how });
   if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
   after(it);
@@ -325,6 +338,7 @@ function addCnt(it, d, how, raw) {
 function setCnt(it, v, how) {
   const before = S.cnt[it.c];
   S.cnt[it.c] = Math.max(0, v);
+  if (CL()) CL().set(it.c, Math.max(0, v));
   S.log.push({ t: now(), c: it.c, d: null, set: v, prev: before, raw: '', how });
   after(it);
 }
@@ -361,7 +375,7 @@ function renderHit() {
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
     if (a === 'plus') addCnt(it, 1, 'btn'); else if (a === 'minus') addCnt(it, -1, 'btn'); else if (a === 'qty') askQty(it); else if (a === 'zero') setCnt(it, 0, 'zero');
-    else if (a === 'clear') { const before = S.cnt[it.c]; delete S.cnt[it.c]; S.log.push({ t: now(), c: it.c, d: null, set: undefined, prev: before, how: 'clear' }); save(); renderHit(); renderProg(); renderList(); renderLog(); }
+    else if (a === 'clear') { const before = S.cnt[it.c]; delete S.cnt[it.c]; if (CL()) CL().clear(it.c); S.log.push({ t: now(), c: it.c, d: null, set: undefined, prev: before, how: 'clear' }); save(); renderHit(); renderProg(); renderList(); renderLog(); }
     focusScan();
   });
 }
@@ -441,7 +455,7 @@ function renderPick() {
 }
 function linkBc(c) {
   const it = IDX.code[c]; if (!it || !UBC) return;
-  S.learned[UBC] = c; IDX.bc[UBC] = c; delete S.unknown[UBC];
+  S.learned[UBC] = c; IDX.bc[UBC] = c; delete S.unknown[UBC]; if (CL()) CL().learn(UBC, c);
   const b = UBC; closeDlg(); toast('🔗 바코드 ' + b + ' → ' + it.n + ' 연결했어요');
   if (S.opt.ask && it.q >= S.opt.n) { CUR = it.c; renderHit(); askQty(it, b); } else addCnt(it, 1, 'scan', b);
 }
@@ -475,6 +489,7 @@ $('bMore').onclick = () => { SHOW += 300; renderList(); };
 $('bUndo').onclick = () => {
   const l = S.log.pop(); if (!l) { toast('취소할 스캔이 없어요'); return; }
   if (l.prev === undefined) delete S.cnt[l.c]; else S.cnt[l.c] = l.prev;
+  if (CL()) { if (l.d != null && l.prev !== undefined && l.how !== 'clear' && l.set == null) CL().add(l.c, -l.d); else if (l.prev === undefined) CL().clear(l.c); else CL().set(l.c, l.prev); }
   CUR = l.c; save(); renderHit(); renderProg(); renderList(); renderLog(); toast('↩ 취소했어요'); focusScan();
 };
 $('optAsk').onchange = e => { S.opt.ask = e.target.checked; save(); focusScan(); };
@@ -496,7 +511,7 @@ document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTrans
 $('bMenu').onclick = () => { const o = countsAll(); $('mInfo').textContent = (S.meta ? S.meta.file + ' · ' + (S.meta.basis || '') + ' · 불러온 시각 ' + new Date(S.meta.at).toLocaleString('ko-KR') : '') + ' · 확인 ' + (o.all - o.none) + '/' + o.all + '품목 · 연결한 바코드 ' + Object.keys(S.learned).length + '개'; $('dMenu').classList.add('on'); };
 $('mClose').onclick = () => closeDlg();
 $('mReload').onclick = () => { KEEP = true; closeDlg(); $('file').click(); };
-$('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (리스트와 연결한 바코드는 남아요)')) return; S.cnt = {}; S.log = []; S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); toast('실사 수량을 지웠어요'); };
+$('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (리스트와 연결한 바코드는 남아요)' + (CL() ? '\n☁️ 연동 중이라 다른 기기의 실사 수량도 지워져요.' : ''))) return; if (CL()) CL().resetCounts(); S.cnt = {}; S.log = []; S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); toast('실사 수량을 지웠어요'); };
 $('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연결한 바코드를 모두 지울까요? 먼저 ⬇️ 결과 엑셀을 받아 두세요.')) return; localStorage.removeItem(KEY); location.reload(); };
 
 /* ===== 결과 엑셀 ===== */
@@ -520,10 +535,79 @@ $('bExport').onclick = () => {
   toast('⬇️ 결과 엑셀을 받았어요 (다운로드 폴더)');
 };
 
+/* ===== ☁️ 연동: 서버에서 온 자료를 화면에 ===== */
+function cloudList(meta, items) {
+  if (S.meta && meta && S.meta.at === meta.at && S.items.length === items.length) return;
+  applyList({ items, meta }, true, true); toast('☁️ 다른 기기에서 올린 리스트를 받았어요 (' + num(items.length) + '품목)', 3500);
+}
+function cloudCounts(cnt) {
+  const was = JSON.stringify(S.cnt); S.cnt = cnt; save();
+  if (was !== JSON.stringify(cnt) && S.items.length) { renderHit(); renderProg(); renderList(); }
+}
+function cloudLearned(m) { S.learned = Object.assign({}, S.learned, m); save(); buildIdx(); }
+function cloudState(st) {
+  const b = $('bCloud');
+  b.textContent = st.on ? '☁️ 연동 중' : st.user ? '☁️ 권한 없음' : '☁️ 로그인 · 연동';
+  b.style.background = st.on ? '#16a34a' : '';
+  $('lForm').classList.toggle('hide', !!st.user); $('lOut').classList.toggle('hide', !st.user); $('lGo').classList.toggle('hide', !!st.user);
+  $('lInfo').textContent = st.on ? '✅ ' + st.user + ' 로 연동 중이에요. 같은 계정으로 로그인한 핸드폰 · 노트북끼리 실사 수량 · 리스트 · 연결한 바코드가 바로 맞춰져요.' : st.user ? '⚠️ ' + st.user + ' 계정은 권한이 없어요 (매출현황 · 근무표 관리자 계정으로 로그인하세요)' : '매출현황 · 근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.';
+}
+$('bCloud').onclick = () => { $('lMsg').textContent = ''; $('dLogin').classList.add('on'); if (!$('lForm').classList.contains('hide')) $('lEmail').focus(); };
+$('lCancel').onclick = () => closeDlg();
+$('lGo').onclick = async () => { if (!window.CLOUD) { $('lMsg').textContent = '연동 도구를 불러오지 못했어요 — 인터넷 연결을 확인해 주세요'; return; } $('lMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('lEmail').value.trim(), $('lPw').value); $('lPw').value = ''; $('lMsg').textContent = ''; closeDlg(); } catch (e) { $('lMsg').textContent = '⚠️ 로그인 실패: 이메일 · 비밀번호를 확인해 주세요'; } };
+$('lPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('lGo').click(); });
+$('lOut').onclick = async () => { if (window.CLOUD) await window.CLOUD.logout(); closeDlg(); toast('로그아웃했어요 — 이제 이 기기에만 저장돼요'); };
+
 /* ===== 시작 ===== */
 load();
 if (S.items.length) { buildIdx(); showMain(); }
 window.addEventListener('beforeunload', () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } });
+</script>
+<script type="module">
+/* ☁️ 핸드폰 · 노트북 연동 (Firebase — 매출현황 · 근무표 · 인테리어와 같은 프로젝트 · 같은 계정)
+   stk_ilsan/list    : 리스트 (기준 · 파일 이름 · 상품 목록 JSON)
+   stk_ilsan/counts  : 실사 수량 — 상품마다 칸 하나(c+상품코드). 스캔은 +1 더하기(increment)라 두 기기가 동시에 세도 합쳐짐
+   stk_ilsan/learned : 연결한 바코드 (b+바코드 → 상품코드) */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, increment, deleteField, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6' });
+const auth = getAuth(app), fs = getFirestore(app), D = id => doc(fs, 'stk_ilsan', id);
+let user = null, on = false, unsubs = [];
+const st = () => ({ on, user: user && user.email });
+const fail = e => { console.warn(e); toast('⚠️ 연동 저장 실패 — ' + (/permission/i.test(e.message) ? '서버 규칙에 장기재고 자리가 없어요 (점장님께 문의)' : e.message), 5000); };
+window.CLOUD = {
+  on: () => on,
+  login: (e, p) => signInWithEmailAndPassword(auth, e, p),
+  logout: () => signOut(auth),
+  pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, by: user.email, ts: serverTimestamp() }),
+  resetCounts: () => setDoc(D('counts'), { _at: Date.now() }).catch(fail),
+  add: (c, d) => setDoc(D('counts'), { ['c' + c]: increment(d) }, { merge: true }).catch(fail),
+  set: (c, v) => setDoc(D('counts'), { ['c' + c]: v }, { merge: true }).catch(fail),
+  setMany: (cs, v) => { const o = {}; cs.forEach(c => { o['c' + c] = v; }); return setDoc(D('counts'), o, { merge: true }).catch(fail); },
+  clear: c => setDoc(D('counts'), { ['c' + c]: deleteField() }, { merge: true }).catch(fail),
+  learn: (b, c) => setDoc(D('learned'), { ['b' + b]: c }, { merge: true }).catch(fail)
+};
+onAuthStateChanged(auth, async u => {
+  unsubs.forEach(f => f()); unsubs = []; user = u; on = false;
+  if (u) {
+    try {
+      const L = await getDoc(D('list'));
+      on = true;
+      /* 서버에 리스트가 없고 이 기기에 있으면: 이 기기 것을 올림 (실사 수량 · 연결한 바코드도) */
+      if (!L.exists() && S.items.length) {
+        await window.CLOUD.pushList(S.meta || { at: Date.now() }, S.items);
+        const o = {}; Object.keys(S.cnt).forEach(c => { o['c' + c] = S.cnt[c]; }); await setDoc(D('counts'), Object.assign({ _at: Date.now() }, o));
+        const l2 = {}; Object.keys(S.learned).forEach(b => { l2['b' + b] = S.learned[b]; }); if (Object.keys(l2).length) await setDoc(D('learned'), l2, { merge: true });
+        toast('☁️ 이 기기의 리스트 · 실사 수량을 서버에 올렸어요 — 다른 기기에서 로그인하면 이어서 셀 수 있어요', 5000);
+      }
+      unsubs.push(onSnapshot(D('list'), s => { if (!s.exists()) return; try { const b = JSON.parse(s.data().j); cloudList(b.meta, b.items); } catch (e) { } }, fail));
+      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); }); cloudCounts(m); }, fail));
+      unsubs.push(onSnapshot(D('learned'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'b') m[k.slice(1)] = d[k]; }); cloudLearned(m); }, fail));
+    } catch (e) { on = false; fail(e); }
+  }
+  cloudState(st());
+});
 </script>
 <script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
 (function () { try { if (!sessionStorage.getItem('app.updated')) return; sessionStorage.removeItem('app.updated');
