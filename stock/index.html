@@ -116,7 +116,7 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02h';
+const BUILD = '2026-12-02i';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -172,7 +172,7 @@ const BUILD = '2026-12-02h';
       <h2>진행</h2>
       <div class="prog" id="prog"></div>
       <div class="bar"><i id="progBar" style="width:0"></i></div>
-      <h2 style="margin:12px 0 6px">최근 스캔 <button class="btn sm" id="bUndo" type="button" style="float:right">↩ 마지막 스캔 취소</button></h2>
+      <h2 style="margin:12px 0 6px">이 기기 최근 스캔 <button class="btn sm" id="bUndo" type="button" style="float:right">↩ 마지막 스캔 취소</button></h2>
       <ol class="log" id="log" reversed></ol>
     </div>
   </div>
@@ -414,8 +414,8 @@ function renderProg() {
   $('meta').textContent = (S.meta ? (S.meta.basis || '') + ' · ' + S.meta.file : '') + ' · ' + num(o.all) + '품목 ' + num(o.q) + '개';
 }
 function renderFilters() {
-  const o = counts();
-  $('filters').innerHTML = [['all', '전체'], ['none', '미확인'], ['short', '⬇ 부족'], ['zero', '❌ 없음'], ['over', '⬆ 많음'], ['ok', '✅ 일치']].map(([k, l]) => '<button class="chip' + (FILTER === k ? ' on' : '') + '" data-f="' + k + '">' + l + '<small>' + num(o[k]) + '</small></button>').join('') +
+  const o = counts(); o.done = o.all - o.none;
+  $('filters').innerHTML = [['all', '전체'], ['done', '📋 센 것'], ['none', '미확인'], ['short', '⬇ 부족'], ['zero', '❌ 없음'], ['over', '⬆ 많음'], ['ok', '✅ 일치']].map(([k, l]) => '<button class="chip' + (FILTER === k ? ' on' : '') + '" data-f="' + k + '">' + l + '<small>' + num(o[k]) + '</small></button>').join('') +
     (o.unk ? '<button class="chip' + (FILTER === 'unk' ? ' on' : '') + '" data-f="unk">❓ 모르는 바코드<small>' + o.unk + '</small></button>' : '');
   $('filters').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; SHOW = 150; renderFilters(); renderList(); });
 }
@@ -429,7 +429,7 @@ function renderList() {
     $('more').classList.add('hide'); return;
   }
   const q = norm($('q').value);
-  let L = S.items.filter(it => inCat(it) && (FILTER === 'all' || status(it) === FILTER) && (!q || norm(it.n + it.c + it.br + it.k1 + it.k2 + it.k3 + it.b.join('') + learnedOf(it.c).join('')).indexOf(q) >= 0));
+  let L = S.items.filter(it => inCat(it) && (FILTER === 'all' || (FILTER === 'done' ? status(it) !== 'none' : status(it) === FILTER)) && (!q || norm(it.n + it.c + it.br + it.k1 + it.k2 + it.k3 + it.b.join('') + learnedOf(it.c).join('')).indexOf(q) >= 0));
   L.sort(catCmp);
   const more = L.length > SHOW; L = L.slice(0, SHOW);
   let lastG = '';
