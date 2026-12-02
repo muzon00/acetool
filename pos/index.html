@@ -1483,7 +1483,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-02c';
+const POS_BUILD = '2026-12-02d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5501,7 +5501,24 @@ function bpParse(sheets) {
     const hi = aoa.slice(0, 10).findIndex(r => (r || []).map(bpSv).includes('당초')); if (hi < 0) continue;
     const H = (aoa[hi] || []).map(bpSv), c0 = H.indexOf('당초'), c1 = H.indexOf('변경');
     const r = aoa.find((r, i) => i > hi && r && r.slice(0, 6).map(bpSv).some(x => /^일산/.test(x)) && r.slice(0, 6).map(bpSv).includes('매출'));
-    if (r) { out.prev = { plan: Math.round(bpNum(r[c0])) || 0, planChg: c1 >= 0 ? Math.round(bpNum(r[c1])) || 0 : 0 }; break; }
+    if (!r) continue;
+    out.prev = { plan: Math.round(bpNum(r[c0])) || 0, planChg: c1 >= 0 ? Math.round(bpNum(r[c1])) || 0 : 0 };
+    /* 점포 제출(B.U) ↔ 본사 조정: 같은 칸(P)에 'B.U' · '조정' 이라고 적힌 줄. B.U 줄은 바로 아래 줄이 무슨 숫자인지(매출 · 이익액) 알려 줌 */
+    const i0 = aoa.indexOf(r), cP = r.map(bpSv).indexOf('조정'), m1 = H.indexOf('1월');
+    if (cP >= 0 && m1 > cP && H[m1 + 11] === '12월') {
+      const bu = {}, adj = {};
+      for (let i = i0 - 1; i < Math.min(aoa.length, i0 + 30); i++) {
+        const x = aoa[i] || [];
+        if (i > i0 && x.slice(0, 6).map(bpSv).some(v => /점$/.test(v) && !/^일산/.test(v))) break;   /* 다음 점포 */
+        const lab = bpSv(x[cP]); if (lab !== 'B.U' && lab !== '조정') continue;
+        const mr = (lab === 'B.U' ? aoa[i + 1] : x) || [], ml = mr.slice(0, cP).map(bpSv).map(v => v.replace(/^[└ㄴ]/, ''));
+        const met = ml.includes('매출') ? 's' : ml.includes('이익액') ? 'g' : ''; if (!met) continue;
+        const o = lab === 'B.U' ? bu : adj; if (!o[met]) o[met] = Array.from({ length: 12 }, (_, k) => Math.round(bpNum(x[m1 + k])));
+      }
+      if (bu.s || bu.g) out.bu = bu;
+      if (adj.s || adj.g) out.adj = adj;
+    }
+    break;
   }
   out.year = year || Math.floor(todayInt() / 10000) + 1;
   /* 검산: 내판 + 외판 = 합계 (월마다 1만원 넘게 다르면 알려 줌) */
@@ -5513,10 +5530,24 @@ function bpParse(sheets) {
   return out;
 }
 const bpSum = a => (a || []).reduce((t, v) => t + (Number(v) || 0), 0);
+/* 점포 제출(B.U) ↔ 본사 조정 비교: 화면의 목표는 본사 조정값 (채널 시트 = 조정) */
+function bpBuHtml(P) {
+  const R = P.rows, t = R.tot, S1 = bpSum(t.s), G1 = bpSum(t.g), bu = P.bu, adj = P.adj;
+  if (!bu) return '<p class="muted" style="margin:10px 0 0">📝 화면의 목표는 <b>본사 조정</b> 숫자예요. (점포 제출 B.U와 비교하려면 사업계획 파일을 한 번 더 올려 주세요)</p>';
+  const bs = bpSum(bu.s), bg = bpSum(bu.g), as = adj && adj.s ? bpSum(adj.s) : S1, ag = adj && adj.g ? bpSum(adj.g) : G1;
+  const d = (a, b) => Math.abs(a - b) < 1e4 ? '<span class="muted">같음</span>' : '<b style="color:var(--' + (a > b ? 'ok' : 'bad') + '-ink)">' + (a > b ? '+' : '−') + eok(Math.abs(a - b)) + '</b>';
+  const sameS = bu.s && Math.abs(bs - as) < 1e4, mDiff = bu.s ? bu.s.map((v, k) => Math.abs(v - (adj && adj.s ? adj.s[k] : t.s[k])) >= 1e4 ? k + 1 : 0).filter(Boolean) : [];
+  const warn = adj && adj.s && Math.abs(as - S1) >= 1e4 ? '<div class="banner warn" style="margin-top:8px">⚠️ 채널 시트 합계(' + eok(S1) + ')와 점포 시트의 조정 매출(' + eok(as) + ')이 달라요. 본사에 어느 쪽이 맞는지 확인해 주세요.</div>' : '';
+  return '<div style="margin-top:12px">' + table(['', '점포 제출 (B.U)', '<b>본사 조정 = 목표</b>', '조정 − 제출'], [
+    ['매출', bu.s ? eok(bs) : '-', '<b>' + eok(as) + '</b>', bu.s ? d(as, bs) + (mDiff.length ? ' <small class="muted">(' + mDiff.join(', ') + '월 다름)</small>' : '') : '-'],
+    ['매총이익', bu.g ? eok(bg) : '-', '<b>' + eok(ag) + '</b>', bu.g ? d(ag, bg) : '-'],
+    ['매총율', bu.g && bs ? pct(bg / bs) : '-', '<b>' + pct(ag / (as || 1)) + '</b>', bu.g && bs ? ppTxt((ag / (as || 1) - bg / bs) * 100) : '-']]) +
+    '<p class="muted" style="margin:6px 0 0">📝 화면의 목표는 <b>본사 조정</b> 숫자예요.' + (sameS ? ' 매출은 제출한 그대로 확정됐고,' : '') + (bu.g && Math.abs(ag - bg) >= 1e4 ? ' 매총이익은 본사가 구분별(내판 · 외판 NB/PB) 마진율로 다시 계산해서 ' + d(ag, bg) + ' 조정됐어요.' : '') + '</p>' + warn + '</div>';
+}
 const bpId = Y => 'plan_' + Y + '_일산';
 async function bpSave(P, name) {
   if (!P.year || !P.rows || !P.rows.tot) throw new Error('저장할 계획이 없어요');
-  await setDoc(doc(db, C.ref, bpId(P.year)), { kind: 'plan', store: '일산', year: P.year, rows: P.rows, prev: P.prev || null, file: cleanText(name, 120), at: serverTimestamp(), by: S.user.email || '' });
+  await setDoc(doc(db, C.ref, bpId(P.year)), { kind: 'plan', store: '일산', year: P.year, rows: P.rows, prev: P.prev || null, bu: P.bu || null, adj: P.adj || null, file: cleanText(name, 120), at: serverTimestamp(), by: S.user.email || '' });
   S.ref = null;
 }
 /* 업로드 미리보기 (업로드 탭 · 사업계획 탭 같이 씀) */
@@ -5567,6 +5598,7 @@ function renderBPlan() {
     (t.op ? kpi('영업이익 목표', eok(O1), '판관비 ' + eok(X1) + (t.opP ? ' · ' + prevY + '년 ' + eok(t.opP) : '')) : '') +
     (bMonths ? kpi(prevY + '년 실적 (매출현황)', eok(bAll), bMonths + '개월 · ' + Y + '년 목표는 <b>' + growTxt(S1, bAll * 12 / bMonths) + '</b>' + (bMonths < 12 ? ' (12개월 환산)' : '')) : '') +
     '</div>';
+  h += bpBuHtml(P);
   /* 진행: 계획한 해가 시작됐으면 누적 */
   const doneM = A.map((x, k) => x.d && Y * 100 + k + 1 <= cur ? k : -1).filter(k => k >= 0);
   if (doneM.length) {
