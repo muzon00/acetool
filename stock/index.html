@@ -116,10 +116,13 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02g';
+const BUILD = '2026-12-02h';
 (function () {
-  let busy = false;
+  let busy = false, lastKey = 0;
+  /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
+  addEventListener('keydown', () => { lastKey = Date.now(); }, true);
   async function check() {
+    if (Date.now() - lastKey < 15000) { setTimeout(check, 15000); return; }
     if (busy || document.visibilityState !== 'visible' || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.id !== 'scan')) return;
     busy = true;
     try {
