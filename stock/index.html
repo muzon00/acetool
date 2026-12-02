@@ -116,7 +116,7 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02e';
+const BUILD = '2026-12-02f';
 (function () {
   let busy = false;
   async function check() {
@@ -159,7 +159,7 @@ const BUILD = '2026-12-02e';
       <div class="scanbox"><input id="scan" autocomplete="off" spellcheck="false" placeholder="바코드를 스캔하세요"></div>
       <div class="scanhint" id="hint"><span>🔵 스캔 준비됨 — 스캐너로 바코드를 찍으면 자동으로 세요</span><span>Enter = 확인 · Esc = 지우기</span></div>
       <div class="opts">
-        <label><input type="checkbox" id="optAsk"> 목록 수량이 <input type="number" id="optN" min="2" value="10"> 개 이상이면 스캔 후 수량 직접 입력</label>
+        <label><input type="checkbox" id="optAsk"> 요청수량이 <input type="number" id="optN" min="2" value="10"> 개 이상이면 스캔 후 수량 직접 입력</label>
         <label><input type="checkbox" id="optSound" checked> 소리</label>
         <label title="블루투스 스캐너를 핸드폰에 연결했을 때 화면 키보드가 올라오지 않게"><input type="checkbox" id="optKb"> 📱 화면 키보드 숨기기</label>
       </div>
@@ -178,7 +178,7 @@ const BUILD = '2026-12-02e';
     <div class="cats"><select id="c1" aria-label="대분류"></select><select id="c2" aria-label="중분류"></select><select id="c3" aria-label="소분류"></select></div>
     <div class="catbar" id="catbar"></div>
     <input id="q" placeholder="🔍 상품명 · 상품코드 · 바코드로 찾기">
-    <div class="list"><table><thead><tr><th>상품</th><th>분류</th><th class="n">목록</th><th class="n">실사</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table><div class="more hide" id="more"><button class="btn sm" type="button" id="bMore">더 보기</button></div></div>
+    <div class="list"><table><thead><tr><th>상품</th><th>분류</th><th class="n">요청수량</th><th class="n">실사</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table><div class="more hide" id="more"><button class="btn sm" type="button" id="bMore">더 보기</button></div></div>
   </div>
 </div>
 
@@ -369,8 +369,8 @@ function renderHit() {
   el.className = 'hit ' + (st === 'none' ? '' : st);
   el.innerHTML = '<div class="cat">' + esc([it.k1, it.k2, it.k3].filter(Boolean).join(' › ')) + (it.br ? ' · ' + esc(it.br) : '') + '</div>' +
     '<div class="nm">' + esc(it.n) + '</div><div class="code">상품코드 ' + it.c + (it.b.length || learnedOf(it.c).length ? ' · 바코드 ' + esc(it.b.concat(learnedOf(it.c)).join(', ')) : '') + '</div>' +
-    '<div class="qty"><div><small>목록 수량</small><b>' + num(it.q) + '</b></div><div><small>실사 (센 수량)</small><b>' + (c === undefined ? '-' : num(c)) + '</b></div><div><small>차이</small><b class="st ' + st + '">' + (diff === null ? '-' : (diff > 0 ? '+' : '') + num(diff)) + '</b></div></div>' +
-    '<div class="st ' + st + '" style="margin:0 0 10px">' + (st === 'none' ? '아직 안 셌어요' : st === 'zero' ? '❌ 매장에 없음 (0개)으로 표시했어요' : st === 'ok' ? '✅ 목록 수량과 맞아요' : st === 'short' ? '⬇ ' + num(-diff) + '개 더 찾아야 해요' : '⬆ 목록보다 ' + num(diff) + '개 많아요') + '</div>' +
+    '<div class="qty"><div><small>요청수량</small><b>' + num(it.q) + '</b></div><div><small>실사 (센 수량)</small><b>' + (c === undefined ? '-' : num(c)) + '</b></div><div><small>차이</small><b class="st ' + st + '">' + (diff === null ? '-' : (diff > 0 ? '+' : '') + num(diff)) + '</b></div></div>' +
+    '<div class="st ' + st + '" style="margin:0 0 10px">' + (st === 'none' ? '아직 안 셌어요' : st === 'zero' ? '❌ 매장에 없음 (0개)으로 표시했어요' : st === 'ok' ? '✅ 요청수량과 맞아요' : st === 'short' ? '⬇ ' + num(-diff) + '개 더 찾아야 해요' : '⬆ 요청수량보다 ' + num(diff) + '개 많아요') + '</div>' +
     '<div class="acts"><button class="btn" data-a="minus">−1</button><button class="btn" data-a="plus">+1</button><button class="btn pri" data-a="qty">🔢 수량 입력</button><button class="btn" data-a="zero">없음 (0개)</button><button class="btn" data-a="clear">지우기</button></div>';
   el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
@@ -432,7 +432,7 @@ function showMain() {
 /* ===== 수량 입력 ===== */
 let QIT = null;
 function askQty(it, raw) {
-  QIT = it; $('qTitle').textContent = it.n; $('qSub').textContent = '상품코드 ' + it.c + ' · 목록 ' + num(it.q) + '개 · 지금 실사 ' + (S.cnt[it.c] === undefined ? '0' : num(S.cnt[it.c])) + '개';
+  QIT = it; $('qTitle').textContent = it.n; $('qSub').textContent = '상품코드 ' + it.c + ' · 요청수량 ' + num(it.q) + '개 · 지금 실사 ' + (S.cnt[it.c] === undefined ? '0' : num(S.cnt[it.c])) + '개';
   $('qIn').value = ''; $('qSet').checked = false; $('dQty').classList.add('on'); $('qIn').focus(); QIT.raw = raw || '';
 }
 function qtyOk() {
@@ -450,7 +450,7 @@ function openUnk(b) { UBC = b; $('uCode').textContent = b; $('uQ').value = ''; r
 function renderPick() {
   const q = norm($('uQ').value);
   const L = (q ? S.items.filter(it => norm(it.n + it.c + it.br).indexOf(q) >= 0) : S.items.filter(it => status(it) === 'none')).slice(0, 60);
-  $('uList').innerHTML = L.map((it, i) => '<div data-c="' + it.c + '"' + (i === 0 ? ' class="on"' : '') + '><b>' + esc(it.n) + '</b> <span class="sub">' + it.c + ' · ' + esc(it.k3) + ' · 목록 ' + num(it.q) + '개</span></div>').join('') || '<div class="sub">찾는 상품이 없어요</div>';
+  $('uList').innerHTML = L.map((it, i) => '<div data-c="' + it.c + '"' + (i === 0 ? ' class="on"' : '') + '><b>' + esc(it.n) + '</b> <span class="sub">' + it.c + ' · ' + esc(it.k3) + ' · 요청수량 ' + num(it.q) + '개</span></div>').join('') || '<div class="sub">찾는 상품이 없어요</div>';
   $('uList').querySelectorAll('[data-c]').forEach(d => d.onclick = () => linkBc(d.dataset.c));
 }
 function linkBc(c) {
@@ -517,16 +517,16 @@ $('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연
 /* ===== 결과 엑셀 ===== */
 $('bExport').onclick = () => {
   if (typeof XLSX === 'undefined') { toast('엑셀 도구를 불러오지 못했어요'); return; }
-  const rows = [['상태', '대분류', '중분류', '소분류', '상품코드', '바코드', '상품명', '브랜드', '목록 수량', '실사 수량', '차이 (실사−목록)']];
+  const rows = [['상태', '대분류', '중분류', '소분류', '상품코드', '바코드', '상품명', '브랜드', '요청수량', '실사 수량', '차이 (실사−요청)']];
   const order = { short: 0, zero: 1, over: 2, none: 3, ok: 4 };
   S.items.slice().sort((a, b) => order[status(a)] - order[status(b)] || catCmp(a, b)).forEach(it => { const c = S.cnt[it.c], st = status(it); rows.push([ST_L[st].replace(/^\W+\s*/, ''), it.k1, it.k2, it.k3, it.c, it.b.concat(learnedOf(it.c)).join(', '), it.n, it.br, it.q, c === undefined ? '' : c, c === undefined ? '' : c - it.q]); });
   const o = countsAll(), wb = XLSX.utils.book_new();
-  const sum = [['일산점 장기재고 실사 결과'], ['리스트', S.meta ? S.meta.file : ''], ['재고 기준', S.meta ? S.meta.basis : ''], ['받은 시각', new Date().toLocaleString('ko-KR')], [], ['구분', '품목 수'], ['전체', o.all], ['일치', o.ok], ['부족', o.short], ['없음 (0개)', o.zero], ['많음', o.over], ['미확인', o.none], [], ['목록 수량 합계', o.q], ['찾은 수량 (목록 수량까지)', o.got]];
+  const sum = [['일산점 장기재고 실사 결과'], ['리스트', S.meta ? S.meta.file : ''], ['재고 기준', S.meta ? S.meta.basis : ''], ['받은 시각', new Date().toLocaleString('ko-KR')], [], ['구분', '품목 수'], ['전체', o.all], ['일치', o.ok], ['부족', o.short], ['없음 (0개)', o.zero], ['많음', o.over], ['미확인', o.none], [], ['요청수량 합계', o.q], ['찾은 수량 (요청수량까지)', o.got]];
   const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = [8, 14, 14, 14, 10, 16, 46, 14, 9, 9, 10].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), '요약');
   XLSX.utils.book_append_sheet(wb, ws1, '실사 결과');
   const cm = {}; S.items.forEach(it => { const k = [it.k1, it.k2, it.k3].join('|'); const r = cm[k] || (cm[k] = [it.k1, it.k2, it.k3, 0, 0, 0, 0, 0, 0, 0]); r[3]++; r[4] += it.q; r[5] += Math.min(S.cnt[it.c] || 0, it.q); const st = status(it); r[{ ok: 6, short: 7, over: 7, zero: 8, none: 9 }[st]]++; });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['대분류', '중분류', '소분류', '품목', '목록 수량', '찾은 수량', '일치', '부족 · 많음', '없음', '미확인']].concat(Object.values(cm).sort((a, b) => (a[0] + a[1] + a[2]).localeCompare(b[0] + b[1] + b[2], 'ko')))), '분류별');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['대분류', '중분류', '소분류', '품목', '요청수량', '찾은 수량', '일치', '부족 · 많음', '없음', '미확인']].concat(Object.values(cm).sort((a, b) => (a[0] + a[1] + a[2]).localeCompare(b[0] + b[1] + b[2], 'ko')))), '분류별');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['바코드', '스캔 횟수']].concat(Object.keys(S.unknown).filter(b => !IDX.bc[b]).map(b => [b, S.unknown[b]]))), '모르는 바코드');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['바코드', '상품코드', '상품명']].concat(Object.keys(S.learned).map(b => [b, S.learned[b], (IDX.code[S.learned[b]] || {}).n || '']))), '연결한 바코드');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['시각', '상품코드', '상품명', '더한 수', '바꾼 수량', '방법', '스캔 값']].concat(S.log.map(l => [l.t, l.c, (IDX.code[l.c] || {}).n || '', l.d == null ? '' : l.d, l.set == null ? '' : l.set, { scan: '스캔', btn: '버튼', qty: '수량 입력', set: '수량 바꿈', zero: '없음', clear: '지움' }[l.how] || l.how, l.raw || '']))), '스캔 기록');
