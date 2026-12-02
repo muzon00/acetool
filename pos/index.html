@@ -560,7 +560,8 @@ svg.chart { width: 100%; height: auto; display: block; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 9px; border-radius: 6px; font-size: 12px; line-height: 1.45; z-index: 9; display: none; max-width: 260px; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: .92em; z-index: 10; display: none; max-width: calc(100% - 32px); text-align: center; }
 .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 28px 16px; text-align: center; color: var(--ink2); cursor: pointer; background: var(--surface2); }
-.upslots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.upslots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.upslots .slot.s-plan { border-color: #e7b6b8; } .upslots .slot.s-plan b { color: #b3141a; }
 .upslots .slot.s-int { border-color: #9fb8d6; background: #f3f7fc; } .upslots .slot.s-int b { color: #1d3557; }
 @media (max-width: 760px) { .upslots { grid-template-columns: 1fr 1fr; } }
 .upslots .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px; text-align: center; cursor: pointer; }
@@ -1025,6 +1026,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
           <div class="drop slot s-cons" data-slot="cons" tabindex="0" role="button"><span class="si">🛁</span><b>시공</b><small>시공 내역<br>(판매번호 · 시공일자 · 시공상태)</small></div>
           <div class="drop slot s-ar" data-slot="ar" tabindex="0" role="button"><span class="si">💳</span><b>채권 연령</b><small>채권연령 관리<br>(거래처명 · 잔액)</small></div>
           <div class="drop slot s-ref" data-slot="ref" tabindex="0" role="button"><span class="si">📚</span><b>본사 참고자료</b><small>일레포트(.xlsb) · 매출 유형별<br>· PB 실적 · Master 회원 명단</small></div>
+          <div class="drop slot s-plan" data-slot="plan" tabindex="0" role="button"><span class="si">🎯</span><b>본사 사업계획</b><small>20XX_사업계획_점포.xlsx<br>(연간 · 월별 목표) → 🎯 사업계획 탭</small></div>
           <label class="drop slot s-int" for="intStockFile" tabindex="0" role="button" title="인테리어 상담 견적의 재고로 바뀌어요"><span class="si">📦</span><b>인테리어 재고</b><small>LOC 재고조회<br>(상품코드 · 재고수량) → 인테리어 견적</small></label>
           <input type="file" id="file" class="hide" accept=".xlsx,.xlsb,.xls,.csv" multiple>
         </div>
@@ -1470,7 +1472,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-02a';
+const POS_BUILD = '2026-12-02b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3801,8 +3803,8 @@ function parseTSV(text) {
 
 const fileIn = $('file');
 /* 종류별 칸: 매출 · 시공 · 채권 연령 · 본사 참고자료. 고른 칸과 파일 내용의 종류가 다르면 저장하지 않음 */
-const SLOT = { sales: '💰 매출', cons: '🛁 시공', ar: '💳 채권 연령', ref: '📚 본사 참고자료' };
-const slotOf = k => k === 'sales' ? 'sales' : k === 'cons' ? 'cons' : k === 'ar' ? 'ar' : /^(mix|pb|members|elr)/.test(k || '') ? 'ref' : '';
+const SLOT = { sales: '💰 매출', cons: '🛁 시공', ar: '💳 채권 연령', ref: '📚 본사 참고자료', plan: '🎯 본사 사업계획' };
+const slotOf = k => k === 'plan' ? 'plan' : k === 'sales' ? 'sales' : k === 'cons' ? 'cons' : k === 'ar' ? 'ar' : /^(mix|pb|members|elr)/.test(k || '') ? 'ref' : '';
 function slotErr(kind) { const want = S.upSlot, got = slotOf(kind); if (!want || !got || want === got) return ''; return '이 파일은 <b>' + SLOT[got] + '</b> 자료로 보여요. <b>' + SLOT[want] + '</b> 칸에는 올리지 않았어요. 맞는 칸(' + SLOT[got] + ')에 다시 올려 주세요.'; }
 document.querySelectorAll('#upFileBox .slot[data-slot]').forEach(d => {
   const go = () => { S.upSlot = d.dataset.slot; fileIn.click(); };
@@ -4056,7 +4058,7 @@ async function readFile(f) {
   } catch (e) { $('preview').innerHTML = '<div class="banner bad">파일을 읽지 못했습니다: ' + esc(errMsg(e)) + '</div>'; }
 }
 function handleSheets(sheets, name) {
-  if (bpDetect(sheets)) { bpPreview($('preview'), bpParse(sheets), name); fileIn.value = ''; return; }   /* 본사 사업계획 (연간 목표) */
+  if (bpDetect(sheets)) { const bad = slotErr('plan'); $('preview').innerHTML = ''; if (bad) $('preview').innerHTML = '<div class="banner bad">🚫 ' + bad + '</div>'; else bpPreview($('preview'), bpParse(sheets), name); fileIn.value = ''; return; }   /* 본사 사업계획 (연간 목표) */
   const memS = sheets.find(a => detectKind(a) === 'members');
   if (memS && S.upSlot && S.upSlot !== 'ref') { $('preview').innerHTML = '<div class="banner bad">🚫 ' + slotErr('members') + '</div>'; fileIn.value = ''; return; }
   if (memS) {
@@ -5532,10 +5534,10 @@ async function loadBPlan() {
 function renderBPlan() {
   const el = $('a-bplan');
   const plans = (S.ref || []).filter(x => x.kind === 'plan' && x.rows && x.rows.tot).sort((a, b) => b.year - a.year);
-  const up = '<input type="file" id="bpFile" accept=".xlsx,.xls,.xlsb" hidden><button class="btn" type="button" id="bpUp">📥 본사 사업계획 엑셀 올리기</button>';
-  let h = '<div class="bk-h"><h2 class="sec-title" style="margin:0">🎯 본사 사업계획 <span class="tag admin">관리자만</span></h2>' + up + '</div><div id="bpPrev"></div>';
+  const up = '<input type="file" id="bpFile" accept=".xlsx,.xls,.xlsb" hidden><div class="drop" id="bpUp" tabindex="0" role="button" style="margin:0 0 12px;padding:' + (plans.length ? '14px' : '34px') + ' 16px"><span style="font-size:' + (plans.length ? '1.3em' : '2.2em') + '">📥</span><br><b>본사 사업계획 엑셀을 여기로 끌어 놓거나 눌러서 고르세요</b><br><small class="muted">예: ★2027_사업계획_점포.xlsx — 일산점 줄만 읽어요' + (plans.length ? ' · 같은 연도를 다시 넣으면 새 내용으로 바뀌어요' : '') + '</small></div>';
+  let h = '<h2 class="sec-title">🎯 본사 사업계획 <span class="tag admin">관리자만</span></h2>' + up + '<div id="bpPrev"></div>';
   if (!plans.length) {
-    el.innerHTML = h + '<div class="card"><p class="muted" style="margin:0">아직 없어요. 본사에서 받은 <b>20XX_사업계획_점포.xlsx</b>를 위 버튼으로 올리면 일산점 계획(월별 매출 · 매총이익 · 판관비 · 영업이익, 내판 · 외판 NB/PB)이 여기에 정리돼요.</p></div>';
+    el.innerHTML = h + '<div class="card"><p class="muted" style="margin:0">아직 없어요. 본사에서 받은 <b>20XX_사업계획_점포.xlsx</b>를 위 칸에 끌어 놓으면 일산점 계획(월별 매출 · 매총이익 · 판관비 · 영업이익, 내판 · 외판 NB/PB)이 여기에 정리돼요.</p></div>';
     bpBindUp(); return;
   }
   const P = plans.find(x => x.year === S.bpYear) || plans.find(x => x.year === Math.floor(todayInt() / 10000) + 1) || plans[0], Y = P.year, R = P.rows, t = R.tot;
@@ -5594,14 +5596,21 @@ function renderBPlan() {
   bpBindUp();
 }
 function bpBindUp() {
-  $('bpUp').onclick = () => $('bpFile').click();
-  $('bpFile').onchange = async function () {
-    const f = this.files[0]; if (!f) return;
+  const d = $('bpUp'), go = async f => {
+    if (!f) return;
     $('bpPrev').innerHTML = '<div class="card muted">파일을 읽는 중…</div>';
-    try { bpPreview($('bpPrev'), bpParse(await readSheets(f)), f.name, P => { S.bpYear = P.year; loadBPlan(); }); }
-    catch (e) { $('bpPrev').innerHTML = '<div class="banner bad">파일을 읽지 못했어요: ' + esc(errMsg(e)) + '</div>'; }
-    this.value = '';
+    try {
+      const sh = await readSheets(f);
+      if (!bpDetect(sh)) { $('bpPrev').innerHTML = '<div class="banner bad">🚫 본사 사업계획 파일이 아니에요 (제목에 "20XX 사업계획" · 매출 · 매총이익 · 영업이익 칸이 있어야 해요). 다른 자료는 업로드 탭에 올려 주세요.</div>'; return; }
+      bpPreview($('bpPrev'), bpParse(sh), f.name, P => { S.bpYear = P.year; loadBPlan(); });
+    } catch (e) { $('bpPrev').innerHTML = '<div class="banner bad">파일을 읽지 못했어요: ' + esc(errMsg(e)) + '</div>'; }
   };
+  d.onclick = () => $('bpFile').click();
+  d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('bpFile').click(); } };
+  d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
+  d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); go(e.dataTransfer.files[0]); };
+  $('bpFile').onchange = function () { go(this.files[0]); this.value = ''; };
 }
 /* 계획 → 월 목표 12개월 (pos_targets/{연월}: total · n · o · gp · gr) */
 async function bpApply(P) {
