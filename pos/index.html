@@ -570,6 +570,17 @@ svg.chart { width: 100%; height: auto; display: block; }
 .fl-r [data-undo] { margin-top: 4px; min-height: 30px; padding: 0 10px; font-size: .82em; }
 .upslots .slot.on { outline: 3px solid #3182f6; outline-offset: -3px; }
 .drop.over { border-color: var(--accent); }
+/* 🎯 사업계획 월별 목표 (가로 표) */
+.bp-h { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; }
+.bp-h table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .86em; font-variant-numeric: tabular-nums; }
+.bp-h th, .bp-h td { padding: 6px 8px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--line); }
+.bp-h th { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 700; color: var(--ink); border-right: 1px solid var(--line); min-width: 92px; }
+.bp-h tr.hd td, .bp-h tr.hd th { background: var(--surface2); color: var(--ink2); font-weight: 700; text-align: center; }
+.bp-h tr.key td, .bp-h tr.key th { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.bp-h tr.sub th { font-weight: 400; color: var(--ink2); font-size: .95em; padding-left: 14px; }
+.bp-h tr.sub td { color: var(--ink2); font-size: .95em; }
+.bp-h tr.gap td, .bp-h tr.gap th { border-top: 2px solid var(--line); }
+.bp-h td.sum { background: var(--surface2); font-weight: 700; border-left: 1px solid var(--line); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 .grid2 > .card { margin-bottom: 0; }
 .grid2 + .card, .grid2 + .grid2 { margin-top: 14px; }
@@ -1472,7 +1483,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-02b';
+const POS_BUILD = '2026-12-02c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5562,19 +5573,27 @@ function renderBPlan() {
     const aS = bpSum(doneM.map(k => A[k].s)), tS = bpSum(doneM.map(k => t.s[k])), aG = bpSum(doneM.map(k => A[k].mar || 0)), tG = bpSum(doneM.map(k => t.g[k]));
     h += '<div class="banner ' + (aS >= tS ? 'ok' : 'warn') + '">' + Y + '년 누적 (' + (doneM[0] + 1) + '~' + (doneM[doneM.length - 1] + 1) + '월): 매출 ' + eok(aS) + ' / 목표 ' + eok(tS) + ' → <b>' + pct(aS / (tS || 1)) + '</b>' + (aG ? ' · 매총이익 ' + eok(aG) + ' / ' + eok(tG) + ' (' + pct(aG / (tG || 1)) + ')' : '') + '</div>';
   }
-  /* 월별 표 */
-  const tg = S.targets || {}, rg = k => R.n && R.o ? eok(R.n.s[k]) + ' / ' + eok(R.o.s[k]) : '-';
+  /* 월별 표: 가로 (1~12월 · 합계) — 왼쪽 항목 칸은 옆으로 밀어도 고정 */
+  const tg = S.targets || {}, M12 = [...Array(12).keys()];
   const regOk = k => { const x = tg[Y * 100 + k + 1]; return x && x.total === t.s[k]; };
-  const rows = t.s.map((s, k) => {
-    const a = A[k], b = B[k], ym = Y * 100 + k + 1, x = tg[ym];
-    return [(k + 1) + '월', '<b>' + eok(s) + '</b>', rg(k), eok(t.g[k]) + ' <small class="muted">' + pct(t.g[k] / (s || 1)) + '</small>',
-      t.op ? '<span style="color:var(--' + (t.op[k] < 0 ? 'bad' : 'ok') + '-ink)">' + eok(t.op[k]) + '</span>' : '-',
-      b.d ? eok(b.s) + ' <small class="muted">' + growTxt(s, b.s) + '</small>' : '-',
-      a.d ? eok(a.s) + ' <small class="muted">' + pct(a.s / (s || 1), 0) + (a.rate !== null ? ' · ' + pct(a.rate) : '') + '</small>' : '-',
-      regOk(k) ? '✅' : x && x.total ? '<small class="muted">다름 ' + eok(x.total) + '</small>' : '<small class="muted">없음</small>'];
-  });
-  rows.push(['<b>합계</b>', '<b>' + eok(S1) + '</b>', R.n && R.o ? eok(bpSum(R.n.s)) + ' / ' + eok(bpSum(R.o.s)) : '-', eok(G1) + ' <small class="muted">' + pct(G1 / (S1 || 1)) + '</small>', t.op ? eok(O1) : '-', bAll ? eok(bAll) + ' <small class="muted">' + bMonths + '개월</small>' : '-', doneM.length ? eok(bpSum(A.map(x => x.s))) : '-', '']);
-  h += '<h3 style="margin:14px 0 6px">월별 목표</h3>' + table(['월', '매출 목표', '내판 / 외판', '매총이익 (율)', '영업이익', prevY + '년 같은 달 실적<br><small>목표 성장률</small>', Y + '년 실적<br><small>달성률 · 매총율</small>', '월 목표'], rows);
+  const hasA = A.some(x => x.d), aAll = bpSum(A.map(x => x.s));
+  const col = v => '<span style="color:var(--' + (v < 0 ? 'bad' : 'ok') + '-ink)">' + eok(v) + '</span>';
+  const line = (label, cells, tot, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + label + '</th>' + cells.map(c => '<td>' + c + '</td>').join('') + '<td class="sum">' + (tot === undefined ? '' : tot) + '</td></tr>';
+  let tb = '<tr class="hd"><th>' + Y + '년</th>' + M12.map(k => '<td>' + (k + 1) + '월</td>').join('') + '<td class="sum">합계</td></tr>';
+  tb += line('매출 목표', M12.map(k => '<b>' + eok(t.s[k]) + '</b>'), '<b>' + eok(S1) + '</b>', 'key');
+  if (R.n && R.o) { tb += line('└ 내판', M12.map(k => eok(R.n.s[k])), eok(bpSum(R.n.s)), 'sub'); tb += line('└ 외판', M12.map(k => eok(R.o.s[k])), eok(bpSum(R.o.s)), 'sub'); }
+  tb += line('매총이익', M12.map(k => eok(t.g[k])), eok(G1), 'gap');
+  tb += line('매총율', M12.map(k => pct(t.g[k] / (t.s[k] || 1))), pct(G1 / (S1 || 1)), 'sub');
+  if (t.x) tb += line('판관비', M12.map(k => eok(t.x[k])), eok(X1), 'gap');
+  if (t.op) { tb += line('영업이익', M12.map(k => col(t.op[k])), col(O1), 'key'); tb += line('영업이익률', M12.map(k => pct(t.op[k] / (t.s[k] || 1))), pct(O1 / (S1 || 1)), 'sub'); }
+  if (bMonths) { tb += line(prevY + '년 실적', M12.map(k => B[k].d ? eok(B[k].s) : '-'), eok(bAll), 'gap'); tb += line('목표 성장률', M12.map(k => B[k].d ? growTxt(t.s[k], B[k].s) : '-'), growTxt(S1, bAll * 12 / bMonths), 'sub'); }
+  if (hasA) {
+    tb += line(Y + '년 실적', M12.map(k => A[k].d ? '<b>' + eok(A[k].s) + '</b>' : '-'), eok(aAll), 'gap');
+    tb += line('달성률', M12.map(k => A[k].d ? pct(A[k].s / (t.s[k] || 1), 0) : '-'), '', 'sub');
+    tb += line('실적 매총율', M12.map(k => A[k].d && A[k].rate !== null ? pct(A[k].rate) : '-'), '', 'sub');
+  }
+  tb += line('월 목표 등록', M12.map(k => { const x = tg[Y * 100 + k + 1]; return regOk(k) ? '✅' : x && x.total ? '<small class="muted">다름<br>' + eok(x.total) + '</small>' : '<small class="muted">없음</small>'; }), '', 'gap');
+  h += '<h3 style="margin:14px 0 6px">월별 목표 <small class="muted" style="font-weight:400">' + (bMonths && bMonths < 12 ? '· 목표 성장률 합계는 ' + prevY + '년 ' + bMonths + '개월을 12개월로 환산' : '') + '</small></h3><div class="bp-h"><table>' + tb + '</table></div>';
   const allReg = t.s.every((_, k) => regOk(k));
   h += '<p style="margin:10px 0 0"><button class="btn ' + (allReg ? '' : 'primary') + '" type="button" id="bpApply">📌 ' + Y + '년 1~12월 목표에 넣기</button> <span class="muted" id="bpAMsg">' + (allReg ? '✅ 12개월 모두 목표 · 설정에 들어가 있어요.' : '목표 · 설정의 월 목표(합계 · 내판 · 외판 · 매총이익 · 매총율)에 이 계획을 넣어요. 그러면 홈 · 월 전망 · 회의 자료가 이 목표로 계산돼요.') + '</span></p></div>';
   /* 구분별 (내판 · 외판 NB/PB) */
@@ -5585,9 +5604,9 @@ function renderBPlan() {
   h += '<div class="card"><h2>내판 · 외판 · NB/PB</h2>' + table(['구분', prevY + '년 예상', Y + '년 목표', '성장률', '비중', prevY + '년 매총율', Y + '년 매총율', Y + '년 매총이익'], segRows) +
     '<p class="muted" style="margin:8px 0 0">본사 파일의 "전년"은 ' + prevY + '년 예상 실적이에요. 매출현황에 올라온 실제 실적과는 다를 수 있어요.</p></div>';
   /* 판관비 · 영업이익 */
-  if (t.x && t.op) h += '<div class="card"><h2>판관비 · 영업이익</h2>' + table(['', '연간', '월평균', '가장 낮은 달', prevY + '년 (전년)'], [
-    ['판관비', eok(X1), eok(X1 / 12), '-', t.xP ? eok(t.xP) : '-'],
-    ['영업이익', '<b>' + eok(O1) + '</b>', eok(O1 / 12), (() => { const k = t.op.indexOf(Math.min(...t.op)); return (k + 1) + '월 ' + eok(t.op[k]); })(), t.opP ? eok(t.opP) : '-'],
+  if (t.x && t.op) h += '<div class="card"><h2>판관비 · 영업이익</h2>' + table(['', '연간', '월평균', '가장 많은 · 낮은 달', prevY + '년 (전년)'], [
+    ['판관비', eok(X1), eok(X1 / 12), (() => { const k = t.x.indexOf(Math.max(...t.x)); return '가장 많은 달 ' + (k + 1) + '월 ' + eok(t.x[k]); })(), t.xP ? eok(t.xP) : '-'],
+    ['영업이익', '<b>' + eok(O1) + '</b>', eok(O1 / 12), (() => { const k = t.op.indexOf(Math.min(...t.op)); return '가장 낮은 달 ' + (k + 1) + '월 ' + eok(t.op[k]); })(), t.opP ? eok(t.opP) : '-'],
     ['영업이익률', pct(O1 / (S1 || 1)), '', '', t.opP && t.sP ? pct(t.opP / t.sP) : '-']]) +
     (t.op.some(v => v < 0) ? '<p class="muted" style="margin:8px 0 0">⚠️ 영업이익이 마이너스인 달: ' + t.op.map((v, k) => v < 0 ? (k + 1) + '월' : '').filter(Boolean).join(', ') + ' — 매출 목표가 낮은 달이에요.</p>' : '') + '</div>';
   el.innerHTML = h;
