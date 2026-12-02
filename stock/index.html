@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>장기재고 스캔</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -113,10 +113,55 @@ td .zb { padding: 3px 8px; font-size: .78em; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 18px; border-radius: 12px; font-weight: 700; display: none; z-index: 60; max-width: 92vw; }
 .log { font-size: .82em; color: var(--ink2); max-height: 150px; overflow: auto; margin: 0; padding-left: 2.8em; }
 .hide { display: none !important; }
+/* ===== 📱 핸드폰 화면 (기종마다 폭이 달라도 옆으로 넘치지 않게) ===== */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+.wrap > * { min-width: 0; }
+.top { padding-top: max(10px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.toast { bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); }
+@media (max-width: 960px) { .wrap { grid-template-columns: minmax(0, 1fr); } .list { max-height: 75vh; max-height: 75dvh; } }
+@media (max-width: 640px) {
+  .wrap { padding: 8px max(8px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap: 8px; }
+  .card { padding: 12px; border-radius: 12px; }
+  .top { gap: 6px; padding-bottom: 8px; }
+  .top h1 { font-size: 1em; flex: 1 1 100%; }
+  .top .btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: .78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .meta { flex-basis: 100%; order: 3; }
+  /* 스캔 칸은 목록을 내려도 위에 붙어 있게 */
+  .scanbox { position: sticky; top: 0; z-index: 5; background: var(--surface); padding: 4px 0; margin: -4px 0 0; }
+  #scan { font-size: 1.2em; padding: 11px 12px; text-overflow: ellipsis; }
+  .scanhint span:last-child { display: none; }
+  .opts { gap: 8px 12px; font-size: .85em; }
+  .hit { min-height: 0; padding: 12px; }
+  .hit .empty { padding: 22px 6px; }
+  .hit .nm { font-size: 1.2em; }
+  .qty { gap: 6px; margin: 10px 0 8px; }
+  .qty b { font-size: 1.6em; }
+  .acts .btn { flex: 1 1 calc(50% - 8px); padding: 12px 6px; }
+  .prog { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; padding: 7px 12px; }
+  .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .cats select { padding: 8px 4px; font-size: 16px; }
+  #q, .dlg input, .opts input[type=number] { font-size: 16px; } /* 아이폰: 16px보다 작으면 누를 때 화면이 확대됨 */
+  .k { display: none; }
+  table { font-size: .84em; }
+  th, td { padding: 7px 5px; }
+  td:first-child { word-break: keep-all; overflow-wrap: anywhere; }
+  td .zb { padding: 6px 8px; }
+  .dlg { padding: 10px; align-items: flex-end; }
+  .dlg .box { padding: 16px; max-height: 88vh; max-height: 88dvh; border-radius: 16px; }
+  .dlg .row .btn { flex: 1 1 auto; padding: 12px 10px; }
+  .dlg .big { font-size: 2em; }
+  .log { max-height: 120px; }
+  h2 #bUndo { float: none !important; display: block; width: 100%; margin-top: 6px; padding: 10px; }
+}
+@media (max-width: 360px) { .cats { grid-template-columns: 1fr; } .opts label:first-child { flex-wrap: wrap; } }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02i';
+const BUILD = '2026-12-02j';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -181,7 +226,7 @@ const BUILD = '2026-12-02i';
     <div class="cats"><select id="c1" aria-label="대분류"></select><select id="c2" aria-label="중분류"></select><select id="c3" aria-label="소분류"></select></div>
     <div class="catbar" id="catbar"></div>
     <input id="q" placeholder="🔍 상품명 · 상품코드 · 바코드로 찾기">
-    <div class="list"><table><thead><tr><th>상품</th><th>분류</th><th class="n">요청수량</th><th class="n">실사</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table><div class="more hide" id="more"><button class="btn sm" type="button" id="bMore">더 보기</button></div></div>
+    <div class="list"><table><thead><tr><th>상품</th><th class="k">분류</th><th class="n">요청수량</th><th class="n">실사</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table><div class="more hide" id="more"><button class="btn sm" type="button" id="bMore">더 보기</button></div></div>
   </div>
 </div>
 
@@ -424,7 +469,7 @@ function renderList() {
   const tb = $('rows');
   if (FILTER === 'unk') {
     const us = Object.keys(S.unknown).filter(b => !IDX.bc[b]);
-    tb.innerHTML = us.map(b => '<tr data-u="' + esc(b) + '"><td><b>' + esc(b) + '</b><div class="sub">목록에 없는 바코드 · ' + S.unknown[b] + '번 스캔</div></td><td></td><td class="n">-</td><td class="n">-</td><td><button class="btn sm">연결하기</button></td></tr>').join('') || '<tr><td colspan="5" class="sub">없어요</td></tr>';
+    tb.innerHTML = us.map(b => '<tr data-u="' + esc(b) + '"><td><b>' + esc(b) + '</b><div class="sub">목록에 없는 바코드 · ' + S.unknown[b] + '번 스캔</div></td><td class="k"></td><td class="n">-</td><td class="n">-</td><td><button class="btn sm">연결하기</button></td></tr>').join('') || '<tr><td colspan="5" class="sub">없어요</td></tr>';
     tb.querySelectorAll('[data-u]').forEach(r => r.onclick = () => openUnk(r.dataset.u));
     $('more').classList.add('hide'); return;
   }
@@ -434,7 +479,7 @@ function renderList() {
   const more = L.length > SHOW; L = L.slice(0, SHOW);
   let lastG = '';
   tb.innerHTML = L.map(it => { const st = status(it), c = S.cnt[it.c], g = [it.k1, it.k2, it.k3].filter(Boolean).join(' › '), head = g !== lastG ? '<tr class="grp"><td colspan="5">📂 ' + esc(g) + '</td></tr>' : ''; lastG = g;
-    return head + '<tr data-c="' + it.c + '"' + (it.c === CUR ? ' class="cur"' : '') + '><td><b>' + esc(it.n) + '</b><div class="sub">' + it.c + (it.br ? ' · ' + esc(it.br) : '') + '</div></td><td class="sub">' + esc(it.k3 || it.k2) + '</td><td class="n">' + num(it.q) + '</td><td class="n"><b>' + (c === undefined ? '' : num(c)) + '</b></td><td><span class="tag ' + st + '">' + ST_L[st] + '</span>' + (st === 'none' ? ' <button class="btn zb" type="button" data-z="' + it.c + '" title="매장에 없음 (0개)">없음</button>' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sub">해당하는 상품이 없어요</td></tr>';
+    return head + '<tr data-c="' + it.c + '"' + (it.c === CUR ? ' class="cur"' : '') + '><td><b>' + esc(it.n) + '</b><div class="sub">' + it.c + (it.br ? ' · ' + esc(it.br) : '') + '</div></td><td class="sub k">' + esc(it.k3 || it.k2) + '</td><td class="n">' + num(it.q) + '</td><td class="n"><b>' + (c === undefined ? '' : num(c)) + '</b></td><td><span class="tag ' + st + '">' + ST_L[st] + '</span>' + (st === 'none' ? ' <button class="btn zb" type="button" data-z="' + it.c + '" title="매장에 없음 (0개)">없음</button>' : '') + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="sub">해당하는 상품이 없어요</td></tr>';
   tb.querySelectorAll('[data-z]').forEach(b => b.onclick = e => { e.stopPropagation(); const it = IDX.code[b.dataset.z]; if (it) setCnt(it, 0, 'zero'); focusScan(); });
   $('more').classList.toggle('hide', !more);
   tb.querySelectorAll('[data-c]').forEach(r => r.onclick = () => { CUR = r.dataset.c; renderHit(); renderList(); focusScan(); });
@@ -517,7 +562,7 @@ $('optAsk').onchange = e => { S.opt.ask = e.target.checked; save(); focusScan();
 $('optN').onchange = e => { S.opt.n = Math.max(2, Number(e.target.value) || 10); save(); focusScan(); };
 $('optSound').onchange = e => { S.opt.sound = e.target.checked; save(); focusScan(); };
 /* 화면 키보드 숨기기: 스캐너(블루투스 키보드) 입력은 그대로, 화면 키보드만 안 올라옴 */
-function applyKb() { const el = $('scan'); if (S.opt.kb) { el.setAttribute('inputmode', 'none'); el.placeholder = '바코드를 스캔하세요 (📱 키보드 숨김)'; } else { el.removeAttribute('inputmode'); el.placeholder = '바코드를 스캔하세요'; } }
+function applyKb() { const el = $('scan'); if (S.opt.kb) { el.setAttribute('inputmode', 'none'); el.placeholder = '바코드 스캔 (📱 키보드 숨김)'; } else { el.removeAttribute('inputmode'); el.placeholder = '바코드를 스캔하세요'; } }
 $('optKb').onchange = e => { S.opt.kb = e.target.checked; save(); applyKb(); $('scan').blur(); focusScan(); };
 
 /* ===== 파일 고르기 · 끌어 놓기 ===== */
