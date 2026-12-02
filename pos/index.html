@@ -1483,7 +1483,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-02d';
+const POS_BUILD = '2026-12-02e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3850,7 +3850,7 @@ function readWbSheets(X, wb) {
     const cur = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : null;
     if (!cur || cur.e.r < r1 || cur.e.c < c1) ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: r1, c: c1 } });
   });
-  return wb.SheetNames.map(n => X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }));
+  return wb.SheetNames.map(n => { const a = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); a.sheetName = n; return a; });   /* 시트 이름도 붙여 둠 (사업계획: 어느 시트인지 고르기) */
 }
 /* 아주 큰 엑셀(예: 1년치 POS 판매 내역 58MB → 풀면 650MB)은 한 번에 읽으면 브라우저가 멈춤.
    .xlsx(zip) 안의 첫 시트를 압축을 풀면서 줄 단위로 읽어 바로 집계함 (파일 전체를 메모리에 올리지 않음) */
@@ -5451,83 +5451,127 @@ const refPick = (kind, store) => (S.ref || []).filter(x => x.kind === kind && x.
 const BP_KEYS = [['tot', '일산점 합계'], ['n', '내판'], ['nNB', '└ 내판 NB'], ['nPB', '└ 내판 PB'], ['o', '외판'], ['oNB', '└ 외판 NB'], ['oPB', '└ 외판 PB']];
 const bpSv = v => String(v === null || v === undefined ? '' : v).replace(/\s+/g, '');
 const bpNum = v => { const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
-const bpYearOf = sheets => { for (const aoa of sheets) for (const r of aoa.slice(0, 8)) for (const c of (r || [])) { const m = /(20\d\d)\s*년?\s*사업\s*계획/.exec(String(c)); if (m) return Number(m[1]); } return 0; };
-/* 사업계획 파일인지: 제목에 "20XX 사업계획" + 매출 · 매총이익 · 영업이익 머리글 */
+const bpYearOf = sheets => {
+  for (const aoa of sheets) for (const r of aoa.slice(0, 8)) for (const c of (r || [])) { const m = /(20\d\d)\s*년?\s*사업\s*계획/.exec(String(c)); if (m) return Number(m[1]); }
+  for (const aoa of sheets) for (const r of aoa.slice(0, 8)) for (const c of (r || [])) { const m = /(\d\d)\s*년\s*사업\s*계획/.exec(String(c)); if (m) return 2000 + Number(m[1]); }
+  return 0;
+};
+/* 사업계획 파일인지: 제목에 "20XX(또는 XX년) 사업계획" + 월별(1월~12월) 숫자 */
 function bpDetect(sheets) {
-  return !!bpYearOf(sheets) && sheets.some(aoa => aoa.slice(0, 15).some(r => { const t = (r || []).map(bpSv); return t.includes('매출') && t.includes('매총이익') && t.includes('영업이익'); }));
+  return !!bpYearOf(sheets) && sheets.some(aoa => aoa.slice(0, 15).some(r => { const t = (r || []).map(bpSv); return (t.includes('매출') && t.includes('매총이익') && t.includes('영업이익')) || (t.includes('1월') && t.includes('12월')); }));
 }
+/* ① 채널 시트 (HC_채널): 매출 · 매총이익 · 매총이익률 · 판관비 · 영업이익이 옆으로 · 1~12월 */
+function bpChannel(aoa) {
+  const gi = aoa.slice(0, 15).findIndex(r => { const t = (r || []).map(bpSv); return t.includes('매출') && t.includes('매총이익') && t.includes('영업이익'); });
+  if (gi < 0) return null;
+  const G = (aoa[gi] || []).map(bpSv), mi = [gi + 1, gi + 2, gi + 3].find(i => (aoa[i] || []).map(bpSv).includes('1월'));
+  if (mi === undefined) return null;
+  const M = (aoa[mi] || []).map(bpSv);
+  const grp = name => {
+    const s = G.indexOf(name); if (s < 0) return null;
+    const m1 = M.indexOf('1월', s); if (m1 < 0 || M[m1 + 11] !== '12월') return null;
+    let pv = -1; for (let c = s; c < m1; c++) if (M[c] === '전년') { pv = c; break; }
+    return { m1, pv };
+  };
+  const gs = grp('매출'), gg = grp('매총이익'), gx = grp('판관비'), go = grp('영업이익');
+  if (!gs || !gg) return null;
+  let si = -1, sc = -1;
+  for (let i = mi + 1; i < aoa.length && si < 0; i++) { const c = (aoa[i] || []).slice(0, gs.m1).map(bpSv).findIndex(x => /^일산(점)?$/.test(x)); if (c >= 0) { si = i; sc = c; } }
+  if (si < 0) return null;
+  const rd = (r, g) => Array.from({ length: 12 }, (_, k) => Math.round(bpNum(r[g.m1 + k])));
+  const pv = (r, g) => g && g.pv >= 0 ? Math.round(bpNum(r[g.pv])) : 0;
+  const rows = {}; let seg = '';
+  for (let i = si; i < Math.min(aoa.length, si + 12); i++) {
+    const r = aoa[i] || [], lab = r.slice(0, gs.m1).map(bpSv).filter(Boolean);
+    if (i > si && bpSv(r[sc]) && !/^일산/.test(bpSv(r[sc]))) break;   /* 다음 점포 */
+    let key = '';
+    if (i === si) key = 'tot';
+    else if (lab.includes('내판')) { seg = 'n'; key = 'n'; }
+    else if (lab.includes('외판')) { seg = 'o'; key = 'o'; }
+    else if (seg && lab.includes('NB')) key = seg + 'NB';
+    else if (seg && lab.includes('PB')) key = seg + 'PB';
+    if (!key) continue;
+    if (rows[key]) break;
+    const o = { s: rd(r, gs), g: rd(r, gg), sP: pv(r, gs), gP: pv(r, gg) };
+    if (key === 'tot') { if (gx) { o.x = rd(r, gx); o.xP = pv(r, gx); } if (go) { o.op = rd(r, go); o.opP = pv(r, go); } }
+    rows[key] = o;
+  }
+  return rows.tot && rows.tot.s.some(v => v > 0) ? { kind: 'channel', rows, prevLabel: '예상' } : null;
+}
+/* ② 점포 시트 (HC_참고(점포_…)): 점포마다 B.U(점포 제출) · 조정(본사 확정) 줄, 아래로 매출 → 이익률 → 이익액, 연간 판관비는 메모 칸 */
+function bpStore(aoa) {
+  const hi = aoa.slice(0, 12).findIndex(r => { const t = (r || []).map(bpSv); return t.includes('1월') && t.includes('12월'); });
+  if (hi < 0) return null;
+  const H = (aoa[hi] || []).map(bpSv), m1 = H.indexOf('1월'); if (H[m1 + 11] !== '12월') return null;
+  let i0 = -1, cB = -1;
+  for (let i = hi + 1; i < aoa.length && i0 < 0; i++) { const c = (aoa[i] || []).slice(0, m1).map(bpSv).findIndex(x => /^일산(점)?$/.test(x)); if (c >= 0) { i0 = i; cB = c; } }
+  if (i0 < 0) return null;
+  let cP = -1; for (let i = Math.max(0, i0 - 1); i < i0 + 6 && cP < 0; i++) cP = (aoa[i] || []).slice(0, m1).map(bpSv).findIndex(x => x === '조정');
+  if (cP < 0) return null;
+  /* 전년 칸: 머리글에 '예상'이 있으면 그 칸, 없으면 '실적' 칸 */
+  const hd = c => [hi - 3, hi - 2, hi - 1, hi].filter(i => i >= 0).map(i => bpSv((aoa[i] || [])[c])).join(' ');
+  let cPrev = -1, prevLabel = '';
+  for (let c = 0; c < cP && cPrev < 0; c++) if (/예상/.test(hd(c))) { cPrev = c; prevLabel = '예상'; }
+  for (let c = 0; c < cP && cPrev < 0; c++) if (/실적/.test(hd(c))) { cPrev = c; prevLabel = '실적'; }
+  let c0 = -1, c1 = -1; for (let c = 0; c < cP; c++) { const t = hd(c); if (c0 < 0 && /당초/.test(t)) c0 = c; if (c1 < 0 && /변경/.test(t)) c1 = c; }
+  const labs = r => (r || []).slice(0, cP).map(bpSv).filter(x => x && !/^[-+\d.%]+$/.test(x)).map(x => x.replace(/^[└ㄴ]/, ''));
+  const mon = r => Array.from({ length: 12 }, (_, k) => Math.round(bpNum(r[m1 + k])));
+  const rows = {}, bu = {}, adj = {}, notes = []; let sec = '', seg = '', sga = 0, prev = null, opr = null;
+  const start = bpSv((aoa[i0 - 1] || [])[cP]) === 'B.U' ? i0 - 1 : i0;
+  for (let i = start; i < Math.min(aoa.length, i0 + 40); i++) {
+    const r = aoa[i] || [], lab = labs(r), pl = bpSv(r[cP]);
+    if (i > i0 && lab.some(x => /점$/.test(x) && !/^일산/.test(x))) break;   /* 다음 점포 */
+    r.slice(m1 + 12).forEach(v => { const s = String(v === null || v === undefined ? '' : v).trim(); if (s.length > 8 && /[가-힣]/.test(s) && !notes.includes(s)) notes.push(s); });
+    if (bpSv(r[cB]) === '점판관비') sga = Math.round(bpNum((aoa[i + 1] || [])[cB]));
+    if (bpSv(r[cB]) === '영업이익률') opr = bpNum((aoa[i + 1] || [])[cB]);
+    if (pl === 'B.U') {
+      let met = '';
+      for (let j = i + 1; j <= i + 3; j++) { const l = labs(aoa[j]); if (!l.length) continue; met = l.includes('매출') ? 's' : l.includes('이익액') ? 'g' : ''; break; }
+      if (met && !bu[met]) bu[met] = mon(r);
+      continue;
+    }
+    if (lab.includes('매출')) { sec = 's'; seg = ''; } else if (lab.includes('이익률')) { sec = 'r'; continue; } else if (lab.includes('이익액')) { sec = 'g'; seg = ''; }
+    if (sec !== 's' && sec !== 'g') continue;
+    let key = '';
+    if (lab.includes('매출') || lab.includes('이익액')) key = 'tot';
+    else if (lab.includes('내판')) { seg = 'n'; key = 'n'; } else if (lab.includes('외판')) { seg = 'o'; key = 'o'; }
+    else if (seg && lab.includes('NB')) key = seg + 'NB'; else if (seg && lab.includes('PB')) key = seg + 'PB';
+    if (!key) continue;
+    const o = rows[key] || (rows[key] = { s: null, g: null, sP: 0, gP: 0 });
+    if (o[sec]) continue;
+    o[sec] = mon(r); o[sec + 'P'] = cPrev >= 0 ? Math.round(bpNum(r[cPrev])) : 0;
+    if (key === 'tot' && pl === '조정') adj[sec] = o[sec];
+    if (key === 'tot' && sec === 's' && c0 >= 0) prev = { plan: Math.round(bpNum(r[c0])) || 0, planChg: c1 >= 0 ? Math.round(bpNum(r[c1])) || 0 : 0 };
+  }
+  if (!rows.tot || !rows.tot.s || !rows.tot.g) return null;
+  Object.keys(rows).forEach(k => { const o = rows[k]; if (!o.s) o.s = Array(12).fill(0); if (!o.g) o.g = Array(12).fill(0); });
+  return { kind: 'store', rows, bu: bu.s || bu.g ? bu : null, adj: adj.s || adj.g ? adj : null, sga, opr, notes, prev, prevLabel: prevLabel || '실적' };
+}
+/* 파일 안의 계획 시트를 모두 읽고, 기본은 맨 뒤 점포 시트(본사가 마지막으로 정한 것). 미리보기에서 다른 시트로 바꿀 수 있음 */
 function bpParse(sheets) {
-  const year = bpYearOf(sheets); let out = null;
-  for (const aoa of sheets) {
-    const gi = aoa.slice(0, 15).findIndex(r => { const t = (r || []).map(bpSv); return t.includes('매출') && t.includes('매총이익') && t.includes('영업이익'); });
-    if (gi < 0) continue;
-    const G = (aoa[gi] || []).map(bpSv), mi = [gi + 1, gi + 2, gi + 3].find(i => (aoa[i] || []).map(bpSv).includes('1월'));
-    if (mi === undefined) continue;
-    const M = (aoa[mi] || []).map(bpSv);
-    const grp = name => {
-      const s = G.indexOf(name); if (s < 0) return null;
-      const m1 = M.indexOf('1월', s); if (m1 < 0 || M[m1 + 11] !== '12월') return null;
-      let pv = -1; for (let c = s; c < m1; c++) if (M[c] === '전년') { pv = c; break; }
-      return { m1, pv };
-    };
-    const gs = grp('매출'), gg = grp('매총이익'), gx = grp('판관비'), go = grp('영업이익');
-    if (!gs || !gg) continue;
-    let si = -1, sc = -1;
-    for (let i = mi + 1; i < aoa.length && si < 0; i++) { const c = (aoa[i] || []).slice(0, gs.m1).map(bpSv).findIndex(x => /^일산(점)?$/.test(x)); if (c >= 0) { si = i; sc = c; } }
-    if (si < 0) continue;
-    const rd = (r, g) => Array.from({ length: 12 }, (_, k) => Math.round(bpNum(r[g.m1 + k])));
-    const pv = (r, g) => g && g.pv >= 0 ? Math.round(bpNum(r[g.pv])) : 0;
-    const rows = {}; let seg = '';
-    for (let i = si; i < Math.min(aoa.length, si + 12); i++) {
-      const r = aoa[i] || [], lab = r.slice(0, gs.m1).map(bpSv).filter(Boolean);
-      if (i > si && bpSv(r[sc]) && !/^일산/.test(bpSv(r[sc]))) break;   /* 다음 점포 */
-      let key = '';
-      if (i === si) key = 'tot';
-      else if (lab.includes('내판')) { seg = 'n'; key = 'n'; }
-      else if (lab.includes('외판')) { seg = 'o'; key = 'o'; }
-      else if (seg && lab.includes('NB')) key = seg + 'NB';
-      else if (seg && lab.includes('PB')) key = seg + 'PB';
-      if (!key) continue;
-      if (rows[key]) break;
-      const o = { s: rd(r, gs), g: rd(r, gg), sP: pv(r, gs), gP: pv(r, gg) };
-      if (key === 'tot') { if (gx) { o.x = rd(r, gx); o.xP = pv(r, gx); } if (go) { o.op = rd(r, go); o.opP = pv(r, go); } }
-      rows[key] = o;
-    }
-    if (rows.tot && rows.tot.s.some(v => v > 0)) { out = { rows }; break; }
-  }
-  if (!out) return { error: '일산점 줄을 찾지 못했어요. 본사 사업계획 파일(매출 · 매총이익 · 영업이익 칸, 1월~12월)이 맞는지 확인해 주세요.' };
-  /* 참고 시트: 지난해 당초 · 변경 계획 (일산점 · 매출 줄) */
-  for (const aoa of sheets) {
-    const hi = aoa.slice(0, 10).findIndex(r => (r || []).map(bpSv).includes('당초')); if (hi < 0) continue;
-    const H = (aoa[hi] || []).map(bpSv), c0 = H.indexOf('당초'), c1 = H.indexOf('변경');
-    const r = aoa.find((r, i) => i > hi && r && r.slice(0, 6).map(bpSv).some(x => /^일산/.test(x)) && r.slice(0, 6).map(bpSv).includes('매출'));
-    if (!r) continue;
-    out.prev = { plan: Math.round(bpNum(r[c0])) || 0, planChg: c1 >= 0 ? Math.round(bpNum(r[c1])) || 0 : 0 };
-    /* 점포 제출(B.U) ↔ 본사 조정: 같은 칸(P)에 'B.U' · '조정' 이라고 적힌 줄. B.U 줄은 바로 아래 줄이 무슨 숫자인지(매출 · 이익액) 알려 줌 */
-    const i0 = aoa.indexOf(r), cP = r.map(bpSv).indexOf('조정'), m1 = H.indexOf('1월');
-    if (cP >= 0 && m1 > cP && H[m1 + 11] === '12월') {
-      const bu = {}, adj = {};
-      for (let i = i0 - 1; i < Math.min(aoa.length, i0 + 30); i++) {
-        const x = aoa[i] || [];
-        if (i > i0 && x.slice(0, 6).map(bpSv).some(v => /점$/.test(v) && !/^일산/.test(v))) break;   /* 다음 점포 */
-        const lab = bpSv(x[cP]); if (lab !== 'B.U' && lab !== '조정') continue;
-        const mr = (lab === 'B.U' ? aoa[i + 1] : x) || [], ml = mr.slice(0, cP).map(bpSv).map(v => v.replace(/^[└ㄴ]/, ''));
-        const met = ml.includes('매출') ? 's' : ml.includes('이익액') ? 'g' : ''; if (!met) continue;
-        const o = lab === 'B.U' ? bu : adj; if (!o[met]) o[met] = Array.from({ length: 12 }, (_, k) => Math.round(bpNum(x[m1 + k])));
+  const year = bpYearOf(sheets) || Math.floor(todayInt() / 10000) + 1, cands = [];
+  sheets.forEach((aoa, i) => { const c = bpStore(aoa) || bpChannel(aoa); if (c) { c.sheet = aoa.sheetName || '시트 ' + (i + 1); cands.push(c); } });
+  if (!cands.length) return { error: '일산점 줄을 찾지 못했어요. 본사 사업계획 파일(1월~12월 · 매출 · 매총이익)이 맞는지 확인해 주세요.' };
+  const ch = cands.find(c => c.kind === 'channel'), st = cands.filter(c => c.kind === 'store');
+  cands.forEach(c => {
+    const t = c.rows.tot;
+    if (c.kind === 'store') {
+      /* 점포 시트엔 연간 판관비만 → 월별은 채널 시트의 판관비 모양대로 나눠서 합계를 맞춤 */
+      const sx = ch && ch.rows.tot.x, tot = c.sga || (sx ? bpSum(sx) : 0);
+      if (tot) {
+        t.x = sx && bpSum(sx) ? sx.map(v => Math.round(v * tot / bpSum(sx))) : Array.from({ length: 12 }, (_, k) => Math.round(tot / 12) + (k === 11 ? tot - Math.round(tot / 12) * 12 : 0));
+        t.op = t.g.map((g, k) => g - t.x[k]);
+        if (ch) { t.xP = ch.rows.tot.xP || 0; t.opP = ch.rows.tot.opP || 0; }
+        c.xMonthly = sx ? '채널 시트의 월별 판관비를 연간 ' + eok(tot) + '에 맞춰 나눔' : '연간 판관비 ' + eok(tot) + '를 12개월로 똑같이 나눔';
       }
-      if (bu.s || bu.g) out.bu = bu;
-      if (adj.s || adj.g) out.adj = adj;
-    }
-    break;
-  }
-  out.year = year || Math.floor(todayInt() / 10000) + 1;
-  /* 검산: 내판 + 외판 = 합계 (월마다 1만원 넘게 다르면 알려 줌) */
-  const R = out.rows, sum = a => a.reduce((t, v) => t + v, 0);
-  out.warn = [];
-  if (R.n && R.o) R.tot.s.forEach((v, k) => { if (Math.abs(R.n.s[k] + R.o.s[k] - v) > 1e4) out.warn.push((k + 1) + '월 내판+외판이 합계와 달라요'); });
-  else out.warn.push('내판 · 외판 줄을 찾지 못했어요 (합계만 저장)');
-  out.tot = sum(R.tot.s);
-  return out;
+    } else if (st.length && !c.prev) c.prev = st[st.length - 1].prev;
+    const R = c.rows; c.warn = [];
+    if (R.n && R.o) t.s.forEach((v, k) => { if (Math.abs(R.n.s[k] + R.o.s[k] - v) > 1e4) c.warn.push((k + 1) + '월 내판+외판이 합계와 달라요'); });
+    else c.warn.push('내판 · 외판 줄을 찾지 못했어요 (합계만 저장)');
+    c.tot = bpSum(t.s); c.year = year;
+  });
+  const pick = st.length ? st[st.length - 1] : cands[0];
+  return Object.assign({}, pick, { cands });
 }
 const bpSum = a => (a || []).reduce((t, v) => t + (Number(v) || 0), 0);
 /* 점포 제출(B.U) ↔ 본사 조정 비교: 화면의 목표는 본사 조정값 (채널 시트 = 조정) */
@@ -5539,27 +5583,29 @@ function bpBuHtml(P) {
   const sameS = bu.s && Math.abs(bs - as) < 1e4, mDiff = bu.s ? bu.s.map((v, k) => Math.abs(v - (adj && adj.s ? adj.s[k] : t.s[k])) >= 1e4 ? k + 1 : 0).filter(Boolean) : [];
   const warn = adj && adj.s && Math.abs(as - S1) >= 1e4 ? '<div class="banner warn" style="margin-top:8px">⚠️ 채널 시트 합계(' + eok(S1) + ')와 점포 시트의 조정 매출(' + eok(as) + ')이 달라요. 본사에 어느 쪽이 맞는지 확인해 주세요.</div>' : '';
   return '<div style="margin-top:12px">' + table(['', '점포 제출 (B.U)', '<b>본사 조정 = 목표</b>', '조정 − 제출'], [
-    ['매출', bu.s ? eok(bs) : '-', '<b>' + eok(as) + '</b>', bu.s ? d(as, bs) + (mDiff.length ? ' <small class="muted">(' + mDiff.join(', ') + '월 다름)</small>' : '') : '-'],
+    ['매출', bu.s ? eok(bs) : '-', '<b>' + eok(as) + '</b>', bu.s ? d(as, bs) + (mDiff.length ? ' <small class="muted">(' + (mDiff.length > 4 ? '월별 나눔도 다시 함' : mDiff.join(', ') + '월 다름') + ')</small>' : '') : '-'],
     ['매총이익', bu.g ? eok(bg) : '-', '<b>' + eok(ag) + '</b>', bu.g ? d(ag, bg) : '-'],
     ['매총율', bu.g && bs ? pct(bg / bs) : '-', '<b>' + pct(ag / (as || 1)) + '</b>', bu.g && bs ? ppTxt((ag / (as || 1) - bg / bs) * 100) : '-']]) +
-    '<p class="muted" style="margin:6px 0 0">📝 화면의 목표는 <b>본사 조정</b> 숫자예요.' + (sameS ? ' 매출은 제출한 그대로 확정됐고,' : '') + (bu.g && Math.abs(ag - bg) >= 1e4 ? ' 매총이익은 본사가 구분별(내판 · 외판 NB/PB) 마진율로 다시 계산해서 ' + d(ag, bg) + ' 조정됐어요.' : '') + '</p>' + warn + '</div>';
+    '<p class="muted" style="margin:6px 0 0">📝 화면의 목표는 <b>본사 조정</b> 숫자예요.' + (sameS ? ' 매출은 제출한 그대로 확정됐고,' : bu.s ? ' 매출은 ' + d(as, bs) + ' 조정됐고,' : '') + (bu.g && Math.abs(ag - bg) >= 1e4 ? (bs && Math.abs(ag / (as || 1) - bg / bs) < 0.0005 ? ' 매총율은 ' + pct(ag / (as || 1)) + ' 그대로라 매출이 바뀐 만큼 매총이익도 ' + d(ag, bg) + ' 바뀌었어요.' : ' 매총이익은 본사가 구분별(내판 · 외판 NB/PB) 마진율로 다시 계산해서 ' + d(ag, bg) + ' 조정됐어요.') : '') + '</p>' + warn + '</div>';
 }
 const bpId = Y => 'plan_' + Y + '_일산';
 async function bpSave(P, name) {
   if (!P.year || !P.rows || !P.rows.tot) throw new Error('저장할 계획이 없어요');
-  await setDoc(doc(db, C.ref, bpId(P.year)), { kind: 'plan', store: '일산', year: P.year, rows: P.rows, prev: P.prev || null, bu: P.bu || null, adj: P.adj || null, file: cleanText(name, 120), at: serverTimestamp(), by: S.user.email || '' });
+  await setDoc(doc(db, C.ref, bpId(P.year)), { kind: 'plan', store: '일산', year: P.year, rows: P.rows, prev: P.prev || null, bu: P.bu || null, adj: P.adj || null, sheet: cleanText(P.sheet || '', 80), fmt: P.kind || '', prevLabel: P.prevLabel || '예상', notes: (P.notes || []).slice(0, 20).map(x => cleanText(x, 200)), xMonthly: P.xMonthly || '', file: cleanText(name, 120), at: serverTimestamp(), by: S.user.email || '' });
   S.ref = null;
 }
 /* 업로드 미리보기 (업로드 탭 · 사업계획 탭 같이 씀) */
 function bpPreview(el, P, name, after) {
   if (P.error) { el.innerHTML = '<div class="banner bad">🎯 ' + esc(P.error) + '</div>'; return; }
-  const R = P.rows, t = R.tot, S1 = bpSum(t.s), G1 = bpSum(t.g);
-  el.innerHTML = '<div class="card"><h2>🎯 ' + P.year + '년 본사 사업계획 · 일산점</h2><p class="muted" style="margin-top:0">' + esc(name) + ' — 일산점 줄만 읽었어요. 다른 점포 숫자는 저장하지 않아요.</p>' +
-    '<div class="kpis">' + kpi('매출 목표', eok(S1), t.sP ? '전년 ' + eok(t.sP) + ' 대비 ' + pct(S1 / t.sP - 1) : '', true) + kpi('매총이익', eok(G1), '매총율 ' + pct(G1 / (S1 || 1))) +
+  const R = P.rows, t = R.tot, S1 = bpSum(t.s), G1 = bpSum(t.g), cands = P.cands || [];
+  const pickH = cands.length > 1 ? '<div style="margin:0 0 10px"><b>어느 시트로 할까요?</b> <small class="muted">기본은 맨 뒤 점포 시트(본사가 마지막으로 정한 것)예요</small>' + cands.map((c, i) => '<label style="display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer"><input type="radio" name="bpSheet" value="' + i + '"' + (c.sheet === P.sheet ? ' checked' : '') + '> <span><b>' + esc(c.sheet) + '</b> — 일산점 매출 ' + eok(c.tot) + ' · 매총이익 ' + eok(bpSum(c.rows.tot.g)) + ' (' + pct(bpSum(c.rows.tot.g) / (c.tot || 1)) + ')' + (c.kind === 'store' ? ' <small class="muted">점포 시트 · 본사 조정</small>' : ' <small class="muted">채널 시트</small>') + '</span></label>').join('') + '</div>' : '';
+  el.innerHTML = '<div class="card"><h2>🎯 ' + P.year + '년 본사 사업계획 · 일산점</h2><p class="muted" style="margin-top:0">' + esc(name) + (P.sheet ? ' › <b>' + esc(P.sheet) + '</b>' : '') + ' — 일산점 줄만 읽었어요. 다른 점포 숫자는 저장하지 않아요.</p>' + pickH +
+    '<div class="kpis">' + kpi('매출 목표', eok(S1), t.sP ? '26년 ' + (P.prevLabel || '예상') + ' ' + eok(t.sP) + ' 대비 ' + (S1 >= t.sP ? '+' : '') + pct(S1 / t.sP - 1) : '', true) + kpi('매총이익', eok(G1), '매총율 ' + pct(G1 / (S1 || 1))) +
     (R.n && R.o ? kpi('내판 · 외판', eok(bpSum(R.n.s)) + ' · ' + eok(bpSum(R.o.s)), '비중 ' + pct(bpSum(R.n.s) / (S1 || 1), 0) + ' : ' + pct(bpSum(R.o.s) / (S1 || 1), 0)) : '') +
     (t.op ? kpi('영업이익', eok(bpSum(t.op)), '판관비 ' + eok(bpSum(t.x))) : '') + '</div>' +
     (P.warn && P.warn.length ? '<div class="banner warn">' + P.warn.map(esc).join('<br>') + '</div>' : '') +
     '<p><button class="btn primary" id="bpSave">저장</button> <span class="muted" id="bpMsg">' + P.year + '년 계획이 이미 있으면 새 내용으로 바뀌어요.</span></p></div>';
+  el.querySelectorAll('input[name=bpSheet]').forEach(r => r.addEventListener('change', () => bpPreview(el, Object.assign({}, cands[Number(r.value)], { cands }), name, after)));
   $('bpSave').addEventListener('click', async function () {
     this.disabled = true; $('bpMsg').textContent = '저장 중…';
     try { await bpSave(P, name); el.innerHTML = '<div class="banner ok"><b>' + P.year + '년 사업계획 저장 완료</b> — 관리자 › 🎯 사업계획 탭에서 봐요. <button class="btn sm" type="button" id="bpGo">바로 보기</button></div>'; $('bpGo').onclick = () => { S.bpYear = P.year; showAdminTab('bplan'); }; if (after) after(P); }
@@ -5591,9 +5637,9 @@ function renderBPlan() {
   const A = Array.from({ length: 12 }, (_, k) => act(Y * 100 + k + 1)), B = Array.from({ length: 12 }, (_, k) => prevY * 100 + k + 1 < cur ? act(prevY * 100 + k + 1) : { s: 0, d: 0 });   /* 지난해는 다 끝난 달만 (진행 중인 달은 빼고 환산) */
   const bAll = bpSum(B.map(x => x.s)), bMonths = B.filter(x => x.d).length;
   const growTxt = (a, b) => b ? (a / b - 1 >= 0 ? '+' : '') + pct(a / b - 1) : '-';
-  h += '<div class="card" data-sec="사업계획"><h2>' + Y + '년 사업계획 · 일산점</h2><p class="muted" style="margin-top:0">' + (P.file ? esc(P.file) : '본사 파일') + ' · 본사 "전년" 칸 = ' + prevY + '년 예상 실적' + (P.prev && P.prev.plan ? ' · ' + prevY + '년 당초 계획 ' + eok(P.prev.plan) + (P.prev.planChg && Math.abs(P.prev.planChg - P.prev.plan) > 1e6 ? ' (변경 ' + eok(P.prev.planChg) + ')' : '') : '') + '</p>' +
+  h += '<div class="card" data-sec="사업계획"><h2>' + Y + '년 사업계획 · 일산점</h2><p class="muted" style="margin-top:0">' + (P.file ? esc(P.file) : '본사 파일') + (P.sheet ? ' › ' + esc(P.sheet) : '') + ' · 비교 기준 = ' + prevY + '년 ' + (P.prevLabel || '예상') + ' (본사 파일)' + (P.prev && P.prev.plan ? ' · ' + prevY + '년 당초 계획 ' + eok(P.prev.plan) + (P.prev.planChg && Math.abs(P.prev.planChg - P.prev.plan) > 1e6 ? ' (변경 ' + eok(P.prev.planChg) + ')' : '') : '') + '</p>' +
     '<div class="kpis">' +
-    kpi(Y + '년 매출 목표', eok(S1), t.sP ? prevY + '년 예상 ' + eok(t.sP) + ' 대비 <b>' + growTxt(S1, t.sP) + '</b>' : '', true) +
+    kpi(Y + '년 매출 목표', eok(S1), t.sP ? prevY + '년 ' + (P.prevLabel || '예상') + ' ' + eok(t.sP) + ' 대비 <b>' + growTxt(S1, t.sP) + '</b>' : '', true) +
     kpi('매총이익 목표', eok(G1), '매총율 ' + pct(G1 / (S1 || 1)) + (t.gP && t.sP ? ' (' + prevY + '년 ' + pct(t.gP / t.sP) + ')' : '')) +
     (t.op ? kpi('영업이익 목표', eok(O1), '판관비 ' + eok(X1) + (t.opP ? ' · ' + prevY + '년 ' + eok(t.opP) : '')) : '') +
     (bMonths ? kpi(prevY + '년 실적 (매출현황)', eok(bAll), bMonths + '개월 · ' + Y + '년 목표는 <b>' + growTxt(S1, bAll * 12 / bMonths) + '</b>' + (bMonths < 12 ? ' (12개월 환산)' : '')) : '') +
@@ -5633,13 +5679,15 @@ function renderBPlan() {
     const r = R[k], s = bpSum(r.s), g = bpSum(r.g);
     return [k === 'tot' ? '<b>' + l + '</b>' : l, r.sP ? eok(r.sP) : '-', '<b>' + eok(s) + '</b>', r.sP ? growTxt(s, r.sP) : '-', pct(s / (S1 || 1), 0), r.sP ? pct(r.gP / r.sP) : '-', pct(g / (s || 1)), eok(g)];
   });
-  h += '<div class="card"><h2>내판 · 외판 · NB/PB</h2>' + table(['구분', prevY + '년 예상', Y + '년 목표', '성장률', '비중', prevY + '년 매총율', Y + '년 매총율', Y + '년 매총이익'], segRows) +
-    '<p class="muted" style="margin:8px 0 0">본사 파일의 "전년"은 ' + prevY + '년 예상 실적이에요. 매출현황에 올라온 실제 실적과는 다를 수 있어요.</p></div>';
+  h += '<div class="card"><h2>내판 · 외판 · NB/PB</h2>' + table(['구분', prevY + '년 ' + (P.prevLabel || '예상'), Y + '년 목표', '성장률', '비중', prevY + '년 매총율', Y + '년 매총율', Y + '년 매총이익'], segRows) +
+    '<p class="muted" style="margin:8px 0 0">' + prevY + '년 숫자는 본사 파일의 ' + (P.prevLabel || '예상') + ' 칸이에요. 매출현황에 올라온 실적과는 조금 다를 수 있어요.</p></div>' +
+    (P.notes && P.notes.length ? '<div class="card"><h2>📋 본사 계획 기준 (일산점)</h2><ul style="margin:0;padding-left:1.2em;line-height:1.8">' + P.notes.map(n => /^\s*[-–·]/.test(n) ? '<li style="list-style:none;margin-left:.6em;color:var(--ink2)">' + esc(n.trim()) + '</li>' : '<li style="list-style:none;margin-top:6px"><b>' + esc(n.trim()) + '</b></li>').join('') + '</ul></div>' : '');
   /* 판관비 · 영업이익 */
   if (t.x && t.op) h += '<div class="card"><h2>판관비 · 영업이익</h2>' + table(['', '연간', '월평균', '가장 많은 · 낮은 달', prevY + '년 (전년)'], [
     ['판관비', eok(X1), eok(X1 / 12), (() => { const k = t.x.indexOf(Math.max(...t.x)); return '가장 많은 달 ' + (k + 1) + '월 ' + eok(t.x[k]); })(), t.xP ? eok(t.xP) : '-'],
     ['영업이익', '<b>' + eok(O1) + '</b>', eok(O1 / 12), (() => { const k = t.op.indexOf(Math.min(...t.op)); return '가장 낮은 달 ' + (k + 1) + '월 ' + eok(t.op[k]); })(), t.opP ? eok(t.opP) : '-'],
     ['영업이익률', pct(O1 / (S1 || 1)), '', '', t.opP && t.sP ? pct(t.opP / t.sP) : '-']]) +
+    (P.xMonthly ? '<p class="muted" style="margin:8px 0 0">월별 판관비: ' + esc(P.xMonthly) + ' (점포 시트에는 연간 판관비만 있어요)</p>' : '') +
     (t.op.some(v => v < 0) ? '<p class="muted" style="margin:8px 0 0">⚠️ 영업이익이 마이너스인 달: ' + t.op.map((v, k) => v < 0 ? (k + 1) + '월' : '').filter(Boolean).join(', ') + ' — 매출 목표가 낮은 달이에요.</p>' : '') + '</div>';
   el.innerHTML = h;
   el.querySelectorAll('[data-bpy]').forEach(b => b.addEventListener('click', () => { S.bpYear = Number(b.dataset.bpy); renderBPlan(); }));
