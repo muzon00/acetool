@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === 'http:' && location.hostname === 'acetool.site') location.replace('https:' + location.href.slice(5));</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>시공 후 미리보기 · ACE</title>
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* 🛁 시공 후 미리보기 — 고객 욕실 사진(시공 전) ↔ 우리 패키지 · 타일로 꾸민 3D 욕실(시공 후)
+   고객 사진은 이 기기 화면에만 있고 서버로 보내지 않음 (새로고침하면 사라짐) */
+:root { --red: #c8102e; --red-d: #9e0c24; --navy: #c8102e; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #8b8b8b; --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--ink); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+.top { background: var(--red); border-bottom: 3px solid var(--red-d); color: #fff; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.apptabs { display: flex; gap: 4px; background: rgba(0,0,0,.16); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
+.apptabs a { color: #ffe3e6; text-decoration: none; font-weight: 800; padding: 7px 12px; border-radius: 8px; font-size: .92em; white-space: nowrap; }
+.apptabs a.on { background: #fff; color: var(--red); }
+.main { flex: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 12px; padding: 12px; max-width: 1500px; width: 100%; margin: 0 auto; }
+@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); } .side { order: 2; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.card h2 { font-size: 1em; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.card h2 small { font-weight: 600; color: var(--ink3); font-size: .78em; }
+.muted { color: var(--ink3); font-size: .85em; }
+.btn { border: 1px solid #d6d6d6; background: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 800; }
+.btn:hover { border-color: #bdbdbd; }
+.btn.pri { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.sm { padding: 5px 9px; font-size: .85em; }
+/* 고객 사진 */
+.drop { display: block; border: 2px dashed #cfcfcf; border-radius: 12px; padding: 16px 10px; text-align: center; cursor: pointer; background: var(--surface2); }
+.drop.over { border-color: var(--red); background: #fff5f6; }
+.drop b { display: block; margin: 4px 0 2px; }
+.thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.thumbs button { position: relative; padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; width: 64px; height: 64px; background: #ddd; }
+.thumbs button.on { border-color: var(--red); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumbs i { position: absolute; top: 1px; right: 1px; background: rgba(0,0,0,.6); color: #fff; font-style: normal; font-size: 11px; line-height: 16px; width: 16px; border-radius: 50%; }
+/* 샘플 */
+.samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.samples button { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 6px; text-align: left; }
+.samples button.on { border-color: var(--red); background: #fff5f6; }
+.samples .sw { height: 34px; border-radius: 6px; margin-bottom: 4px; display: flex; overflow: hidden; }
+.samples .sw span { flex: 1; }
+.samples b { display: block; font-size: .86em; line-height: 1.25; }
+.samples small { color: var(--ink3); font-size: .74em; }
+.row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px 8px; align-items: center; margin: 6px 0; font-size: .92em; }
+.row select, .row input { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); min-width: 0; }
+.size { display: flex; gap: 6px; align-items: center; }
+.size input { width: 0; flex: 1; }
+.seg { display: flex; gap: 4px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 4px; font-weight: 700; font-size: .88em; }
+.seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.price { font-size: 1.5em; font-weight: 900; color: var(--red); letter-spacing: -.5px; }
+.items { margin: 6px 0 0; padding: 0; list-style: none; font-size: .86em; }
+.items li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+.items li span:first-child { color: var(--ink3); white-space: nowrap; }
+.items li span:last-child { text-align: right; }
+/* 보기 */
+.view { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; }
+.vbar { display: flex; gap: 6px; padding: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+.vbar .seg { flex: none; }
+.vbar .seg button { padding: 7px 12px; }
+.vbar .sp { flex: 1; }
+.stage { position: relative; flex: 1 1 auto; min-height: 360px; height: calc(100vh - 190px); max-height: 820px; background: #2b3240; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.stage canvas.gl:active { cursor: grabbing; }
+.layer { position: absolute; inset: 0; display: none; }
+.layer.on { display: block; }
+.layer img { width: 100%; height: 100%; object-fit: contain; display: block; background: #2b3240; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #cfd6e2; text-align: center; padding: 20px; gap: 8px; }
+.tag { position: absolute; top: 10px; padding: 4px 10px; border-radius: 999px; font-weight: 900; font-size: .85em; color: #fff; z-index: 3; pointer-events: none; }
+.tag.b { left: 10px; background: rgba(0,0,0,.6); }
+.tag.a { right: 10px; background: var(--red); }
+.cap { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; color: #fff; background: rgba(0,0,0,.55); border-radius: 10px; padding: 8px 12px; font-size: .88em; pointer-events: none; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cap b { font-size: 1.05em; }
+/* 비교: 왼쪽 시공 전 / 오른쪽 시공 후, 가운데 손잡이를 밀어서 */
+.cmp { position: absolute; inset: 0; overflow: hidden; }
+.cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cmp .after { clip-path: inset(0 0 0 50%); }
+.cmp .bar { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.4); z-index: 2; cursor: ew-resize; }
+.cmp .bar::after { content: '◀ ▶'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: var(--red); font-weight: 900; font-size: 12px; padding: 8px 6px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: .8em; padding: 5px 10px; border-radius: 999px; z-index: 3; pointer-events: none; white-space: nowrap; transition: opacity .6s; }
+.note { font-size: .8em; color: var(--ink3); padding: 6px 10px 10px; }
+body.fs .top, body.fs .side, body.fs .note { display: none; }
+body.fs .main { grid-template-columns: minmax(0, 1fr); padding: 0; max-width: none; }
+body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h); }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1e1e1e; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 99; max-width: 92vw; text-align: center; }
+@media (max-width: 640px) {
+  .main { padding: 8px; gap: 8px; }
+  .apptabs a { padding: 6px 8px; font-size: .8em; }
+  .stage { min-height: 300px; }
+  .view { min-height: 360px; }
+  .vbar .seg button { padding: 7px 8px; font-size: .82em; }
+  .row select, .row input { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html" class="on">🛁 시공 후 미리보기</a></div>
+  </div>
+  <div class="main">
+    <div class="side">
+      <div class="card">
+        <h2>📷 고객 욕실 사진 <small>시공 전</small></h2>
+        <label class="drop" id="drop" for="file"><span style="font-size:1.6em">📷</span><b>사진 찍기 · 사진 고르기</b><span class="muted">여기로 끌어 놓아도 돼요 · 여러 장 가능</span></label>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="muted" style="margin:8px 0 0">🔒 사진은 이 기기 화면에만 있어요. 서버로 보내지 않고, 새로고침하면 지워져요.</p>
+      </div>
+      <div class="card">
+        <h2>✨ 샘플 3가지 <small>눌러서 바로 보기</small></h2>
+        <div class="samples" id="samples"></div>
+      </div>
+      <div class="card">
+        <h2>🛠 직접 고르기</h2>
+        <div class="row"><span>패키지</span><select id="pkg"></select></div>
+        <div class="row"><span>벽 타일</span><select id="wall"></select></div>
+        <div class="row"><span>바닥 타일</span><select id="floor"></select></div>
+        <div class="row"><span>타일 크기</span><div class="seg" id="tsize"><button type="button" data-v="std">기본 (300×600)</button><button type="button" data-v="600">600각 (+50만)</button></div></div>
+        <div class="row"><span>욕실 크기</span><div class="size"><input id="rw" type="number" inputmode="numeric" min="1000" max="3500" step="50" value="1500" aria-label="가로 mm"><span>×</span><input id="rd" type="number" inputmode="numeric" min="1200" max="4000" step="50" value="2300" aria-label="세로 mm"><span class="muted">mm</span></div></div>
+      </div>
+      <div class="card">
+        <h2>💰 패키지 금액 <small id="pkgNote"></small></h2>
+        <div class="price" id="price">-</div>
+        <div class="muted" id="priceSub"></div>
+        <ul class="items" id="items"></ul>
+      </div>
+    </div>
+    <div>
+      <div class="view" id="view">
+        <div class="vbar">
+          <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button></div>
+          <span class="sp"></span>
+          <div class="seg" id="cams"><button type="button" data-c="front">정면</button><button type="button" data-c="left">왼쪽</button><button type="button" data-c="right">오른쪽</button></div>
+          <button class="btn sm" type="button" id="save">💾 이미지 저장</button>
+          <button class="btn sm" type="button" id="fsBtn">⛶ 크게</button>
+        </div>
+        <div class="stage" id="stage">
+          <canvas class="gl" id="gl"></canvas>
+          <div class="layer" id="lBefore"><img id="beforeImg" alt="시공 전 사진"><div class="empty" id="beforeEmpty"><span style="font-size:2.2em">📷</span><b>고객 욕실 사진을 올려 주세요</b><span>왼쪽 「사진 찍기 · 사진 고르기」</span></div></div>
+          <div class="layer" id="lCmp"><div class="cmp" id="cmp"><img id="cmpB" alt="시공 전"><img class="after" id="cmpA" alt="시공 후"><div class="bar" id="cmpBar"></div></div></div>
+          <span class="tag b" id="tagB">시공 전</span><span class="tag a" id="tagA">시공 후 (예시)</span>
+          <div class="hint" id="hint">👆 화면을 밀면 둘러볼 수 있어요 · 두 손가락 / 휠로 가까이</div>
+          <div class="cap" id="cap"></div>
+        </div>
+        <div class="note">※ 3D 그림은 패키지 · 타일 느낌을 보여 드리는 <b>예시</b>예요. 실제 욕실 구조 · 크기 · 배관 위치와 제품 모양은 다를 수 있어요.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="sets.js?v=2"></script>
+<script src="vendor/three.min.js?v=r128"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
+const man = n => (n >= 1e4 ? Math.round(n / 1e4).toLocaleString('ko-KR') + '만' : Math.round(n).toLocaleString('ko-KR')) + '원';
+function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = 'none'; }, ms || 2600); }
+(function () { const f = () => document.documentElement.style.setProperty('--app-h', innerHeight + 'px'); f(); addEventListener('resize', f); })();
+
+/* ===== 고를 것: 패키지(sets.js) · 벽/바닥 타일 · 샘플 ===== */
+const PKGS = (window.BATH && BATH.pkgs) || [];
+const WALLS = {
+  white: { n: '화이트 유광', base: [236, 235, 230], vary: 3, grout: '#c4c1b9', rough: 0.2 },
+  marble: { n: '베이지 마블', base: [232, 222, 204], vary: 5, grout: '#cbbca2', rough: 0.22, marble: '#a88c62' },
+  gray: { n: '그레이 콘크리트 무광', base: [150, 150, 146], vary: 7, grout: '#858581', rough: 0.85, speck: true },
+  sage: { n: '세이지 그린', base: [190, 202, 186], vary: 5, grout: '#e8ece4', rough: 0.35 }
+};
+const FLOORS = {
+  lgray: { n: '라이트 그레이', base: [200, 200, 196], vary: 5, grout: '#b5b5b0', rough: 0.7, speck: true },
+  dgray: { n: '다크 그레이', base: [86, 88, 90], vary: 6, grout: '#6e7072', rough: 0.8, speck: true },
+  greige: { n: '웜 그레이지', base: [182, 170, 154], vary: 6, grout: '#a69a88', rough: 0.7, speck: true },
+  wood: { n: '우드 패턴', base: [168, 128, 92], vary: 10, grout: '#8b6848', rough: 0.6, wood: true }
+};
+const SAMPLES = [
+  { n: 'A 화이트 클린', s: '실속형 · 욕조', pkg: '01', wall: 'white', floor: 'lgray', t: 'std' },
+  { n: 'B 모던 그레이', s: '블랙 수전 · 샤워', pkg: '05', wall: 'gray', floor: 'dgray', t: '600' },
+  { n: 'C 웜 마블', s: '아메리칸 스탠다드', pkg: '09', wall: 'marble', floor: 'greige', t: '600' }
+];
+const ST = { pkg: '01', wall: 'white', floor: 'lgray', t: 'std', W: 1500, D: 2300, mode: 'after', photos: [], cur: -1, sample: 0 };
+const pkgOf = no => PKGS.find(p => p.no === no) || PKGS[0];
+const has = (p, role) => p.items.some(i => i[0] === role);
+const finishOf = p => /모노/.test(p.n) ? 'black' : /서스|CORE 서스/.test(p.n) ? 'brushed' : 'chrome';
+
+/* ===== 3D ===== */
+const stage = $('stage'), cvs = $('gl');
+const R = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.7;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#2b3240');
+const cam = new THREE.PerspectiveCamera(62, 1, 0.05, 30);
+/* 금속(수전)이 자연스럽게 비치도록 밝은 방 느낌의 주변광 */
+(function env() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#e9e7e2'); gr.addColorStop(0.55, '#a9a7a2'); gr.addColorStop(1, '#5d5c59');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = '#ffffff'; [[120, 30], [380, 34]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 60, 14, 0, 0, Math.PI * 2); g.fill(); });
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding;
+  const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
+})();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6e685e, 0.32));
+const keyL = new THREE.PointLight(0xfff4e6, 1.15, 9, 1.6); keyL.castShadow = true; keyL.shadow.mapSize.set(1024, 1024); keyL.shadow.bias = -0.002; keyL.shadow.radius = 4; scene.add(keyL);
+const fillL = new THREE.PointLight(0xffffff, 0.35, 8, 2); scene.add(fillL);
+
+/* 타일 그림: 1200×1200mm 한 장을 그려서 벽 크기만큼 반복 */
+const texCache = {};
+function tileTex(spec, tw, th) {
+  const key = JSON.stringify([spec.n, tw, th]); if (texCache[key]) return texCache[key];
+  const S = 1024, P = 1200, k = S / P, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  let seed = tw * 7 + th * 13 + spec.n.length * 31; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  g.fillStyle = spec.grout; g.fillRect(0, 0, S, S);
+  const gw = Math.max(3, Math.round(4 * k));
+  for (let y = 0; y < P; y += th) for (let x = 0; x < P; x += tw) {
+    const off = spec.wood ? ((y / th) % 2) * tw / 2 : 0;
+    for (const xx of [x + off, x + off - P]) {
+      const v = (rnd() - 0.5) * 2 * spec.vary, [r, gg, b] = spec.base.map(q => Math.max(0, Math.min(255, Math.round(q + v))));
+      const X = xx * k + gw / 2, Y = y * k + gw / 2, Wd = tw * k - gw, Ht = th * k - gw;
+      g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')'; g.fillRect(X, Y, Wd, Ht);
+      g.save(); g.beginPath(); g.rect(X, Y, Wd, Ht); g.clip();
+      if (spec.marble) { g.strokeStyle = spec.marble; g.globalAlpha = 0.7; for (let i = 0; i < 3; i++) { g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath(); let px = X + rnd() * Wd, py = Y; g.moveTo(px, py); for (let s = 0; s < 6; s++) { px += (rnd() - 0.3) * Wd * 0.35; py += Ht / 5; g.quadraticCurveTo(px + (rnd() - 0.5) * 30, py - Ht / 10, px, py); } g.stroke(); } g.globalAlpha = 1; }
+      if (spec.speck) { for (let i = 0; i < Wd * Ht / 260; i++) { const a = rnd(); g.fillStyle = a > 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.08)'; g.fillRect(X + rnd() * Wd, Y + rnd() * Ht, 1 + rnd() * 2, 1 + rnd() * 2); } }
+      if (spec.wood) { g.globalAlpha = 0.25; for (let i = 0; i < 10; i++) { g.strokeStyle = rnd() > 0.5 ? '#5a3a20' : '#d8b48a'; g.lineWidth = 0.6 + rnd(); const yy = Y + rnd() * Ht; g.beginPath(); g.moveTo(X, yy); g.bezierCurveTo(X + Wd * 0.3, yy + (rnd() - 0.5) * 6, X + Wd * 0.7, yy + (rnd() - 0.5) * 6, X + Wd, yy); g.stroke(); } g.globalAlpha = 1; }
+      const sh = g.createLinearGradient(X, Y, X + Wd, Y + Ht); sh.addColorStop(0, 'rgba(255,255,255,.06)'); sh.addColorStop(1, 'rgba(0,0,0,.04)'); g.fillStyle = sh; g.fillRect(X, Y, Wd, Ht);
+      g.restore();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy());
+  return (texCache[key] = t);
+}
+function tileMat(spec, tw, th, w, h) {
+  const t = tileTex(spec, tw, th).clone(); t.needsUpdate = true; t.repeat.set(w / 1.2, h / 1.2);
+  return new THREE.MeshStandardMaterial({ map: t, roughness: spec.rough, metalness: 0, envMapIntensity: spec.rough < 0.3 ? 0.9 : 0.4 });
+}
+const M = {
+  porcelain: new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.1, metalness: 0, envMapIntensity: 0.8 }),
+  shadowWhite: new THREE.MeshStandardMaterial({ color: 0xd3d7da, roughness: 0.3 }),
+  ceiling: new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.9 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.5, side: THREE.DoubleSide }),
+  mirror: new THREE.MeshStandardMaterial({ color: 0xcfd6da, roughness: 0.04, metalness: 1 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x9b7351, roughness: 0.55 }),
+  light: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e8, emissiveIntensity: 1.2 }),
+  grille: new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.6 }),
+  drain: new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 0.3, metalness: 1 })
+};
+const FIN = { chrome: new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.06, metalness: 1 }), brushed: new THREE.MeshStandardMaterial({ color: 0xc7cacd, roughness: 0.32, metalness: 1 }), black: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.55, metalness: 0.4 }) };
+let room = null;
+function box(w, h, d, mat, x, y, z, cast = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; }
+function cyl(r1, r2, h, mat, x, y, z, seg = 32) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+function ell(rx, ry, rz, mat, x, y, z) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), mat); m.scale.set(rx, ry, rz); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
+
+/* 양변기 (벽에 등을 대고 +x 쪽을 봄) */
+function toilet(wave) {
+  const g = new THREE.Group(), P = M.porcelain;
+  g.add(ell(0.2, 0.2, 0.17, P, 0.3, 0.22, 0)); /* 몸통 */
+  const skirt = cyl(0.17, 0.2, 0.2, P, 0.3, 0.1, 0); skirt.scale.z = 0.85; g.add(skirt);
+  const seat = cyl(0.205, 0.205, 0.035, P, 0.32, 0.42, 0); seat.scale.z = 0.8; g.add(seat);
+  const hole = cyl(0.13, 0.13, 0.036, M.shadowWhite, 0.33, 0.425, 0); hole.scale.z = 0.75; g.add(hole);
+  g.add(box(0.17, wave ? 0.38 : 0.36, 0.42, P, 0.09, 0.62, 0)); /* 물탱크 */
+  g.add(box(0.19, 0.035, 0.44, P, 0.09, wave ? 0.83 : 0.82, 0));
+  g.add(box(0.012, 0.03, 0.06, FIN.chrome, 0.18, 0.74, 0.14));
+  return g;
+}
+/* 세면대 (반다리) + 수전 + 거울장 — 벽에 붙어 -x 쪽을 봄 */
+function basin(fin, wave) {
+  const g = new THREE.Group(), P = M.porcelain, w = wave ? 0.56 : 0.5;
+  const top = box(0.42, 0.16, w, P, -0.21, 0.82, 0); g.add(top);
+  const bowl = cyl(0.17, 0.12, 0.012, M.shadowWhite, -0.23, 0.905, 0); bowl.scale.z = (w - 0.12) / 0.34; g.add(bowl);
+  g.add(cyl(0.11, 0.09, 0.34, P, -0.13, 0.6, 0)); /* 반다리 */
+  /* 원홀 수전 */
+  g.add(cyl(0.022, 0.024, 0.16, fin, -0.06, 0.98, 0));
+  const sp = cyl(0.012, 0.012, 0.12, fin, -0.11, 1.05, 0); sp.rotation.z = Math.PI / 2; g.add(sp);
+  g.add(box(0.07, 0.012, 0.016, fin, -0.05, 1.07, 0.03));
+  /* 거울 수납장 */
+  g.add(box(0.13, 0.7, 0.62, M.porcelain, -0.065, 1.55, 0));
+  g.add(box(0.005, 0.66, 0.58, M.mirror, -0.132, 1.55, 0, false));
+  return g;
+}
+/* 욕조 (뒷벽 쪽, 가로 전체) */
+function tub(W, fin) {
+  const g = new THREE.Group(), P = M.porcelain, d = 0.72, h = 0.55;
+  g.add(box(W, h, 0.06, P, 0, h / 2, d / 2 - 0.03));          /* 앞판 */
+  g.add(box(W, 0.06, 0.08, P, 0, h - 0.03, -d / 2 + 0.04));  /* 뒤 테 */
+  g.add(box(0.07, 0.06, d, P, -W / 2 + 0.035, h - 0.03, 0)); g.add(box(0.07, 0.06, d, P, W / 2 - 0.035, h - 0.03, 0));
+  const inner = box(W - 0.16, 0.02, d - 0.16, M.shadowWhite, 0, 0.12, 0, false); g.add(inner);
+  [[-1, 0], [1, 0]].forEach(([s]) => g.add(box(0.02, h - 0.12, d - 0.14, M.shadowWhite, s * (W / 2 - 0.08), (h + 0.1) / 2, 0, false)));
+  g.add(box(W - 0.14, h - 0.12, 0.02, M.shadowWhite, 0, (h + 0.1) / 2, d / 2 - 0.07, false));
+  /* 욕조수전 + 슬라이드바 · 핸드샤워 (뒷벽) */
+  g.add(box(0.26, 0.06, 0.05, fin, 0, 0.78, -d / 2 + 0.03));
+  const sp = cyl(0.016, 0.016, 0.14, fin, 0, 0.75, -d / 2 + 0.1); sp.rotation.x = Math.PI / 2; g.add(sp);
+  g.add(cyl(0.012, 0.012, 0.7, fin, W / 2 - 0.32, 1.45, -d / 2 + 0.03));
+  const hd = cyl(0.045, 0.03, 0.05, fin, W / 2 - 0.32, 1.66, -d / 2 + 0.07); hd.rotation.x = Math.PI / 2.4; g.add(hd);
+  return g;
+}
+/* 샤워 공간: 유리 파티션 + 레인샤워 + 배수구 */
+function shower(W, D, fin, slide) {
+  const g = new THREE.Group(), d = 1.0;
+  g.add(box(0.9, 1.9, 0.01, M.glass, W / 2 - 0.45, 0.97, -D / 2 + d, false));
+  g.add(box(0.03, 1.9, 0.03, fin, W / 2 - 0.9, 0.97, -D / 2 + d));
+  g.add(box(W - 0.3, 0.006, 0.06, M.drain, 0, 0.004, -D / 2 + 0.12, false)); /* 일자 배수구 */
+  const x = 0.1, z = -D / 2 + 0.03;
+  g.add(cyl(0.016, 0.016, 1.1, fin, x, 1.55, z));
+  const arm = cyl(0.012, 0.012, 0.32, fin, x, 2.1, z + 0.16); arm.rotation.x = Math.PI / 2; g.add(arm);
+  g.add(cyl(0.13, 0.13, 0.018, fin, x, 2.09, z + 0.3, 48));
+  g.add(box(0.2, 0.07, 0.05, fin, x, 1.05, z + 0.025));
+  if (slide) { g.add(cyl(0.011, 0.011, 0.7, fin, x + 0.35, 1.4, z)); const hd = cyl(0.04, 0.028, 0.05, fin, x + 0.35, 1.6, z + 0.05); hd.rotation.x = Math.PI / 2.4; g.add(hd); }
+  return g;
+}
+function build() {
+  if (room) { scene.remove(room); room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
+  room = new THREE.Group(); scene.add(room);
+  const W = ST.W / 1000, D = ST.D / 1000, H = 2.3, p = pkgOf(ST.pkg), fin = FIN[finishOf(p)], big = ST.t === '600', wave = /웨이브/.test(p.n);
+  const wsz = big ? [600, 600] : [600, 300], fsz = FLOORS[ST.floor].wood ? [900, 150] : big ? [600, 600] : [300, 300];
+  const wS = WALLS[ST.wall], fS = FLOORS[ST.floor];
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), tileMat(fS, fsz[0], fsz[1], W, D)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; room.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M.ceiling); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; room.add(ceil);
+  const wall = (w, rotY, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), tileMat(wS, wsz[0], wsz[1], w, H)); m.rotation.y = rotY; m.position.set(x, H / 2, z); m.receiveShadow = true; room.add(m); };
+  wall(W, 0, 0, -D / 2); wall(D, Math.PI / 2, -W / 2, 0); wall(D, -Math.PI / 2, W / 2, 0);
+  /* 앞벽(문 쪽): 문틀 양옆 · 위 */
+  const dw = Math.min(0.8, W - 0.3), side = (W - dw) / 2, fw = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tileMat(wS, wsz[0], wsz[1], w, h)); m.rotation.y = Math.PI; m.position.set(x, y, D / 2); room.add(m); };
+  fw(side, H, -W / 2 + side / 2, H / 2); fw(side, H, W / 2 - side / 2, H / 2); fw(dw, H - 2.05, 0, 2.05 + (H - 2.05) / 2);
+  /* 천장: 매입등 2개 + 환풍기 */
+  [-D / 4, D / 5].forEach(z => { const l = new THREE.Mesh(new THREE.CircleGeometry(0.06, 32), M.light); l.rotation.x = Math.PI / 2; l.position.set(0, H - 0.002, z); room.add(l); });
+  room.add(box(0.25, 0.01, 0.25, M.grille, W / 2 - 0.3, H - 0.005, 0.1, false));
+  keyL.position.set(0, H - 0.12, -D / 6); fillL.position.set(0, H - 0.2, D / 3);
+  const isTub = has(p, '욕조수전');
+  if (isTub) { const t = tub(W, fin); t.position.z = -D / 2 + 0.36; room.add(t); }
+  else room.add(shower(W, D, fin, /슬라이드/.test(p.items.map(i => i[1]).join(' '))));
+  /* 변기: 왼쪽 벽 가운데 */
+  const tz = -D / 2 + Math.max(isTub ? 1.05 : 1.25, D * 0.5);
+  const tl = toilet(wave); tl.position.set(-W / 2, 0, Math.min(tz, D / 2 - 0.5)); room.add(tl);
+  /* 젠다이 선반(변기 뒤) */
+  room.add(box(0.2, 0.9, Math.min(1.2, D - 1.2), tileMat(wS, wsz[0], wsz[1], 0.2, 0.9), -W / 2 + 0.1 + 0.001, 0.45, tl.position.z - 0.05 + 0.001));
+  tl.position.x = -W / 2 + 0.2;
+  /* 세면대: 오른쪽 벽 앞쪽 */
+  const bs = basin(fin, wave); bs.position.set(W / 2, 0, Math.min(D / 2 - 0.75, -D / 2 + Math.max(isTub ? 1.1 : 1.3, D * 0.42))); room.add(bs);
+  /* 악세사리: 수건걸이 · 휴지걸이 */
+  room.add(box(0.03, 0.03, 0.6, FIN[finishOf(p)], W / 2 - 0.05, 1.25, bs.position.z + 0.7 > D / 2 - 0.2 ? bs.position.z - 0.7 : bs.position.z + 0.7));
+  room.add(box(0.06, 0.02, 0.16, FIN[finishOf(p)], -W / 2 + 0.03, 0.7, tl.position.z + 0.42));
+  if (wave || ST.wall === 'marble') room.add(box(0.36, 0.08, 0.5, M.wood, W / 2 - 0.2, 0.44, bs.position.z)); /* 우드 수납 선반 */
+  setCam(curCam, true);
+  draw();
+}
+/* 카메라: 문 쪽에서 안을 들여다보는 시점. 밀면 둘러보기, 휠/두 손가락으로 가까이 */
+const VIEW = { front: [0, -17], left: [38, -20], right: [-38, -20] };
+let curCam = 'front', yaw = 0, pitch = -17, dist = 0;
+function setCam(c, keep) { curCam = c; if (!keep || c) { yaw = VIEW[c][0]; pitch = VIEW[c][1]; } document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.dataset.c === curCam)); }
+function placeCam() {
+  const W = ST.W / 1000, D = ST.D / 1000, a = stage.clientWidth / Math.max(1, stage.clientHeight);
+  cam.aspect = a;
+  /* 문 안쪽에 서서 보는 위치 (앞으로 당기면 안으로 들어감) */
+  cam.fov = a < 1 ? 84 : a < 1.4 ? 74 : a < 1.9 ? 66 : 56; cam.updateProjectionMatrix();
+  cam.position.set(0, 1.5, D / 2 - 0.05 - Math.max(0, dist) * Math.min(1, D - 1));
+  const ry = THREE.MathUtils.degToRad(yaw), rp = THREE.MathUtils.degToRad(pitch);
+  cam.lookAt(cam.position.x - Math.sin(ry) * Math.cos(rp), cam.position.y + Math.sin(rp), cam.position.z - Math.cos(ry) * Math.cos(rp));
+}
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); draw(); }
+function draw() { placeCam(); R.render(scene, cam); }
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe(stage);
+/* 끌어서 둘러보기 (마우스 · 손가락) */
+(function () {
+  const pts = new Map(); let pinch0 = 0, d0 = 0, moved = false;
+  cvs.addEventListener('pointerdown', e => { cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); d0 = dist; } });
+  cvs.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); dist = Math.max(0, Math.min(1, d0 + (d - pinch0) / 300)); }
+    else { yaw = Math.max(-170, Math.min(170, yaw + (e.clientX - px) * 0.25)); pitch = Math.max(-40, Math.min(30, pitch + (e.clientY - py) * 0.2)); }
+    moved = true; curCam = ''; document.querySelectorAll('#cams button').forEach(b => b.classList.remove('on')); hideHint(); draw();
+  });
+  const up = e => { pts.delete(e.pointerId); };
+  cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
+  cvs.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(0, Math.min(1, dist - e.deltaY / 800)); hideHint(); draw(); }, { passive: false });
+})();
+function hideHint() { $('hint').style.opacity = 0; }
+
+/* ===== 고객 사진 (이 기기 화면에만) ===== */
+function addFiles(files) {
+  [...files].filter(f => /^image\//.test(f.type)).forEach(f => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      /* 큰 사진은 줄여서 (태블릿 메모리 · 저장 이미지 크기) */
+      const img = new Image(); img.onload = () => {
+        const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ST.photos.push(c.toDataURL('image/jpeg', 0.88)); ST.cur = ST.photos.length - 1; renderThumbs(); if (ST.mode === 'after') setMode('cmp'); else setMode(ST.mode);
+      }; img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  });
+}
+function renderThumbs() {
+  $('thumbs').innerHTML = ST.photos.map((u, i) => '<button type="button" data-i="' + i + '"' + (i === ST.cur ? ' class="on"' : '') + '><img src="' + u + '" alt="사진 ' + (i + 1) + '"><i data-x="' + i + '">✕</i></button>').join('');
+  $('thumbs').querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+    const x = e.target.dataset.x;
+    if (x !== undefined) { ST.photos.splice(Number(x), 1); ST.cur = Math.min(ST.cur, ST.photos.length - 1); }
+    else ST.cur = Number(b.dataset.i);
+    renderThumbs(); setMode(ST.mode);
+  }));
+}
+$('file').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+
+/* ===== 보기 모드: 시공 전 / 시공 후 3D / 비교 ===== */
+function setMode(m) {
+  ST.mode = m; const ph = ST.photos[ST.cur];
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('lBefore').classList.toggle('on', m === 'before'); $('lCmp').classList.toggle('on', m === 'cmp');
+  $('beforeImg').style.display = ph ? 'block' : 'none'; $('beforeEmpty').style.display = ph ? 'none' : 'flex'; if (ph) $('beforeImg').src = ph;
+  $('tagB').style.display = m === 'after' ? 'none' : 'block'; $('tagA').style.display = m === 'before' ? 'none' : 'block';
+  $('cams').style.visibility = m === 'after' ? 'visible' : 'hidden'; $('hint').style.display = m === 'after' ? 'block' : 'none';
+  if (m === 'cmp') {
+    if (!ph) { toast('먼저 고객 욕실 사진을 올려 주세요'); setMode('after'); return; }
+    draw(); $('cmpB').src = ph; $('cmpA').src = cvs.toDataURL('image/jpeg', 0.9); cmpAt(cmpX);
+  }
+  caption();
+}
+document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+let cmpX = 0.5;
+function cmpAt(f) { cmpX = Math.max(0.02, Math.min(0.98, f)); $('cmpA').style.clipPath = 'inset(0 0 0 ' + (cmpX * 100) + '%)'; $('cmpBar').style.left = (cmpX * 100) + '%'; }
+(function () { const el = $('cmp'); let on = false; const mv = e => { if (!on) return; const r = el.getBoundingClientRect(); cmpAt((e.clientX - r.left) / r.width); };
+  el.addEventListener('pointerdown', e => { on = true; el.setPointerCapture(e.pointerId); mv(e); }); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', () => { on = false; }); el.addEventListener('pointercancel', () => { on = false; }); })();
+document.querySelectorAll('#cams button').forEach(b => b.addEventListener('click', () => { setCam(b.dataset.c); dist = 0; draw(); }));
+
+/* ===== 고르기 화면 ===== */
+function priceOf(p) { return ST.t === '600' ? p.p600 : p.p; }
+function caption() {
+  const p = pkgOf(ST.pkg);
+  $('cap').innerHTML = ST.mode === 'before' ? '<span>고객 욕실 · 시공 전</span>' : '<span><b>' + p.n + '</b> · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') + '</span><span><b>' + man(priceOf(p)) + '</b></span>';
+}
+function renderSide() {
+  const p = pkgOf(ST.pkg);
+  $('pkg').value = ST.pkg; $('wall').value = ST.wall; $('floor').value = ST.floor; $('rw').value = ST.W; $('rd').value = ST.D;
+  document.querySelectorAll('#tsize button').forEach(b => b.classList.toggle('on', b.dataset.v === ST.t));
+  document.querySelectorAll('#samples button').forEach((b, i) => b.classList.toggle('on', i === ST.sample));
+  $('price').textContent = won(priceOf(p));
+  $('priceSub').textContent = p.n + (ST.t === '600' ? ' · 타일 600각 (+' + man(p.p600 - p.p) + ')' : ' · 기본 타일');
+  $('pkgNote').textContent = '소비자가 · VAT 포함';
+  $('items').innerHTML = p.items.map(i => '<li><span>' + i[0] + '</span><span>' + i[1] + '</span></li>').join('') +
+    '<li><span>기본 포함</span><span>' + ((BATH.pkgEtc || []).join(' · ') || '-') + '</span></li><li><span>타일 · 시공</span><span>벽 · 바닥 타일, 철거 · 방수 · 시공 포함</span></li>';
+  caption();
+}
+function apply(o) { Object.assign(ST, o); renderSide(); build(); if (ST.mode === 'cmp') setMode('cmp'); }
+$('pkg').innerHTML = PKGS.map(p => '<option value="' + p.no + '">' + p.no + ' ' + p.n + ' (' + man(p.p) + ')</option>').join('');
+$('wall').innerHTML = Object.keys(WALLS).map(k => '<option value="' + k + '">' + WALLS[k].n + '</option>').join('');
+$('floor').innerHTML = Object.keys(FLOORS).map(k => '<option value="' + k + '">' + FLOORS[k].n + '</option>').join('');
+const rgb = a => 'rgb(' + a.join(',') + ')';
+$('samples').innerHTML = SAMPLES.map(s => { const p = pkgOf(s.pkg); return '<button type="button"><div class="sw"><span style="background:' + rgb(WALLS[s.wall].base) + '"></span><span style="background:' + rgb(FLOORS[s.floor].base) + '"></span><span style="background:' + ({ black: '#1c1c1e', chrome: '#dfe3e6', brushed: '#b9bdc1' })[finishOf(p)] + ';flex:.35"></span></div><b>' + s.n + '</b><small>' + s.s + ' · ' + man(s.t === '600' ? p.p600 : p.p) + '</small></button>'; }).join('');
+document.querySelectorAll('#samples button').forEach((b, i) => b.addEventListener('click', () => { const s = SAMPLES[i]; apply({ pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t, sample: i }); if (ST.mode === 'before') setMode('after'); }));
+$('pkg').addEventListener('change', e => apply({ pkg: e.target.value, sample: -1 }));
+$('wall').addEventListener('change', e => apply({ wall: e.target.value, sample: -1 }));
+$('floor').addEventListener('change', e => apply({ floor: e.target.value, sample: -1 }));
+document.querySelectorAll('#tsize button').forEach(b => b.addEventListener('click', () => apply({ t: b.dataset.v, sample: -1 })));
+['rw', 'rd'].forEach(id => $(id).addEventListener('change', () => { const w = Math.max(1000, Math.min(3500, Number($('rw').value) || 1500)), d = Math.max(1200, Math.min(4000, Number($('rd').value) || 2300)); apply({ W: w, D: d }); }));
+
+/* ===== 이미지 저장: 시공 전 | 시공 후 + 패키지 · 금액 (이 기기 다운로드 폴더로) ===== */
+$('save').addEventListener('click', () => {
+  draw(); const after = new Image(); after.onload = () => {
+    const ph = ST.photos[ST.cur], p = pkgOf(ST.pkg), H = 900, pad = 24, head = 90, foot = 70;
+    const fin = before => {
+      const bw = before ? Math.round(H * before.width / before.height) : 0, aw = Math.round(H * after.width / after.height);
+      const c = document.createElement('canvas'); c.width = bw + aw + pad * (before ? 3 : 2); c.height = H + head + foot; const g = c.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#c8102e'; g.fillRect(0, 0, c.width, 8);
+      g.fillStyle = '#1e1e1e'; g.font = '900 34px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillText('ACE 하드웨어 · 욕실 시공 미리보기', pad, 52);
+      g.font = '700 22px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#4a4a4a'; g.fillText(p.n + ' · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), pad, 80);
+      let x = pad;
+      const label = (t, col) => { g.fillStyle = col; g.font = '900 22px sans-serif'; const w = g.measureText(t).width + 24; g.fillRect(x + 12, head + 12, w, 36); g.fillStyle = '#fff'; g.fillText(t, x + 24, head + 38); };
+      if (before) { g.drawImage(before, x, head, bw, H); label('시공 전', 'rgba(0,0,0,.65)'); x += bw + pad; }
+      g.drawImage(after, x, head, aw, H); label('시공 후 (예시)', '#c8102e');
+      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const pr = '패키지 ' + won(priceOf(p)) + ' (VAT 포함)'; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
+      g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText('※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
+      const a = document.createElement('a'); a.download = '욕실미리보기_' + p.no + '_' + new Date().toISOString().slice(0, 10) + '.jpg'; a.href = c.toDataURL('image/jpeg', 0.9); document.body.appendChild(a); a.click(); a.remove();
+      toast('💾 이미지를 저장했어요 (다운로드 · 사진 앱)');
+    };
+    if (ph) { const b = new Image(); b.onload = () => fin(b); b.src = ph; } else fin(null);
+  }; after.src = cvs.toDataURL('image/jpeg', 0.92);
+});
+$('fsBtn').addEventListener('click', () => {
+  const on = !document.body.classList.contains('fs'); document.body.classList.toggle('fs', on); $('fsBtn').textContent = on ? '✕ 닫기' : '⛶ 크게';
+  try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { }
+  setTimeout(resize, 120);
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) { document.body.classList.remove('fs'); $('fsBtn').textContent = '⛶ 크게'; setTimeout(resize, 120); } });
+
+/* 시작: 샘플 A */
+if (!PKGS.length) toast('패키지 목록(sets.js)을 불러오지 못했어요', 5000);
+else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(location.hash) || [0, 0])[1])), s = SAMPLES[si]; ST.sample = si; Object.assign(ST, { pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t });   /* 주소 #s=1 → 샘플 B */ renderSide(); setCam('front'); build(); resize(); setMode('after'); }
+setTimeout(hideHint, 6000);
+</script>
+<script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
+const BUILD = '2026-12-04a';
+(function () { const check = async () => { if (document.body.classList.contains('fs')) return;
+  try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && ST.photos.length) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
+  addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 10 * 60 * 1000); setTimeout(check, 3000); })();
+</script>
+<script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
+(function () { try { if (!sessionStorage.getItem('app.updated')) return; sessionStorage.removeItem('app.updated');
+  var show = function () { var d = document.createElement('div'); d.textContent = '✅ 새 버전으로 업데이트되었어요'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1f7a4d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
+</script>
+</body>
+</html>

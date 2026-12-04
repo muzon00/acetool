@@ -98,7 +98,7 @@ body.fs .exitfs { display: block; }
 <body>
 <div class="app">
   <div class="top">
-    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html" class="on">🖼 상담 안내판</a></div>
+    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html" class="on">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <div class="tabs" id="tabs"></div>
     <div class="tools"><button type="button" id="instBtn" class="instbtn">📲 설치</button><button type="button" id="photoBtn" title="매장 안내판 사진(보정본)으로 보기">📷 원본 사진</button><button type="button" id="wideBtn" title="글씨가 작으면 눌러서 가로를 꽉 채워 크게 보고 위아래로 밀어요">🔍 크게</button><button type="button" id="fsBtn">⛶ 전체 화면</button></div>
   </div>
@@ -228,7 +228,7 @@ setWide(wide); show(cur);
 })();
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (전체 화면으로 보는 중이 아닐 때) */
-const BUILD = '2026-11-29u';
+const BUILD = '2026-12-04b';
 (function () { const check = async () => { if (document.body.classList.contains('fs') || document.querySelector('.modal')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('board.reloadTo') !== m[1]) { sessionStorage.setItem('board.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
