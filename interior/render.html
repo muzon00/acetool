@@ -200,7 +200,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
   <p class="muted" style="margin:0 0 6px">구글 AI Studio에서 만든 <b>API 키</b>를 넣어요. 키는 <b>이 태블릿에만</b> 저장되고, 웹앱 코드나 서버에는 남지 않아요.</p>
   <ol>
     <li>PC에서 <b>aistudio.google.com</b> → 구글 계정으로 로그인</li>
-    <li>왼쪽 <b>Get API key</b> → <b>Create API key</b> → 키 복사</li>
+    <li>왼쪽 맨 아래 <b>🔑 열쇠 아이콘</b>(또는 주소 <b>aistudio.google.com/api-keys</b>) → 오른쪽 위 <b>API 키 만들기</b> → 키 복사</li>
     <li>이미지 만들기는 유료 사용이라 <b>결제(Billing) 설정</b>이 필요할 수 있어요 — 예산 알림(예: 월 1만원)도 같이 걸어 두세요</li>
     <li>복사한 키를 아래에 붙여 넣고 <b>[연결 시험]</b></li>
   </ol>
@@ -657,7 +657,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-04b';
+const BUILD = '2026-12-04c';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
