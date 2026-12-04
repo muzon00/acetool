@@ -1483,7 +1483,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-02e';
+const POS_BUILD = '2026-12-04a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8269,6 +8269,7 @@ async function loadNext() {
   try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
   try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
   if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
+  try { const cs = await getDocs(collection(db, 'int_consult')); NX.consult = []; cs.forEach(d => NX.consult.push(d.data())); } catch (e) { NX.consult = null; }   /* 🛁 인테리어 상담 결과 (규칙이 아직이면 null) */
   renderNext();
 }
 /* 📅 예정 매출 한눈에: 이 달 예정(주차별) + 연기돼서 넘어온 건 + 예정일 지났는데 안 들어온 건 — 전부 */
@@ -8373,6 +8374,18 @@ function nxGapHtml(N, x) {
   h += '';
   return h;
 }
+/* 🛁 인테리어 상담 → 계약: 인테리어 견적 › 📂 견적 목록에서 누른 상담 결과 (int_consult). 참고용 — 예상 매출에는 더하지 않음 (계약 건은 판매가 올라오면 실적 · 시공 평균에 이미 들어감) */
+function nxConsultHtml(N) {
+  const L = NX.consult; if (L === null) return '<div class="card"><h2>🛁 인테리어 상담 → 계약</h2><p class="muted" style="margin:0">아직 볼 수 없어요 — Firestore 규칙에 인테리어 상담(int_consult) 자리를 넣어 주세요.</p></div>';
+  if (!L) return '';
+  const ms = [addMonths(N, -1), N], ST = [['talk', '💬 진행 중'], ['won', '✅ 계약'], ['hold', '⏸ 보류'], ['lost', '❌ 안 함']];
+  const row = m => { const xs = L.filter(x => ymOf(x.d) === m), by = k => xs.filter(x => x.status === k), amt = a => a.reduce((t, x) => t + (x.total || 0), 0), done = by('won').length + by('lost').length;
+    return ['<b>' + ymLabel(m) + '</b>', xs.length + '건<br><small class="muted">' + eok(amt(xs)) + '</small>'].concat(ST.map(([k]) => by(k).length ? by(k).length + '건<br><small class="muted">' + eok(amt(by(k))) + '</small>' : '-'))
+      .concat([done ? pct(by('won').length / done, 0) + '<br><small class="muted">결과 난 ' + done + '건 중</small>' : '-']); };
+  if (!L.some(x => ms.includes(ymOf(x.d)))) return '<div class="card"><h2>🛁 인테리어 상담 → 계약</h2><p class="muted" style="margin:0">' + ymLabel(ms[0]) + ' · ' + ymLabel(N) + ' 상담 기록이 아직 없어요. 인테리어 견적 › <b>📂 견적 목록</b>에서 상담 결과(✅ 계약 · ⏸ 보류 · ❌ 안 함)를 눌러 두면 여기에 모여요.</p></div>';
+  return '<div class="card"><h2>🛁 인테리어 상담 → 계약 <span class="tag">참고</span></h2>' + table(['달', '상담', '💬 진행 중', '✅ 계약', '⏸ 보류', '❌ 안 함', '계약률'], ms.map(row)) +
+    '<p class="muted" style="margin:8px 0 0">인테리어 견적 › 📂 견적 목록에서 누른 상담 결과예요 (상담일 기준 · 견적 금액 VAT 포함). <b>예상 매출에는 더하지 않아요</b> — 계약한 시공은 판매가 올라오면 실적과 시공 평균에 이미 들어가요.</p></div>';
+}
 function renderNext() {
   /* 이번 달 · 다음 달 · 그다음 달. 1~19일은 이번 달, 20일부터는 다음 달이 기본 (월말 회의 준비) */
   const el = $('a-next'), td = todayInt(), curYm = ymOf(td), opts = [0, 1, 2].map(k => addMonths(curYm, k));
@@ -8398,6 +8411,7 @@ function renderNext() {
   h += nxPlanBoard(N, fc);
   h += x.h5.replace('⑤ ', '① ');
   h += gapH;
+  h += nxConsultHtml(N);
   h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
     '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
     '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +

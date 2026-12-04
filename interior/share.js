@@ -1,0 +1,53 @@
+/* 📤 견적서 보내기 — 화면의 견적서를 그림(JPG)으로 만들어 태블릿 공유 창(카톡 · 문자 · 메일)으로, PC면 다운로드
+   그림 만들기 도구: vendor/html2canvas.min.js (처음 누를 때만 불러옴) · 사진은 이 기기 밖으로 직접 보내지 않음 */
+(function () {
+  'use strict';
+  let P = null;
+  const load = () => window.html2canvas ? Promise.resolve(window.html2canvas) : (P = P || new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'vendor/html2canvas.min.js?v=1.4.1'; s.onload = () => res(window.html2canvas); s.onerror = () => { P = null; rej(new Error('그림 만들기 도구를 불러오지 못했어요')); }; document.head.appendChild(s);
+  }));
+  const say = m => { if (typeof window.toast === 'function') window.toast(m); };
+  const safe = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  /* 인쇄와 비슷하게: 버튼 · 지우기 · 수량 단추는 빼고, 입력칸 테두리 없이 */
+  const CAP_CSS = '.cap-on .noprint,.cap-on .del,.cap-on .qtyb button,.cap-on .qbar,.cap-on [data-noshare]{display:none!important}.cap-on input,.cap-on textarea,.cap-on select{border:0!important;background:transparent!important;box-shadow:none!important}.cap-on .qtyb{border:0!important}';
+  async function shoot(el, name) {
+    const h2c = await load();
+    const canvas = await h2c(el, { scale: Math.min(2, (window.devicePixelRatio || 1) * 1.5), backgroundColor: '#ffffff', useCORS: true, logging: false,
+      onclone: doc => { const st = doc.createElement('style'); st.textContent = CAP_CSS; doc.head.appendChild(st); doc.body.classList.add('cap-on');
+        /* 입력칸 글자를 그대로 보이게 (날짜 칸 등) */
+        doc.querySelectorAll('input').forEach(i => { if (i.type === 'checkbox' || i.type === 'radio' || i.type === 'file') return; const sp = doc.createElement('span'); sp.textContent = i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px'; i.replaceWith(sp); }); } });
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
+    const file = new File([blob], safe(name) + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); say('📤 공유 창을 열었어요'); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say('💾 견적서 그림을 저장했어요 (다운로드) — 카톡에 사진으로 보내면 돼요');
+  }
+  /* 🛁 시공 후 미리보기에서 [📎 견적서에 붙이기]로 넘어온 사진 (시공 전 · 후) — localStorage 'int.shot', 새 견적을 시작하면 지움 */
+  window.SHOT = {
+    get() { try { const v = JSON.parse(localStorage.getItem('int.shot') || 'null'); return v && v.after ? v : null; } catch (e) { return null; } },
+    clear() { try { localStorage.removeItem('int.shot'); } catch (e) { } },
+    html(withX) {
+      const v = this.get(); if (!v) return '';
+      const fig = (src, cap) => '<figure style="margin:0;flex:1;min-width:0"><img src="' + src + '" alt="' + cap + '" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block;background:#eee"><figcaption style="text-align:center;font-weight:800;font-size:12px;margin-top:4px">' + cap + '</figcaption></figure>';
+      const e = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      return '<div class="shotblk" style="margin-top:12px;border:1px solid #ddd;border-radius:8px;padding:10px;break-inside:avoid;page-break-inside:avoid">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>🛁 시공 후 미리보기 (예시)</b><span style="color:#777;font-size:12px">' + e(v.title) + (v.look ? ' · ' + e(v.look) : '') + '</span>' +
+        (withX ? '<button type="button" class="btn sm noprint" data-shotx="1" style="margin-left:auto">빼기</button>' : '') + '</div>' +
+        '<div style="display:flex;gap:8px">' + (v.before ? fig(v.before, '시공 전') : '') + fig(v.after, v.ai ? '시공 후 (AI 예시)' : '시공 후 (3D 예시)') + '</div>' +
+        '<div style="color:#888;font-size:11px;margin-top:6px">※ 예시 그림이에요. 실제 시공 결과 · 제품 모양은 다를 수 있어요.</div></div>';
+    }
+  };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-shotx]')) { window.SHOT.clear(); if (typeof window.onShotChange === 'function') window.onShotChange(); } });
+  window.SHAREDOC = {
+    /* 화면에 있는 요소 그대로 */
+    el: async (el, name) => { if (!el) return; say('📤 견적서 그림을 만드는 중…'); try { await shoot(el, name); } catch (e) { say('⚠️ ' + (e.message || e)); } },
+    /* 인쇄용 HTML을 잠깐 화면 밖에 그려서 */
+    html: async (html, name, width) => {
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-12000px;top:0;width:' + (width || 820) + 'px;background:#fff;padding:16px;z-index:-1';
+      box.innerHTML = html; document.body.appendChild(box); say('📤 견적서 그림을 만드는 중…');
+      try { await shoot(box, name); } catch (e) { say('⚠️ ' + (e.message || e)); } finally { box.remove(); }
+    }
+  };
+})();

@@ -250,6 +250,14 @@ html.lite table.xg td:nth-child(1), html.lite table.xg th:nth-child(1) { box-sha
 .instbtn.ready { background: #ffd24d !important; color: #1d3557 !important; border-color: #ffd24d !important; }
 .litebtn { border: 1px solid rgba(255,255,255,.35) !important; background: rgba(255,255,255,.1) !important; color: #fff !important; }
 html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; border-color: #fff1c2 !important; }
+
+/* ⋯ 더보기: 자주 안 쓰는 버튼(설치 · 가벼운 모드 · 데이터 올리기)을 모아 위쪽 막대를 한 줄로 */
+.tmore { position: relative; }
+.tmore > summary { list-style: none; cursor: pointer; }
+.tmore > summary::-webkit-details-marker { display: none; }
+.tmenu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 300; box-shadow: 0 10px 30px rgba(0,0,0,.2); min-width: 230px; }
+.tmenu .btn { text-align: left; justify-content: flex-start; color: #1e1e1e !important; background: #fff !important; border-color: #e6e6e6 !important; margin: 0 !important; width: 100%; }
+.tmenu .btn:hover { background: #f6f6f6 !important; }
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
@@ -264,13 +272,13 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
   <div class="top">
     <div class="apptabs"><a href="index.html" class="on">🧾 상품 견적 (바코드)</a><a href="package.html">🏠 전체 인테리어 견적</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <span class="note" id="dbNote"></span>
-    <button class="btn sm litebtn instbtn" id="instBtn" type="button" style="margin-left:auto">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button><button class="btn sm" id="cloudBtn" type="button">☁️ 로그인 (기기 연동)</button>
-    <button class="btn sm" type="button" data-act="upload">📥 상품 · 판매 데이터 올리기</button>
+    <button class="btn sm" id="cloudBtn" type="button" style="margin-left:auto">☁️ 로그인 (기기 연동)</button>
+    <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button><button class="btn sm" type="button" data-act="upload">📥 상품 · 판매 데이터 올리기</button></div></details>
   </div>
   <div class="split" id="split">
     <section class="pane left">
       <div class="bar"><b>견적서</b><span class="muted" id="cnt"></span><span style="margin-left:auto"></span>
-        <button class="btn pri" type="button" data-act="scan">🧾 결제 바코드</button><button class="btn" type="button" data-act="print">🖨 인쇄</button><button class="btn ghost" type="button" data-act="clear">🗑 비우기</button></div>
+        <button class="btn pri" type="button" data-act="scan">🧾 결제 바코드</button><button class="btn" type="button" data-act="print">🖨 인쇄</button><button class="btn" type="button" data-act="share" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn" type="button" data-act="torender" title="담은 패키지 · 세트 · 제품으로 시공 후 모습 보기">🛁 시공 후</button><button class="btn ghost" type="button" data-act="clear">🗑 비우기</button></div>
       <div class="scroll paperwrap" data-drop="main"><div class="paper" id="L"></div></div>
     </section>
     <section class="pane right" id="Rp">
@@ -289,10 +297,10 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <input type="file" id="fStock" accept=".xlsx,.xlsm,.xlsb,.xls,.csv" multiple hidden>
 <input type="file" id="fJson" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status"></div>
-<script src="sets.js?v=2"></script>
+<script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-04b';
+const BUILD = '2026-12-04c';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -417,7 +425,7 @@ const hasStock = () => !!(DB && DB.stock);
 const inStockOk = c => !ST.instock || !hasStock() || ((stockOf(c) || {}).est > 0);
 const newCart = () => ({ info: { date: today() }, lines: [] });
 let C = LS.get('cartA2', null); if (!C || !Array.isArray(C.lines)) C = newCart();
-const save = () => LS.set('cartA2', C);
+const save = () => { LS.set('cartA2', C); if (window.QUOTES) QUOTES.autosave(); };
 const codeTxt = c => /^(SVC|SETI):/.test(c) ? '' : c;  /* 세트 · 시공 줄은 상품코드 대신 이름만 */
 const lineP = l => l.op != null ? l.op : l.p;
 function totals() { const t = C.lines.reduce((s, l) => s + lineP(l) * l.q, 0), sup = Math.round(t * 10 / 11); return { t, sup, vat: t - sup, n: C.lines.reduce((s, l) => s + l.q, 0) }; }
@@ -446,7 +454,7 @@ function renderLeft() {
         '<td class="r"><input class="pr-in' + (l.op != null ? ' chg' : '') + '" inputmode="numeric" data-pi="' + i + '" value="' + won(lineP(l)) + '" title="눌러서 단가 고치기 (할인 등)"></td><td class="r"><b>' + won(lineP(l) * l.q) + '</b></td><td class="bcc">' + lineBc(l, 34) + '</td><td class="noprint"><button class="del" type="button" data-del="' + i + '" aria-label="빼기">✕</button></td></tr>').join('') + '</table>'
       : '<div class="empty"><b>오른쪽 상품을 여기로 끌어오세요</b><br>또는 상품을 눌러서 담아요. 위쪽 <b>⚡ 자주 사는 구성</b>을 누르면 욕실 1개소 · 2개소에 보통 들어가는 상품을 한 번에 골라 담을 수 있어요.<br>담으면 상품 옆에 <b>바코드</b>가 같이 나와서 계산할 때 POS에서 바로 찍어요.</div>') + '</div>' +
     '<div class="ptot"><div>공급가액</div><div>' + won(T.sup) + '원</div><div>부가세</div><div>' + won(T.vat) + '원</div><div class="g">합계 (부가세 포함)</div><div>' + won(T.t) + '원</div></div>' +
-    '<textarea class="pmemo" data-info="memo" placeholder="비고 (예: 시공비 별도 · 배송 3일 소요)">' + esc(C.info.memo || '') + '</textarea>';
+    '<textarea class="pmemo" data-info="memo" placeholder="비고 (예: 시공비 별도 · 배송 3일 소요)">' + esc(C.info.memo || '') + '</textarea>' + (window.SHOT ? SHOT.html(true) : '');
 }
 
 /* ===== 오른쪽: 상품 · 자주 사는 구성 · 같이 산 상품 ===== */
@@ -498,13 +506,20 @@ const HTMLC = {};
 function setHtml(id, h) { if (HTMLC[id] === h) return; HTMLC[id] = h; $(id).innerHTML = h; }
 const GRID_STEP = window.LITE ? 24 : 48, GRID_MAX = 600;
 const G = { list: [], n: 0, lastG: null, hot: Infinity, grouped: false, gcount: {} };
+/* 상품 카드 사진: 욕실 세트 · 패키지 제품과 이어진 상품만 (본사 고화질 board/hq 먼저, 없으면 안내판에서 오린 board/p) */
+function itemImg(it) { const B = window.BATH || {}, h = (B.hqImg || {})[it[2] || it[1]]; if (h) return 'board/hq/' + h; const f = it[2] ? it[2].toLowerCase().replace(/_/g, '-').replace('크롬', 'cr').replace('사틴', 'sa') : (B.imgByName || {})[it[1]]; return f ? 'board/p/' + f + '.jpg?v=2' : ''; }
+function prodImgs() {
+  if (MEMO.img) return MEMO.img; const m = {};
+  try { (BX.sets || []).concat(BX.pkgs || []).forEach(s => s.items.forEach(it => { const f = findProd(it); if (f && f.p && !m[f.p.c]) { const u = itemImg(it); if (u) m[f.p.c] = u; } })); } catch (e) { }
+  return (MEMO.img = m);
+}
 function cardHtml(p) {
   const st = DB && DB.stock, g = p.s || '기타', head = G.grouped && g !== G.lastG ? '<div class="ghead">' + look({ n: '', s: g }).e + ' ' + esc(g) + ' <small>' + G.gcount[g] + '</small></div>' : ''; G.lastG = g;
   const n = inCart(p.c), lk = look(p), s = stockOf(p.c);
   const badges = (p.promo ? '<span class="badge hot">' + (p.promo.note ? esc(p.promo.note) + ' ' : '') + '행사 ~' + esc(String(p.promo.pr).split(/[-~]/)[1] || '') + '</span>' : '') + (p.reg === false ? '<span class="badge stop">전산 미등록</span>' : '') + (p.bad ? '<span class="badge low">바코드 확인</span>' : '') + (p.k >= G.hot ? '<span class="badge hot">인기</span>' : '') + (s && s.st && s.st !== '정상' ? '<span class="badge stop">' + esc(s.st) + '</span>' : '');
   const stk = !st ? '' : !s ? '<div class="stk no">매장 재고 없음</div>' : s.est > 0 ? '<div class="stk ok">재고 ' + (s.sold ? '약 ' : '') + qf(s.est) + '개' + (s.sold ? ' <small>(판매 ' + qf(s.sold) + ' 빼고)</small>' : '') + '</div>' : '<div class="stk no">재고 없음' + (s.inb ? ' · 입고예정 ' + qf(s.inb) : '') + '</div>';
   return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>' + n + '</span><button class="add" type="button" data-add="' + esc(p.c) + '" aria-label="담기">＋</button>' +
-    '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div><div class="nm">' + badges + esc(p.n) + '</div><div class="pcode">상품코드 <b>' + esc(p.c) + '</b></div><div class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</div>' + stk + '<div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
+    (prodImgs()[p.c] ? '<div class="ic" style="background:#fff"><img src="' + prodImgs()[p.c] + '" alt="" loading="lazy" style="max-height:66px;max-width:100%;object-fit:contain"></div>' : '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div>') + '<div class="nm">' + badges + esc(p.n) + '</div><div class="pcode">상품코드 <b>' + esc(p.c) + '</b></div><div class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</div>' + stk + '<div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
 }
 const gridTail = () => G.n < Math.min(G.list.length, GRID_MAX) ? '<div class="more" id="gmore" style="grid-column:1/-1"><button class="btn" type="button" data-act="more">아래로 내리면 더 나와요 · ' + (Math.min(G.list.length, GRID_MAX) - G.n).toLocaleString('ko-KR') + '개 더 보기</button></div>'
   : G.list.length > GRID_MAX ? '<div class="empty" style="grid-column:1/-1">상품이 많아 ' + GRID_MAX + '개까지만 보여요. 위에서 찾거나 분류를 골라 주세요.</div>' : '';
@@ -940,7 +955,9 @@ document.addEventListener('click', e => {
     else if (k === 'stkall' || k === 'stkon') { ST.instock = k === 'stkon'; LS.set('instock', ST.instock); renderRight(); $('Rs').scrollTop = 0; toast(ST.instock ? '📦 재고 있는 상품만 보여요' : '전체 상품이 보여요'); }
     else if (k === 'stkhelp') toast('📥 상품 · 판매 데이터 올리기에서 재고 파일(LOC 재고조회)을 올리면 재고 있는 것만 볼 수 있어요');
     else if (k === 'print') { if (!C.lines.length) { toast('담은 상품이 없어요'); return; } window.print(); }
-    else if (k === 'clear') { if (C.lines.length && confirm('담은 상품을 모두 지울까요?')) { C.lines = []; ST.last = ''; save(); renderLeft(); renderRight(); } }
+    else if (k === 'torender') { try { localStorage.setItem('int.toRender', JSON.stringify({ at: Date.now(), codes: C.lines.map(l => l.c), names: C.lines.map(l => l.n + ' ' + (l.s || '')) })); } catch (e) { } location.href = 'render.html'; }
+    else if (k === 'share') { if (!C.lines.length) { toast('담은 상품이 없어요'); return; } SHAREDOC.el($('L'), '견적서_' + (C.info.name || '고객') + '_' + (C.info.date || today())); }
+    else if (k === 'clear') { if ((C.lines.length || C.info.name || C.info.tel) && confirm('견적서를 비울까요? (담은 상품 · 고객 정보 모두 — 저장한 견적은 📂 견적 목록에 남아 있어요)')) { C = freshCart(); ST.last = ''; save(); renderLeft(); renderRight(); } }
     else if (k === 'scan') openScan();
     return; }
   const bd = t.closest('[data-bnd]'); if (bd) { openBundle(+bd.dataset.bnd); return; }
@@ -998,8 +1015,25 @@ document.addEventListener('keydown', e => {
 });
 renderLeft(); renderRight();
 </script>
+<script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
+<script src="quotes.js?v=1"></script>
+<script src="share.js?v=1"></script>
+<script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) */
+window.onShotChange = () => renderLeft();
+function freshCart() { if (window.SHOT) SHOT.clear(); const c = newCart(); c.info.staff = (C.info && C.info.staff) || ''; return c; }
+QUOTES.init({
+  page: 'item', label: '상품 견적',
+  host: () => document.querySelector('.pane.left .bar'),
+  get: () => C,
+  set: (st) => { C = st; if (!C.info) C.info = { date: today() }; if (!Array.isArray(C.lines)) C.lines = []; LS.set('cartA2', C); renderLeft(); renderRight(); },
+  fresh: freshCart,
+  setDate: (st, d) => { st.info.date = d; },
+  sum: st => { const L = st.lines || [], sv = L.find(l => /^SVC:(set|pkg)/.test(l.c)); return { name: st.info.name || '', tel: st.info.tel || '', addr: st.info.addr || '', date: st.info.date || '', n: L.length, total: L.reduce((t, l) => t + (l.op != null ? l.op : l.p) * l.q, 0), title: sv ? (sv.s || sv.n) : L[0] ? L[0].n + (L.length > 1 ? ' 외 ' + (L.length - 1) : '') : '' }; }
+});
+window.onShotChange();
+</script>
 <script>/* 클라우드 연동 도구(Firebase)는 화면을 먼저 그린 뒤 불러옴 — 구형 태블릿에서 처음 열 때 덜 멈춤 */
-window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=4'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
+window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=5'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
 </script>
 <script>document.getElementById('liteBtn').textContent = window.LITE ? '🐢 가벼운 모드 켜짐' : '🐢 가벼운 모드';</script>
 <script>/* 📲 바탕화면(홈 화면)에 설치: 크롬 · 엣지 · 삼성 인터넷은 설치 창을 바로 띄우고, 아이패드 사파리 등은 방법 안내. 설치해서 연 화면에서는 버튼 숨김 */

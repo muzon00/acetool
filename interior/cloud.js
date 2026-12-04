@@ -18,6 +18,11 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 C.canRead = () => !!(C.user && C.role);
 C.canWrite = () => C.role === 'admin';
 C.logout = () => signOut(auth);
+/* 🛁 상담 결과 → 매출현황 월 전망 (int_consult/{page_id}): 날짜 · 종류 · 금액 · 결과 · 제목만 — 고객 이름 · 연락처 · 주소는 보내지 않음 */
+C.logConsult = r => setDoc(doc(fs, 'int_consult', String(r.id).replace(/[^\w-]/g, '').slice(0, 60)), {
+  d: Number(r.d) || 0, kind: r.kind === 'pkg' ? 'pkg' : 'item', total: Math.max(0, Math.round(Number(r.total) || 0)),
+  status: ['talk', 'won', 'hold', 'lost'].includes(r.status) ? r.status : 'talk', title: String(r.title || '').slice(0, 60), n: Math.max(0, Number(r.n) || 0),
+  at: serverTimestamp(), by: (C.user && C.user.email) || '' });
 
 /* 상품 목록 올리기 (관리자): 목록 전체(바코드 · 재고 포함)를 JSON 글자로 만들어 25만 자씩 int_db/bm_0, bm_1 … 에 나눠 담고, meta에는 버전 · 조각 수만 (v2)
    예전(v1: meta.j + 바코드 조각) 자료도 그대로 읽음 */

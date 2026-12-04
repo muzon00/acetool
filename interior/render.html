@@ -193,7 +193,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
           <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button><button type="button" data-m="ai" id="mAi" hidden>🤖 AI 시공 후</button></div>
           <span class="sp"></span>
           <div class="seg" id="cams"><button type="button" data-c="front">정면</button><button type="button" data-c="left">왼쪽</button><button type="button" data-c="right">오른쪽</button></div>
-          <button class="btn sm" type="button" id="save">💾 이미지 저장</button>
+          <button class="btn sm" type="button" id="attach" title="지금 보이는 시공 전 · 후 사진을 견적서에 붙여요 (인쇄 · 보내기에 같이 나가요)">📎 견적서에 붙이기</button><button class="btn sm" type="button" id="save">💾 이미지 저장</button>
           <button class="btn sm" type="button" id="fsBtn">⛶ 크게</button>
         </div>
         <div class="stage" id="stage">
@@ -742,13 +742,40 @@ $('aiTest').addEventListener('click', async () => {
 $('aiSave').addEventListener('click', () => { const k = $('aiKey').value.trim(); lsSet(AIK, k); lsSet(AIM, $('aiModel').value || ''); aiState(); $('dAi').classList.remove('on'); toast(k ? '✅ 이 기기에 제미나이 키를 저장했어요' : '키를 지웠어요'); });
 aiState();
 
+/* ===== 견적서 ↔ 미리보기 ===== */
+/* 견적서에서 [🛁 시공 후]로 오면: 담은 패키지 · 세트 · 제품을 골라 둔 상태로 시작 */
+function fromQuote() {
+  let q = null; try { q = JSON.parse(localStorage.getItem('int.toRender') || 'null'); localStorage.removeItem('int.toRender'); } catch (e) { }
+  if (!q || Date.now() - (q.at || 0) > 10 * 60 * 1000) return false;
+  const codes = q.codes || [], names = (q.names || []).join(' | '), norm = t => String(t || '').replace(/\s+/g, '').toLowerCase(), N = norm(names);
+  const sv = codes.find(c => /^SVC:(pkg|set)\d+/.test(c));
+  if (sv) { const m = /^SVC:(pkg|set)(\d+)/.exec(sv), no = m[2].padStart(2, '0'); if (m[1] === 'pkg' && PKGS.some(p => p.no === no)) { ST.scope = 'pkg'; ST.pkg = no; ST.sample = -1; return true; } if (m[1] === 'set' && SETS.some(x => x.no === no)) { ST.scope = 'set'; ST.set = no; return true; } }
+  const pk = PKGS.find(p => N.includes(norm(p.n)) || N.includes(norm(p.n.replace(/패키지$/, '')))); if (pk) { ST.scope = 'pkg'; ST.pkg = pk.no; ST.sample = -1; return true; }
+  const st = SETS.find(x => N.includes(norm(x.n))); if (st) { ST.scope = 'set'; ST.set = st.no; return true; }
+  const pr = PRODS.find(x => (x.m && N.includes(norm(x.m))) || N.includes(norm(x.n))); if (pr) { ST.scope = 'one'; ST.one = pr.k; return true; }
+  toast('견적서의 상품을 패키지 · 세트 목록에서 찾지 못했어요 — 직접 골라 주세요', 4000); return false;
+}
+/* [📎 견적서에 붙이기]: 지금 화면의 시공 전 · 후 (AI가 있으면 AI, 없으면 3D) → 상품 견적 · 전체 인테리어 견적서 아래에 붙음 */
+function shrink(url, max) { return new Promise(res => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = () => res(''); im.src = url; }); }
+$('attach').addEventListener('click', async () => {
+  const ai = AI.list[AI.cur], useAi = ai && (ST.mode === 'ai' || ST.mode === 'cmp' || ST.scope !== 'pkg');
+  if (!useAi && ST.scope !== 'pkg') { toast('먼저 🤖 AI 사진을 만들어 주세요'); return; }
+  draw(); const p = pkgOf(ST.pkg), ph = ST.photos[ST.cur];
+  const v = { at: Date.now(), ai: !!useAi, after: await shrink(useAi ? ai.url : cvs.toDataURL('image/jpeg', 0.9), 1000), before: ph ? await shrink(ph, 1000) : '',
+    title: useAi ? ai.pkg : p.n, look: useAi ? ai.look : WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') };
+  try { localStorage.setItem('int.shot', JSON.stringify(v)); toast('📎 견적서에 붙였어요 — 상품 견적 · 전체 인테리어의 인쇄 · 보내기에 같이 나가요', 4000); }
+  catch (e) { toast('⚠️ 저장 공간이 모자라 붙이지 못했어요'); }
+});
+
 /* 시작: 샘플 A */
 if (!PKGS.length) toast('패키지 목록(sets.js)을 불러오지 못했어요', 5000);
-else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(location.hash) || [0, 0])[1])), s = SAMPLES[si]; ST.sample = si; Object.assign(ST, { pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t });   /* 주소 #s=1 → 샘플 B */ renderSide(); setCam('front'); build(); resize(); setMode('after'); }
+else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(location.hash) || [0, 0])[1])), s = SAMPLES[si]; ST.sample = si; Object.assign(ST, { pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t });   /* 주소 #s=1 → 샘플 B */
+  const fq = fromQuote(); if (fq) { if (ST.sample === -1) { const sm = SAMPLES.find(x => x.pkg === ST.pkg); if (sm) Object.assign(ST, { wall: sm.wall, floor: sm.floor, t: sm.t }); } toast('🧾 견적서에 담은 ' + (ST.scope === 'pkg' ? '패키지' : ST.scope === 'set' ? '세트' : '제품') + '로 골라 뒀어요 — 고객 사진을 올려 보세요', 4000); }
+  renderSide(); setCam('front'); build(); resize(); setMode(ST.scope === 'pkg' ? 'after' : 'before'); }
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-04e';
+const BUILD = '2026-12-04f';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
