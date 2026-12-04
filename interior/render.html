@@ -17,6 +17,7 @@
    고객 사진은 이 기기 화면에만 있고 서버로 보내지 않음 (새로고침하면 사라짐) */
 :root { --red: #c8102e; --red-d: #9e0c24; --navy: #c8102e; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #8b8b8b; --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--ink); }
 button, select, input { font: inherit; color: inherit; }
@@ -117,6 +118,10 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
 .dlg input, .dlg select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); font-size: 16px; margin: 4px 0; }
 .dlg ol { padding-left: 1.2em; margin: 6px 0; font-size: .9em; line-height: 1.7; }
 .dlg .row2 { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
+.seg.scope button { font-size: .84em; padding: 8px 2px; }
+.onep { display: flex; gap: 10px; align-items: center; margin: 6px 0 8px; }
+.onep img { width: 72px; height: 72px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; flex: none; }
+.onep img[src=""] { visibility: hidden; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1e1e1e; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 99; max-width: 92vw; text-align: center; }
 @media (max-width: 640px) {
   .main { padding: 8px; gap: 8px; }
@@ -142,6 +147,29 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
         <div class="thumbs" id="thumbs"></div>
         <p class="muted" style="margin:8px 0 0">🔒 사진은 이 기기 화면에만 있어요. 서버로 보내지 않고, 새로고침하면 지워져요.</p>
       </div>
+      <div class="card" id="sampleCard">
+        <h2>✨ 샘플 3가지 <small>눌러서 바로 보기</small></h2>
+        <div class="samples" id="samples"></div>
+      </div>
+      <div class="card">
+        <h2>🛠 무엇을 보여 줄까요</h2>
+        <div class="seg scope" id="scope"><button type="button" data-s="pkg">🏠 전체 시공</button><button type="button" data-s="set">🛁 기구 세트</button><button type="button" data-s="one">🔧 제품 하나</button></div>
+        <p class="muted" id="scopeHelp" style="margin:6px 0 2px"></p>
+        <div id="scOne" hidden>
+          <div class="row"><span>제품</span><select id="oneSel"></select></div>
+          <div class="onep"><img id="oneImg" alt=""><div><b id="oneName"></b><div class="muted" id="oneSub"></div></div></div>
+          <label class="btn sm" for="oneFile" style="display:inline-block;cursor:pointer">📎 목록에 없는 제품 사진 넣기 (이번만)</label><input type="file" id="oneFile" accept="image/*" hidden>
+          <div class="row" id="oneCustomRow" hidden><span>제품 이름</span><input id="oneCustomName" placeholder="예: 비데 일체형 양변기"></div>
+        </div>
+        <div id="scSet" hidden><div class="row"><span>세트</span><select id="setSel"></select></div></div>
+        <div id="scPkg">
+        <div class="row"><span>패키지</span><select id="pkg"></select></div>
+        <div class="row"><span>벽 타일</span><select id="wall"></select></div>
+        <div class="row"><span>바닥 타일</span><select id="floor"></select></div>
+        <div class="row"><span>타일 크기</span><div class="seg" id="tsize"><button type="button" data-v="std">기본 (300×600)</button><button type="button" data-v="600">600각 (+50만)</button></div></div>
+        <div class="row"><span>욕실 크기</span><div class="size"><input id="rw" type="number" inputmode="numeric" min="1000" max="3500" step="50" value="1500" aria-label="가로 mm"><span>×</span><input id="rd" type="number" inputmode="numeric" min="1200" max="4000" step="50" value="2300" aria-label="세로 mm"><span class="muted">mm</span></div></div>
+        </div>
+      </div>
       <div class="card ai" id="aiCard">
         <h2>🤖 AI 실사 사진 <small>제미나이</small> <button class="btn sm" type="button" id="aiSet" style="margin-left:auto">⚙️ 설정</button></h2>
         <div class="muted" id="aiKeyState"></div>
@@ -153,19 +181,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
         <div class="aithumbs" id="aiThumbs"></div>
       </div>
       <div class="card">
-        <h2>✨ 샘플 3가지 <small>눌러서 바로 보기</small></h2>
-        <div class="samples" id="samples"></div>
-      </div>
-      <div class="card">
-        <h2>🛠 직접 고르기</h2>
-        <div class="row"><span>패키지</span><select id="pkg"></select></div>
-        <div class="row"><span>벽 타일</span><select id="wall"></select></div>
-        <div class="row"><span>바닥 타일</span><select id="floor"></select></div>
-        <div class="row"><span>타일 크기</span><div class="seg" id="tsize"><button type="button" data-v="std">기본 (300×600)</button><button type="button" data-v="600">600각 (+50만)</button></div></div>
-        <div class="row"><span>욕실 크기</span><div class="size"><input id="rw" type="number" inputmode="numeric" min="1000" max="3500" step="50" value="1500" aria-label="가로 mm"><span>×</span><input id="rd" type="number" inputmode="numeric" min="1200" max="4000" step="50" value="2300" aria-label="세로 mm"><span class="muted">mm</span></div></div>
-      </div>
-      <div class="card">
-        <h2>💰 패키지 금액 <small id="pkgNote"></small></h2>
+        <h2><span id="priceTitle">💰 패키지 금액</span> <small id="pkgNote"></small></h2>
         <div class="price" id="price">-</div>
         <div class="muted" id="priceSub"></div>
         <ul class="items" id="items"></ul>
@@ -210,7 +226,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
   <div class="row2"><button class="btn" type="button" id="aiDel">키 지우기</button><button class="btn" type="button" id="aiTest">연결 시험</button><button class="btn pri" type="button" id="aiSave">저장</button><button class="btn" type="button" id="aiClose">닫기</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="sets.js?v=2"></script>
+<script src="sets.js?v=3"></script>
 <script src="vendor/three.min.js?v=r128"></script>
 <script>
 'use strict';
@@ -240,7 +256,15 @@ const SAMPLES = [
   { n: 'B 모던 그레이', s: '블랙 수전 · 샤워', pkg: '05', wall: 'gray', floor: 'dgray', t: '600' },
   { n: 'C 웜 마블', s: '아메리칸 스탠다드', pkg: '09', wall: 'marble', floor: 'greige', t: '600' }
 ];
-const ST = { pkg: '01', wall: 'white', floor: 'lgray', t: 'std', W: 1500, D: 2300, mode: 'after', photos: [], cur: -1, sample: 0 };
+const ST = { pkg: '01', wall: 'white', floor: 'lgray', t: 'std', W: 1500, D: 2300, mode: 'after', photos: [], cur: -1, sample: 0, scope: 'pkg', set: '', one: '', custom: null };
+/* 시공 범위: pkg = 전체 시공(패키지 · 타일), set = 기구 세트 교체(타일 그대로), one = 제품 하나만 */
+const SETS = (window.BATH && BATH.sets) || [];
+const ROLE_ORDER = ['변기', '세면대', '세면수전', '욕조수전', '샤워수전', '악세사리'];
+const PRODS = []; SETS.concat(PKGS).forEach(x => x.items.forEach(it => { const k = it[2] || it[1]; if (!PRODS.some(q => q.k === k)) PRODS.push({ k, role: it[0], n: it[1], m: it[2], p: it[3], it }); }));
+PRODS.sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.n.localeCompare(b.n, 'ko'));
+const setOf = no => SETS.find(x => x.no === no) || SETS[0];
+const prodOf = k => PRODS.find(x => x.k === k) || PRODS[0];
+ST.set = (SETS[0] || {}).no || ''; ST.one = (PRODS[0] || {}).k || '';
 const pkgOf = no => PKGS.find(p => p.no === no) || PKGS[0];
 const has = (p, role) => p.items.some(i => i[0] === role);
 const finishOf = p => /모노/.test(p.n) ? 'black' : /서스|CORE 서스/.test(p.n) ? 'brushed' : 'chrome';
@@ -469,6 +493,7 @@ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('
 
 /* ===== 보기 모드: 시공 전 / 시공 후 3D / 비교 ===== */
 function setMode(m) {
+  if (m === 'after' && ST.scope !== 'pkg') m = 'before';   /* 3D는 전체 시공만 */
   ST.mode = m; const ph = ST.photos[ST.cur];
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('lBefore').classList.toggle('on', m === 'before'); $('lCmp').classList.toggle('on', m === 'cmp'); $('lAi').classList.toggle('on', m === 'ai');
@@ -479,6 +504,7 @@ function setMode(m) {
   $('cams').style.visibility = m === 'after' ? 'visible' : 'hidden'; $('hint').style.display = m === 'after' ? 'block' : 'none';
   if (m === 'cmp') {
     if (!ph) { toast('먼저 고객 욕실 사진을 올려 주세요'); setMode('after'); return; }
+    if (!ai && ST.scope !== 'pkg') { toast('먼저 🤖 AI 사진을 만들어 주세요 (세트 · 제품 하나는 3D가 없어요)'); setMode('before'); return; }
     draw(); $('cmpB').src = ph; $('cmpA').src = ai ? ai.url : cvs.toDataURL('image/jpeg', 0.9); cmpAt(cmpX);
   }
   caption();
@@ -495,11 +521,33 @@ function priceOf(p) { return ST.t === '600' ? p.p600 : p.p; }
 function caption() {
   const p = pkgOf(ST.pkg);
   const ai = AI.list[AI.cur];
-  if (ai && (ST.mode === 'ai' || ST.mode === 'cmp')) { $('cap').innerHTML = '<span><b>' + esc(ai.pkg) + '</b> · ' + esc(ai.look) + '</span><span><b>' + man(ai.price) + '</b></span>'; return; }
+  if (ai && (ST.mode === 'ai' || ST.mode === 'cmp')) { $('cap').innerHTML = '<span><b>' + esc(ai.pkg) + '</b> · ' + esc(ai.look) + '</span><span><b>' + (ai.price ? man(ai.price) : '') + '</b></span>'; return; }
+  if (ST.scope !== 'pkg' || ST.mode === 'before') { $('cap').innerHTML = '<span>고객 욕실 · 시공 전</span>'; return; }
   $('cap').innerHTML = ST.mode === 'before' ? '<span>고객 욕실 · 시공 전</span>' : '<span><b>' + p.n + '</b> · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') + '</span><span><b>' + man(priceOf(p)) + '</b></span>';
 }
 function renderSide() {
-  const p = pkgOf(ST.pkg);
+  const p = pkgOf(ST.pkg), sc = ST.scope;
+  document.querySelectorAll('#scope button').forEach(b => b.classList.toggle('on', b.dataset.s === sc));
+  $('scPkg').hidden = sc !== 'pkg'; $('scSet').hidden = sc !== 'set'; $('scOne').hidden = sc !== 'one'; $('sampleCard').hidden = sc !== 'pkg';
+  document.querySelector('#mode [data-m="after"]').hidden = sc !== 'pkg';
+  $('scopeHelp').textContent = sc === 'pkg' ? '타일 · 기구 · 천장까지 모두 바꾼 모습 (3D 예시 + AI 사진)' : sc === 'set' ? '타일은 그대로 두고 변기 · 세면대 · 수전만 바꾼 모습 (AI 사진)' : '고른 제품 하나만 바꾼 모습 (AI 사진)';
+  $('aiGo').textContent = sc === 'pkg' ? '🤖 AI로 전체 시공 후 사진 만들기' : sc === 'set' ? '🤖 AI로 기구 세트 교체 사진 만들기' : '🤖 AI로 이 제품 바꾼 사진 만들기';
+  if (sc === 'set') {
+    const x = setOf(ST.set); $('setSel').value = ST.set;
+    $('priceTitle').textContent = '💰 세트 금액'; $('price').textContent = won(x.p); $('priceSub').textContent = x.n + ' · ' + (BATH.setNote || '');
+    $('pkgNote').textContent = '소비자가 · VAT 포함';
+    $('items').innerHTML = x.items.map(i => '<li><span>' + i[0] + '</span><span>' + i[1] + '</span></li>').join('') + '<li><span>타일</span><span>지금 타일 그대로</span></li>';
+    caption(); return;
+  }
+  if (sc === 'one') {
+    const x = prodOf(ST.one), cu = ST.custom; $('oneSel').value = ST.one;
+    $('oneImg').src = cu ? cu.url : imgOf(x.it) || ''; $('oneName').textContent = cu ? (($('oneCustomName').value.trim()) || '직접 넣은 제품 사진') : x.n;
+    $('oneSub').textContent = cu ? '이번 상담에만 쓰는 사진이에요 (저장 안 됨)' : x.role + (x.m ? ' · ' + x.m : '') + ' · ' + won(x.p); $('oneCustomRow').hidden = !cu;
+    $('priceTitle').textContent = '💰 제품 금액'; $('price').textContent = cu ? '상담 시 안내' : won(x.p); $('priceSub').textContent = cu ? '' : '안내판 가격 · 설치비는 현장에 따라 따로 안내';
+    $('pkgNote').textContent = cu ? '' : '소비자가 · VAT 포함'; $('items').innerHTML = '';
+    caption(); return;
+  }
+  $('priceTitle').textContent = '💰 패키지 금액';
   $('pkg').value = ST.pkg; $('wall').value = ST.wall; $('floor').value = ST.floor; $('rw').value = ST.W; $('rd').value = ST.D;
   document.querySelectorAll('#tsize button').forEach(b => b.classList.toggle('on', b.dataset.v === ST.t));
   document.querySelectorAll('#samples button').forEach((b, i) => b.classList.toggle('on', i === ST.sample));
@@ -514,6 +562,17 @@ function apply(o) { Object.assign(ST, o); renderSide(); build(); if (ST.mode ===
 $('pkg').innerHTML = PKGS.map(p => '<option value="' + p.no + '">' + p.no + ' ' + p.n + ' (' + man(p.p) + ')</option>').join('');
 $('wall').innerHTML = Object.keys(WALLS).map(k => '<option value="' + k + '">' + WALLS[k].n + '</option>').join('');
 $('floor').innerHTML = Object.keys(FLOORS).map(k => '<option value="' + k + '">' + FLOORS[k].n + '</option>').join('');
+$('setSel').innerHTML = SETS.map(x => '<option value="' + x.no + '">' + x.no + ' ' + x.n + ' (' + man(x.p) + ')</option>').join('');
+$('oneSel').innerHTML = ROLE_ORDER.map(r => { const xs = PRODS.filter(x => x.role === r); return xs.length ? '<optgroup label="' + r + '">' + xs.map(x => '<option value="' + esc(x.k) + '">' + esc(x.n) + ' (' + man(x.p) + ')</option>').join('') + '</optgroup>' : ''; }).join('');
+document.querySelectorAll('#scope button').forEach(b => b.addEventListener('click', () => { ST.scope = b.dataset.s; renderSide(); setMode(ST.scope === 'pkg' ? (ST.photos.length ? ST.mode : 'after') : 'before'); }));
+$('setSel').addEventListener('change', e => { ST.set = e.target.value; renderSide(); });
+$('oneSel').addEventListener('change', e => { ST.one = e.target.value; ST.custom = null; renderSide(); });
+$('oneCustomName').addEventListener('input', () => renderSide());
+$('oneFile').addEventListener('change', function () {
+  const f = this.files[0]; this.value = ''; if (!f) return; const fr = new FileReader();
+  fr.onload = () => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); ST.custom = { url: c.toDataURL('image/jpeg', 0.9) }; renderSide(); $('oneCustomName').focus(); }; img.src = fr.result; };
+  fr.readAsDataURL(f);
+});
 const rgb = a => 'rgb(' + a.join(',') + ')';
 $('samples').innerHTML = SAMPLES.map(s => { const p = pkgOf(s.pkg); return '<button type="button"><div class="sw"><span style="background:' + rgb(WALLS[s.wall].base) + '"></span><span style="background:' + rgb(FLOORS[s.floor].base) + '"></span><span style="background:' + ({ black: '#1c1c1e', chrome: '#dfe3e6', brushed: '#b9bdc1' })[finishOf(p)] + ';flex:.35"></span></div><b>' + s.n + '</b><small>' + s.s + ' · ' + man(s.t === '600' ? p.p600 : p.p) + '</small></button>'; }).join('');
 document.querySelectorAll('#samples button').forEach((b, i) => b.addEventListener('click', () => { const s = SAMPLES[i]; apply({ pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t, sample: i }); if (ST.mode === 'before') setMode('after'); }));
@@ -538,7 +597,7 @@ $('save').addEventListener('click', () => {
       const label = (t, col) => { g.fillStyle = col; g.font = '900 22px sans-serif'; const w = g.measureText(t).width + 24; g.fillRect(x + 12, head + 12, w, 36); g.fillStyle = '#fff'; g.fillText(t, x + 24, head + 38); };
       if (before) { g.drawImage(before, x, head, bw, H); label('시공 전', 'rgba(0,0,0,.65)'); x += bw + pad; }
       g.drawImage(after, x, head, aw, H); label(useAi ? 'AI 시공 후 (예시)' : '시공 후 (예시)', '#c8102e');
-      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const pr = '패키지 ' + won(useAi ? aiS.price : priceOf(p)) + ' (VAT 포함)'; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
+      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const prV = useAi ? aiS.price : priceOf(p), pr = prV ? '금액 ' + won(prV) + ' (VAT 포함)' : ''; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
       g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText(useAi ? '※ AI로 만든 예시 사진이에요. 실제 시공 결과 · 제품 모양은 다를 수 있어요.' : '※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
       const a = document.createElement('a'); a.download = '욕실미리보기_' + p.no + '_' + new Date().toISOString().slice(0, 10) + '.jpg'; a.href = c.toDataURL('image/jpeg', 0.9); document.body.appendChild(a); a.click(); a.remove();
       toast('💾 이미지를 저장했어요 (다운로드 · 사진 앱)');
@@ -561,12 +620,31 @@ const AIK = 'int.gemini.key', AIM = 'int.gemini.model';
 const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { } };
 const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
-const imgOf = it => { const f = it[2] ? it[2].toLowerCase().replace(/_/g, '-').replace('크롬', 'cr').replace('사틴', 'sa') : (BATH.imgByName || {})[it[1]]; return f ? 'board/p/' + f + '.jpg?v=2' : ''; };
+/* 본사 고화질 이미지(board/hq/)가 등록돼 있으면 그것을 먼저, 없으면 안내판에서 오린 사진(board/p/) */
+const hqOf = k => (window.BATH && BATH.hqImg || {})[k];
+const pkgImgOf = no => { const f = (window.BATH && BATH.pkgImg || {})[no]; return f ? 'board/hq/' + f : ''; };
+const imgOf = it => { const h = hqOf(it[2] || it[1]); if (h) return 'board/hq/' + h; const f = it[2] ? it[2].toLowerCase().replace(/_/g, '-').replace('크롬', 'cr').replace('사틴', 'sa') : (BATH.imgByName || {})[it[1]]; return f ? 'board/p/' + f + '.jpg?v=2' : ''; };
 const WALL_EN = { white: 'glossy white ceramic', marble: 'warm beige marble-look porcelain with soft natural veins', gray: 'light gray concrete-look matte porcelain', sage: 'soft sage green ceramic' };
 const FLOOR_EN = { lgray: 'light gray stone-look matte', dgray: 'dark charcoal gray matte', greige: 'warm greige stone-look matte', wood: 'wood-look plank porcelain' };
 const FIN_EN = { chrome: 'polished chrome', brushed: 'brushed stainless steel', black: 'matte black' };
-const ROLE_EN = { '변기': 'toilet', '세면대': 'washbasin', '세면수전': 'basin faucet', '욕조수전': 'bath/shower mixer', '샤워수전': 'rain shower set' };
+const ROLE_EN = { '변기': 'toilet', '세면대': 'washbasin', '세면수전': 'basin faucet', '욕조수전': 'bath/shower mixer', '샤워수전': 'rain shower set', '악세사리': 'bathroom accessories (towel bar, paper holder)' };
 function aiPrompt(refs) {
+  const ex = $('aiExtra').value.trim(), tail = ['Photorealistic interior photo, high detail, natural lighting, no text, no watermark, no people.'];
+  const refLine = refs.length ? 'Reference images: ' + refs.map((r, i) => 'image ' + (i + 2) + ' = ' + r.en).join(', ') + '. Match the products\' shape, color and finish as closely as possible.' : '';
+  if (ex) tail.push('Additional request from the customer (Korean): ' + ex);
+  if (ST.scope === 'set') {
+    const x = setOf(ST.set);
+    return ['The FIRST image is a photo of a customer\'s current bathroom. Show the SAME bathroom after replacing ONLY the bathroom fixtures (no tiling work).',
+      'Keep the walls, wall tiles, floor tiles, ceiling, window, door, lighting and the camera angle exactly the same.',
+      'Replace: ' + x.items.map(i => (ROLE_EN[i[0]] || i[0]) + ' -> ' + i[1]).join('; ') + '. Remove the old fixtures cleanly and install the new ones in the same positions, realistically.',
+      refLine].filter(Boolean).concat(tail).join('\n');
+  }
+  if (ST.scope === 'one') {
+    const x = prodOf(ST.one), cu = ST.custom, role = cu ? 'fixture' : (ROLE_EN[x.role] || x.role), nm = cu ? ($('oneCustomName').value.trim() || 'the product in image 2') : x.n;
+    return ['The FIRST image is a photo of a customer\'s current bathroom. Replace ONLY the ' + role + ' with the new product shown in image 2 (' + nm + ').',
+      'Keep EVERYTHING else exactly the same: walls, tiles, other fixtures, lighting, colors and the camera angle. Install the new product realistically at the correct scale and position.',
+      'If there is no ' + role + ' in the photo, add it in the most natural position.'].concat(tail).join('\n');
+  }
   const p = pkgOf(ST.pkg), fin = FIN_EN[finishOf(p)], big = ST.t === '600', tub = has(p, '욕조수전');
   const L = [
     'The FIRST image is a photo of a customer\'s current bathroom. Edit it into a photorealistic photo of the SAME bathroom after a complete renovation.',
@@ -579,9 +657,8 @@ function aiPrompt(refs) {
     'Accessories in ' + fin + ': towel bar and paper holder. Ceiling: clean white ceiling panels with recessed LED downlights and a ventilation fan.',
     'Bright, soft, natural lighting. Photorealistic interior photo, high detail, no text, no watermark, no people.'
   ];
-  if (refs.length) L.push('The following reference images show the exact products to use: ' + refs.map((r, i) => 'image ' + (i + 2) + ' = ' + r.en).join(', ') + '. Match their shape and finish as closely as possible.');
-  const ex = $('aiExtra').value.trim(); if (ex) L.push('Additional request from the customer (Korean): ' + ex);
-  return L.join('\n');
+  if (refLine) L.push(refLine);
+  return L.concat(tail.slice(1)).join('\n');
 }
 const toB64 = url => fetch(url).then(r => { if (!r.ok) throw new Error('제품 사진을 불러오지 못했어요'); return r.arrayBuffer(); }).then(buf => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); });
 async function aiModels(key) {
@@ -622,8 +699,22 @@ $('aiGo').addEventListener('click', async () => {
   try {
     let model = lsGet(AIM);
     if (!model) { const ms = await aiModels(key); if (!ms.length) throw new Error('이 키로 쓸 수 있는 이미지 모델이 없어요. AI Studio에서 결제 · 모델 사용 설정을 확인해 주세요.'); model = ms[0]; lsSet(AIM, model); }
-    const p = pkgOf(ST.pkg), refs = [];
-    if ($('aiRef').checked) for (const it of p.items) { const en = ROLE_EN[it[0]], u = imgOf(it); if (en && u && refs.length < 4) { try { refs.push({ en: en + ' (' + it[1] + ')', data: await toB64(u) }); } catch (e) { } } }
+    const p = pkgOf(ST.pkg), refs = [], sc = ST.scope;
+    const addItems = async items => { for (const it of items) { const en = ROLE_EN[it[0]], u = imgOf(it); if (en && u && refs.length < 5) { try { refs.push({ en: en + ' (' + it[1] + ')', data: await toB64(u) }); } catch (e) { } } } };
+    let meta;
+    if (sc === 'one') {
+      const x = prodOf(ST.one), cu = ST.custom;
+      if (cu) refs.push({ en: 'new product', data: cu.url.split(',')[1] });
+      else { const u = imgOf(x.it); if (!u) throw new Error('이 제품은 아직 사진이 없어요. 📎 제품 사진을 넣어 주세요.'); refs.push({ en: (ROLE_EN[x.role] || x.role) + ' (' + x.n + ')', data: await toB64(u) }); }
+      meta = { pkg: cu ? ($('oneCustomName').value.trim() || '직접 넣은 제품') : x.n, look: (cu ? '제품' : x.role) + ' 교체', price: cu ? 0 : x.p };
+    } else if (sc === 'set') {
+      const x = setOf(ST.set); if ($('aiRef').checked) await addItems(x.items);
+      meta = { pkg: x.n, look: '기구 세트 교체 · 타일 그대로', price: x.p };
+    } else {
+      const pi = pkgImgOf(p.no); if (pi && $('aiRef').checked) { try { refs.push({ en: 'the finished look of this package (style reference only - keep the customer room layout)', data: await toB64(pi) }); } catch (e) { } }
+      if ($('aiRef').checked) await addItems(p.items);
+      meta = { pkg: p.n, look: WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), price: priceOf(p) };
+    }
     const parts = [{ text: aiPrompt(refs) }, { inline_data: { mime_type: 'image/jpeg', data: ph.split(',')[1] } }].concat(refs.map(r => ({ inline_data: { mime_type: 'image/jpeg', data: r.data } })));
     const r = await fetch(GAPI + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
     const j = await r.json().catch(() => ({}));
@@ -631,7 +722,7 @@ $('aiGo').addEventListener('click', async () => {
     const out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).find(x => x.inlineData || x.inline_data);
     if (!out) { const why = (j.promptFeedback && j.promptFeedback.blockReason) || (((j.candidates || [])[0] || {}).finishReason) || ''; const tx = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(x => x.text || '').join(' ').slice(0, 120); throw new Error('그림을 받지 못했어요' + (why ? ' (' + why + ')' : '') + (tx ? ' — ' + tx : '') + '. 한 번 더 눌러 보세요.'); }
     const d = out.inlineData || out.inline_data;
-    AI.list.push({ url: 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data, pkg: p.n, look: WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), price: priceOf(p) });
+    AI.list.push(Object.assign({ url: 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data }, meta));
     AI.cur = AI.list.length - 1; renderAiThumbs(); setMode('ai');
     st.textContent = '✅ 만들었어요 (' + AI.list.length + '장째). 마음에 안 들면 추가 요청을 적고 다시 눌러 보세요.';
   } catch (e) { st.className = 'st bad'; st.textContent = '⚠️ ' + (e.message || e); }
@@ -657,7 +748,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-04c';
+const BUILD = '2026-12-04e';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
