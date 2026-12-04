@@ -188,6 +188,8 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .amt-chips button { border: 1px solid var(--line); background: var(--surface); color: var(--ink2); border-radius: 999px; padding: 3px 9px; font: inherit; font-size: .92em; cursor: pointer; }
 .amt-chips button:hover { border-color: var(--s1); color: var(--s1); }
 .amt-chips button.clr { color: var(--ink3); }
+.secnav .tgrp { flex: none; align-self: center; font-size: .72em; font-weight: 800; color: var(--ink3); padding: 0 2px 0 10px; margin-left: 4px; border-left: 2px solid var(--line); white-space: nowrap; }
+.secnav .tgrp.first { border-left: 0; padding-left: 2px; margin-left: 0; }
 .bk-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .bk-h h2 { margin: 0; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -210,7 +212,7 @@ svg text.wk { fill: var(--ink); font-weight: 700; }
 .card.work h2 { margin-bottom: 4px; }
 .card.work a.btn { text-decoration: none; }
 /* 다음 달 전망 맨 위 목표 3칸 */
-.nx-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.nx-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 4px 0 12px; }
 .nx-goal { border: 1px solid var(--line); border-top: 4px solid var(--ink); border-radius: 12px; padding: 12px 14px; background: var(--surface2); }
 .nx-goal .l { font-size: .85em; color: var(--ink2); font-weight: 700; }
 .nx-goal .v { font-size: 1.55em; font-weight: 900; letter-spacing: -.5px; margin-top: 2px; }
@@ -985,22 +987,27 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         </div>
       </div>
       <nav class="secnav" id="adminTabs" aria-label="관리자 메뉴">
+        <span class="tgrp first">📅 매일</span>
         <button class="pill on" data-tab="upload">업로드</button>
+        <button class="pill" data-tab="close">월마감 체크</button>
+        <button class="pill" data-tab="plans">예정 매출</button>
+        <button class="pill" data-tab="download">다운로드 · 백업</button>
+        <span class="tgrp">📊 분석</span>
         <button class="pill" data-tab="eval">월별 평가·원인</button>
-        <button class="pill" data-tab="vc">🎥 마감 회의</button>
+        <button class="pill" data-tab="margin">⚠️ 마진 점검</button>
         <button class="pill" data-tab="cust">👥 내판 객수</button>
+        <button class="pill" data-tab="tree">매출 구조</button>
+        <button class="pill" data-tab="acct">담당 거래처</button>
+        <button class="pill" data-tab="top">🏆 고객 TOP3</button>
+        <button class="pill" data-tab="sga">판관비·BEP</button>
+        <span class="tgrp">🗓 매월 회의</span>
         <button class="pill" data-tab="next">📈 월 전망</button>
         <button class="pill" data-tab="bplan">🎯 사업계획</button>
         <button class="pill" data-tab="meet">📝 회의 자료</button>
         <button class="pill" data-tab="brief">🗣 회의 전달</button>
-        <button class="pill" data-tab="sga">판관비·BEP</button>
-        <button class="pill" data-tab="close">월마감 체크</button>
-        <button class="pill" data-tab="plans">예정 매출</button>
-        <button class="pill" data-tab="acct">담당 거래처</button>
-        <button class="pill" data-tab="top">🏆 고객 TOP3</button>
-        <button class="pill" data-tab="download">다운로드</button>
+        <button class="pill" data-tab="vc">🎥 마감 회의</button>
+        <span class="tgrp">⚙️ 설정</span>
         <button class="pill" data-tab="settings">목표·설정</button>
-        <button class="pill" data-tab="tree">매출 구조</button>
         <button class="pill" data-tab="vip">회원 명단</button>
         <button class="pill" data-tab="members">로그인 계정</button>
         <button class="pill" data-tab="help">사용 안내</button>
@@ -1011,6 +1018,16 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     <p class="muted center" style="margin:0 0 12px">상세 분석(마진·담당자·거래처)과 시공 분석은 홈 화면 아래쪽에 관리자에게만 보입니다.</p>
 
     <div id="a-upload">
+      <!-- 🔎 ERP 대조: 본사 ERP 메인 화면의 일산점 월 · 일 결제금액(VAT 포함)과 여기 올린 POS 자료가 맞는지 -->
+      <div class="card" id="erpCard">
+        <h2>🔎 ERP 대조 <small class="muted" style="font-weight:400">ERP 메인 › 지점 "일산" 의 결제금액(VAT 포함)을 넣으면 바로 맞춰 봐요</small></h2>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <label>기준일<input type="date" id="erpD"></label>
+          <label>ERP 월 결제금액<input id="erpM" inputmode="numeric" placeholder="예: 12,345,678"></label>
+          <label>ERP 일 결제금액 (선택)<input id="erpDay" inputmode="numeric" placeholder="그날 금액"></label>
+        </div>
+        <div id="erpRes" class="muted" style="margin-top:8px">숫자를 넣으면 결과가 나와요. 크롬이 연결돼 있으면 클로드에게 "ERP 대조해 줘"라고 해도 돼요.</div>
+      </div>
       <!-- 1. 문자 올리기 (휴대폰에서 주로 사용) -->
       <div class="card sms-up">
         <h2>📱 문자 올리기</h2>
@@ -1182,6 +1199,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     <div id="a-meet" class="hide"></div>
     <div id="a-brief" class="hide"></div>
     <div id="a-sga" class="hide"></div>
+    <div id="a-margin" class="hide"></div>
     <div id="a-close" class="hide"></div>
     <div id="a-vip" class="hide"></div>
     <div id="a-acct" class="hide"></div>
@@ -1483,7 +1501,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-04a';
+const POS_BUILD = '2026-12-04b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -1500,7 +1518,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, getDocs, setDoc, deleteDoc, addDoc, collection,
-  runTransaction, writeBatch, serverTimestamp, query, orderBy, limit, increment, where
+  runTransaction, writeBatch, serverTimestamp, query, orderBy, limit, increment, where, deleteField
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // 이 값들은 공개되어도 괜찮은 식별자입니다. 데이터 보호는 Firestore 보안 규칙과 로그인으로 합니다.
@@ -2268,6 +2286,19 @@ function smsPosHtml(d) {
   if (d.missing.length) h += '<div class="card"><h2>📅 누락일 점검 · ' + ymLabel(d.ym) + '</h2><p>' + d.missing.map(x => '<span class="tag">' + dLabel(x).slice(5) + '</span>').join(' ') + '</p><p class="muted">휴무일이면 목표·설정 탭에 등록하고, 아니면 해당 날짜 파일을 올려 주세요.</p></div>';
   return h;
 }
+/* 🔎 ERP 대조: 결제금액(VAT 포함)은 POS 원본 파일일 때 날짜마다 저장됨(x.p) */
+function erpCheck() {
+  const el = $('erpRes'); if (!el || !S.daily) return;
+  const ds = $('erpD').value; if (!ds) return; const d = Number(ds.replace(/-/g, '')), ym = Math.floor(d / 100), md = S.daily[ym] || {};
+  const num = v => Number(String(v || '').replace(/[^\d-]/g, '')) || 0, M = num($('erpM').value), D1 = num($('erpDay').value);
+  let sum = 0, miss = 0, days = 0; for (let i = 1; i <= d % 100; i++) { const x = md[i]; if (!x) continue; days++; if (x.p === undefined || x.p === null) miss++; else sum += Number(x.p) || 0; }
+  const dayP = md[d % 100] && md[d % 100].p != null ? Number(md[d % 100].p) : null;
+  const line = (l, ours, erp) => { if (!erp) return ''; const df = ours - erp; return '<div>' + l + ': 매출현황 <b>' + won(ours) + '</b> · ERP <b>' + won(erp) + '</b> → ' + (Math.abs(df) < 1 ? '<b style="color:var(--ok-ink)">✅ 1원까지 같아요</b>' : '<b style="color:var(--bad-ink)">⚠️ ' + (df > 0 ? '+' : '−') + won(Math.abs(df)) + ' 차이</b>') + '</div>'; };
+  el.innerHTML = (M || D1 ? '' : '<div class="muted">ERP 금액을 넣어 주세요.</div>') + line(ymLabel(ym) + ' 1~' + (d % 100) + '일 누적', sum, M) + (dayP !== null ? line(dLabel(d) + ' 하루', dayP, D1) : D1 ? '<div class="muted">' + dLabel(d) + ' 자료가 아직 없어요.</div>' : '') +
+    (miss ? '<div class="muted">※ 결제금액이 저장되지 않은 날 ' + miss + '일 (CSV로 올린 날) — 그날 POS 원본 파일을 다시 올리면 맞춰져요.</div>' : '') +
+    ((M && Math.abs(sum - M) >= 1) ? '<div class="muted">차이가 있으면: ① 마지막으로 올린 파일 이후 판매 ② 오늘 자료가 일부만 올라감 ③ 반품 · 취소 시점 차이를 확인해 주세요.</div>' : '');
+}
+['erpD', 'erpM', 'erpDay'].forEach(id => { const e = $(id); if (e) e.addEventListener('input', erpCheck); });
 async function renderDataStatus() {
   const el = $('dataStatus'); if (!el) return;
   el.innerHTML = '<div class="card muted">자료 현황 불러오는 중…</div>';
@@ -3079,7 +3110,7 @@ async function loadHome(ym, force) {
     if (S.role === 'admin') { try { await loadStock(force); } catch (e) { S.stock = false; } }
     try { await loadPlanSum(force); if (S.role === 'admin') await loadPlans(force); } catch (e) { S.planSum = S.planSum || {}; }
     try { await loadEvents(d.ym, force); } catch (e) { S.ev = S.ev || {}; }
-    if (S.role === 'admin') { try { await loadLogs(force); } catch (e) { S.logs = S.logs || []; } }
+    if (S.role === 'admin') { try { await loadLogs(force); } catch (e) { S.logs = S.logs || []; } try { await loadRef(); } catch (e) { } }
     fillMonthSel($('homeMonth'), d); renderHome(d); toFirstChip();
   }
   catch (e) { setStatus('오류: ' + errMsg(e)); $('homeBody').innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; }
@@ -3101,6 +3132,38 @@ document.addEventListener('visibilitychange', () => {
 });
 $('homePrint').addEventListener('click', () => window.print());
 
+/* ===== 홈 보강: ③ 이상하게 적은 날 · ④ 사업계획 연간 진도 · ⑩ 매달 백업 알림 ===== */
+/* ③ 같은 요일 종류(평일 · 토 · 일) 지난 8주 평균의 40%도 안 되는 날 (휴무일 · 오늘 제외) — 파일 일부만 올라간 날을 찾기 위해 */
+function lowDays(ym) {
+  const md = (S.daily || {})[ym] || {}, td = todayInt(), hol = new Set(((S.settings || {}).holidays) || []), out = [];
+  const tot = dd => { const x = ((S.daily || {})[Math.floor(dd / 100)] || {})[dd % 100]; return x ? (Number(x.n) || 0) + (Number(x.o) || 0) : null; };
+  Object.keys(md).map(Number).sort((a, b) => a - b).forEach(day => {
+    const dd = ym * 100 + day; if (dd >= td || hol.has(dd)) return;
+    const v = tot(dd), ty = typeOf(dd); let s = 0, c = 0;
+    for (let k = 1; k <= 56; k++) { const p = addDaysInt(dd, -k); if (typeOf(p) !== ty || hol.has(p)) continue; const w = tot(p); if (w !== null && w > 0) { s += w; c++; } }
+    if (c >= 3 && v < (s / c) * 0.4) out.push({ dd, v, avg: s / c });
+  });
+  return out;
+}
+/* ④ 올해(또는 보는 해) 본사 사업계획 대비 누적 — 🎯 사업계획 탭에 올린 계획이 있을 때만 */
+function planProgressHtml(ym) {
+  const Y = Math.floor(ym / 100), P = (S.ref || []).find(x => x.kind === 'plan' && x.year === Y && x.rows && x.rows.tot); if (!P) return '';
+  const t = P.rows.tot, cur = ymOf(todayInt()), last = Math.min(ym, cur);
+  const act = m => { const md = (S.daily || {})[m] || {}; return Object.values(md).reduce((a, x) => a + (Number(x.n) || 0) + (Number(x.o) || 0), 0); };
+  let A = 0, T = 0, k = 0; for (let m = Y * 100 + 1; m <= last; m++) { const i = m % 100 - 1; if (i < 0 || i > 11) continue; A += act(m); T += t.s[i] || 0; k++; }
+  if (!k) return '';
+  const year = t.s.reduce((a, v) => a + (v || 0), 0), rest = year - A, mLeft = 12 - (last % 100) + (last === cur ? 0 : 0), need = mLeft > 0 ? rest / mLeft : null;
+  const r = T ? A / T : 0, col = r >= 1 ? 'ok' : r >= 0.95 ? 'warn' : 'bad';
+  return '<div class="banner ' + (col === 'ok' ? 'ok' : col === 'warn' ? 'warn' : 'bad') + '" style="margin:0 0 10px">🎯 <b>' + Y + '년 사업계획</b> 1~' + (last % 100) + '월 누적 <b>' + eok(A) + '</b> / 계획 ' + eok(T) + ' → <b>' + pct(r, 0) + '</b> · 연간 ' + eok(year) +
+    (need !== null && rest > 0 ? ' · 남은 ' + mLeft + '개월 월평균 <b>' + eok(need) + '</b> 필요' : rest <= 0 ? ' · 연간 계획 달성 🎉' : '') + (last === cur ? ' <small class="muted">(이번 달은 진행 중)</small>' : '') + '</div>';
+}
+/* ⑩ 매달 1~10일: 지난달 전체 엑셀 백업을 아직 안 받았으면 알림 (이 기기 기준) */
+function backupNag() {
+  const td = todayInt(); if (td % 100 > 10 || S.role !== 'admin') return '';
+  const pm = addMonths(ymOf(td), -1); let done = ''; try { done = localStorage.getItem('pos.backupYm') || ''; } catch (e) { }
+  if (Number(done) >= pm) return '';
+  return '<div class="banner">💾 <b>' + ymLabel(pm) + ' 자료 백업</b>을 아직 받지 않았어요. 한 달에 한 번 전체 엑셀을 받아 두면 실수로 지우거나 잘못 올려도 되돌릴 수 있어요. <button type="button" class="btn sm" id="homeBackup">백업 받으러 가기</button></div>';
+}
 function renderHome(d) {
   $('homeTitle').textContent = '일산점 ' + ymLabel(d.ym) + ' 매출 현황';
   if (!d.months.length) {
@@ -3111,6 +3174,11 @@ function renderHome(d) {
   }
   setStatus(d.last ? '마지막 등록일 ' + dLabel(d.last) + ' · VAT 별도 순매출(반품·취소 차감)' : '이 달에는 등록된 데이터가 없습니다');
   $('homeAlert').innerHTML = alerts(d);
+  {
+    const lo = d.ym === ymOf(todayInt()) || d.ym === addMonths(ymOf(todayInt()), -1) ? lowDays(d.ym) : [];
+    if (lo.length) $('homeAlert').insertAdjacentHTML('beforeend', '<div>⚠️ [알림] 매출이 평소의 40%도 안 되는 날: ' + lo.slice(0, 5).map(x => esc(dLabel(x.dd).slice(5)) + ' ' + eok(x.v) + ' (평소 ' + eok(x.avg) + ')').join(', ') + ' — 판매 파일이 일부만 올라갔는지 확인해 주세요.</div>');
+    const bn = backupNag(); if (bn) { $('homeAlert').insertAdjacentHTML('beforeend', bn); const b = $('homeBackup'); if (b) b.addEventListener('click', () => { show('admin'); showAdminTab('download'); }); }
+  }
   /* 새 달 첫날처럼 이번 달 자료가 아직 없을 때: 안내 + 지난달 보기 */
   if (!d.last && d.ym === ymOf(todayInt()) && d.months.length) {
     const pm = d.months[d.months.length - 1];
@@ -3151,6 +3219,7 @@ function renderHome(d) {
     k += kpi((cc.scope === 'bath' ? '욕실 시공' : '시공') + ' (' + m + '월)', n + '건 / ' + cc.T + '건', '달성 ' + pct(n / cc.T, 0) + ' · 작년 같은 달 ' + ly + '건');
   }
   h += dataStrip(); // 자료가 어디까지 들어 있는지
+  if (S.role === 'admin') h += planProgressHtml(d.ym);
   h += goalCard(d); // 목표 진행이 맨 위 첫 칩, 그다음 TO DO · AI 브리핑 · 요약
   h += '<div class="card" data-sec="TO DO" id="todoCard"><p class="muted" style="margin:0">TO DO 불러오는 중…</p></div>';
   h += briefCard(d, false);
@@ -3189,7 +3258,7 @@ window.addEventListener('resize', () => {
 
 /* ===================== 관리자: 탭 ===================== */
 document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.tab)));
-const ATABS = ['upload', 'eval', 'vc', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3209,12 +3278,13 @@ function showAdminTab(t) {
   if (t === 'cust') loadCust();
   if (t === 'brief') loadBrief();
   if (t === 'sga') loadSga();
+  if (t === 'margin') loadMargin();
   if (t === 'close') loadClose();
   if (t === 'vip') loadMembersList();
   if (t === 'acct') loadAcct();
   if (t === 'top') loadTopCust();
   if (t === 'members') loadMembers();
-  if (t === 'upload') renderDataStatus();
+  if (t === 'upload') { renderDataStatus().then(() => { if (!$('erpD').value) { const sr = salesRange(); if (sr && sr.to) $('erpD').value = dLabel(sr.to); } erpCheck(); }); }
 }
 $('adminRefresh').addEventListener('click', () => { softInvalidate(); showAdminTab(S.adminTab); });
 // 업로드 뒤 "보기" 버튼: 홈으로 가서 해당 칸으로 스크롤
@@ -4597,8 +4667,33 @@ async function autoMatchPlans() {
   if (n) { await b.commit(); await rebuildPlanSum(); }
   return n;
 }
+/* 📨 외판 담당자가 acetool.site/pos/plan.html 에서 보낸 예정 매출 (pos_plan_req) → 점장님이 반영 · 반려 */
+async function renderPlanReq() {
+  let box = $('pReq'); if (!box) { box = document.createElement('div'); box.id = 'pReq'; $('pList').parentNode.insertBefore(box, $('pList')); }
+  let L = []; try { const s = await getDocs(query(collection(db, 'pos_plan_req'), where('st', '==', 'new'))); s.forEach(x => L.push(Object.assign({ id: x.id }, x.data()))); }
+  catch (e) { box.innerHTML = /permission/i.test(e.message) ? '<div class="card muted" style="padding:10px 14px">📨 담당자 입력을 쓰려면 Firestore 규칙에 pos_plan_req 자리를 넣어 주세요.</div>' : ''; return; }
+  const PROB = { fix: '확정', high: '거의 확실', mid: '반반 (확정 아님으로 들어가요)' };
+  L.sort((a, b) => a.d - b.d);
+  box.innerHTML = '<div class="card"><div class="bk-h"><h2>📨 담당자가 보낸 예정 매출 ' + (L.length ? '<span class="tag admin">' + L.length + '건 확인 전</span>' : '') + '</h2><span class="muted" style="font-size:.85em">담당자 입력 주소: <b>acetool.site/pos/plan.html</b></span></div>' +
+    (L.length ? table(['예정일', '거래처', '담당', '금액', '확실도 · 메모', ''], L.map(x => [mdLabel(x.d), esc(x.cust), esc(x.mgr), '<b>' + krw(x.amt) + '</b>', esc(PROB[x.prob] || '') + (x.memo ? '<br><small class="muted">' + esc(x.memo) + '</small>' : ''),
+      '<button class="btn primary sm" type="button" data-rq-ok="' + x.id + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + x.id + '">반려</button>']))
+      : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 위 주소에서 보내면 여기에 모여요 (계정은 로그인 계정 탭에서 "외판 담당"으로 등록).</p>') + '</div>';
+  box.querySelectorAll('[data-rq-ok]').forEach(b => b.addEventListener('click', async () => {
+    const x = L.find(y => y.id === b.dataset.rqOk); if (!x) return; b.disabled = true;
+    try {
+      const ref = await addDoc(collection(db, C.plans), Object.assign({ d: x.d, cust: cleanText(x.cust, 80), mgr: cleanText(x.mgr, 30), amt: Math.round(x.amt), prob: x.prob || 'fix', memo: cleanText(x.memo || '', 200), st: 'open', doneBy: '', matched: 0, at: serverTimestamp(), by: (S.user.email || '') + ' (담당자 ' + (x.email || '') + ')' }, x.prob === 'mid' ? { unc: true } : {}));
+      await setDoc(doc(db, 'pos_plan_req', x.id), { st: 'ok', plan: ref.id, doneAt: serverTimestamp() }, { merge: true });
+      await rebuildPlanSum(); toast('✅ ' + x.cust + ' ' + krw(x.amt) + ' 예정 매출에 넣었어요'); loadPlansTab();
+    } catch (e) { b.disabled = false; toast('반영 실패: ' + errMsg(e)); }
+  }));
+  box.querySelectorAll('[data-rq-no]').forEach(b => b.addEventListener('click', async () => {
+    const note = prompt('반려 이유 (담당자에게 보여요, 비워도 돼요)', '') ; if (note === null) return;
+    try { await setDoc(doc(db, 'pos_plan_req', b.dataset.rqNo), { st: 'no', note: cleanText(note, 100), doneAt: serverTimestamp() }, { merge: true }); toast('반려했어요'); renderPlanReq(); } catch (e) { toast('실패: ' + errMsg(e)); }
+  }));
+}
 async function loadPlansTab() {
   if (!$('pD').value) $('pD').value = dLabel(addDaysInt(todayInt(), 1));
+  renderPlanReq();
   $('pList').innerHTML = '<div class="card muted">불러오는 중…</div>';
   try {
     await loadPlans(true);
@@ -4928,6 +5023,7 @@ async function renderDownloads() {
   run('dlCons', async () => downloadCsv('시공_내역_' + stamp() + '.csv', await consAoa()));
   run('dlConsM', async () => downloadCsv('시공_월별건수_' + stamp() + '.csv', await consMonthAoa()));
   run('dlXlsx', async () => {
+    try { localStorage.setItem('pos.backupYm', String(addMonths(ymOf(todayInt()), -1))); } catch (e) { }   /* 홈 백업 알림 끔 (이 기기) */
     const X = await loadXlsx();
     const s = await dataSets(), m = Number($('dlMonth').value), bd = monthBreakdown(m);
     const wb = X.utils.book_new();
@@ -7010,6 +7106,58 @@ function renderClose() {
    달마다 판관비를 올리거나(엑셀·CSV) 직접 적어 두면, 그달 마진(매출총이익)과 견줘 손익분기점(BEP)을 넘었는지 봄
    BEP 매출 = 판관비 ÷ 마진율 · 영업이익 = 마진 − 판관비 (마진은 상세 판매 내역의 마진 열) */
 let SGA = { ym: 0, draft: null, file: '', note: '' };
+/* ===================== ⚠️ 마진 점검: 마진이 낮거나 마이너스인 거래 · 거래처 + 매총율이 왜 바뀌었나(비중 · 마진율) ===================== */
+const MG = { ym: 0 };
+async function loadMargin() {
+  const el = $('a-margin'); el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+  try { await loadBase(); await loadDetail(); } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  renderMargin();
+}
+function mgAgg(ym) {
+  const dd = (S.detail || {})[ym] || {}, seg = { n: { v: 0, m: 0 }, o: { v: 0, m: 0 }, sj: { v: 0, m: 0 } }, cust = {}, neg = [];
+  Object.keys(dd).forEach(day => (dd[day] || []).forEach(r => {
+    const v = Number(r.n) || 0, m = Number(r.r) || 0, g = r.g === 'o' ? (vcSJ(r.m || '') ? 'sj' : 'o') : 'n';
+    seg[g].v += v; seg[g].m += m;
+    if (g !== 'n') { const k = (r.c || '(거래처 미기재)') + '|' + (r.m || '-'); const c = cust[k] || (cust[k] = { c: r.c || '(거래처 미기재)', mg: r.m || '-', sj: g === 'sj', v: 0, m: 0, k: {} }); c.v += v; c.m += m; if (r.k) c.k[r.k] = (c.k[r.k] || 0) + v; }
+    if (m < 0 && v > 0) neg.push({ d: ym * 100 + Number(day), g, c: r.c || (g === 'n' ? '내판' : '(거래처 미기재)'), mg: r.m || '', k: r.k || '', v, m });
+  }));
+  const tot = { v: seg.n.v + seg.o.v + seg.sj.v, m: seg.n.m + seg.o.m + seg.sj.m };
+  return { seg, tot, cust: Object.values(cust), neg, has: Object.keys(dd).length > 0 };
+}
+function renderMargin() {
+  const el = $('a-margin'), cur = ymOf(todayInt()), opts = [0, -1, -2, -3].map(k => addMonths(cur, k)).filter(m => Object.keys((S.detail || {})[m] || {}).length);
+  if (!opts.length) { el.innerHTML = '<div class="card"><h2>⚠️ 마진 점검</h2><p class="muted" style="margin:0">담당자 · 거래처 · 마진이 들어 있는 POS 판매 내역을 올리면 여기서 점검해요.</p></div>'; return; }
+  if (!opts.includes(MG.ym)) MG.ym = opts[0];
+  const N = MG.ym, A = mgAgg(N), prev = [1, 2, 3].map(k => addMonths(N, -k)).filter(m => Object.keys((S.detail || {})[m] || {}).length), Bs = prev.map(mgAgg);
+  const rate = x => x.v ? x.m / x.v : null, rt = x => { const r = rate(x); return r === null ? '-' : pct(r); };
+  /* 기준(지난 3개월 평균) 대비: 비중 효과 · 마진율 효과 */
+  const B = { n: { v: 0, m: 0 }, o: { v: 0, m: 0 }, sj: { v: 0, m: 0 } }; Bs.forEach(b => ['n', 'o', 'sj'].forEach(k => { B[k].v += b.seg[k].v; B[k].m += b.seg[k].m; }));
+  const BT = { v: B.n.v + B.o.v + B.sj.v, m: B.n.m + B.o.m + B.sj.m };
+  let mix = 0, rateE = 0; const segs = [['n', '내판'], ['o', '외판 (수주팀 빼고)'], ['sj', '수주팀']];
+  if (BT.v && A.tot.v) segs.forEach(([k]) => { const w1 = A.seg[k].v / A.tot.v, w0 = B[k].v / BT.v, r1 = rate(A.seg[k]) || 0, r0 = rate(B[k]) || 0; mix += (w1 - w0) * r0; rateE += w1 * (r1 - r0); });
+  let h = '<div class="card"><div class="bk-h"><h2>⚠️ 마진 점검 · ' + ymLabel(N) + (eaLive(N) ? ' (진행 중)' : '') + '</h2><select id="mgYm" aria-label="달">' + opts.map(m => '<option value="' + m + '"' + (m === N ? ' selected' : '') + '>' + ymLabel(m) + '</option>').join('') + '</select></div>' +
+    '<div class="kpis">' + kpi('매총율', rt(A.tot), BT.v ? '지난 ' + prev.length + '개월 ' + rt(BT) : '', true) +
+    segs.map(([k, l]) => kpi(l, rt(A.seg[k]), '매출 ' + eok(A.seg[k].v) + ' · 비중 ' + (A.tot.v ? pct(A.seg[k].v / A.tot.v, 0) : '-') + (B[k].v ? ' · 지난 ' + rt(B[k]) : ''))).join('') + '</div>';
+  if (BT.v && A.tot.v) {
+    const d = (rate(A.tot) || 0) - (rate(BT) || 0), pp = x => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%p';
+    h += '<div class="banner ' + (d >= 0 ? 'ok' : 'warn') + '"><b>매총율 ' + pp(d) + ' (지난 ' + prev.length + '개월 평균 대비)</b> = 비중 효과 <b>' + pp(mix) + '</b> + 마진율 효과 <b>' + pp(rateE) + '</b>' +
+      '<br><small>비중 효과: 마진 낮은 외판 · 수주팀 매출이 늘거나 줄어서 생긴 차이 · 마진율 효과: 같은 구분 안에서 마진을 덜(더) 남겨서 생긴 차이</small></div>';
+  }
+  h += '</div>';
+  /* 낮은 마진 거래처 (외판 · 수주팀): 매출 30만원 이상, 매총율 5% 미만 또는 마이너스 */
+  const low = A.cust.filter(c => c.v >= 300000 && (c.m < 0 || c.m / c.v < 0.05)).sort((a, b) => a.m / a.v - b.m / b.v).slice(0, 20);
+  const avgO = rate(A.seg.o) || 0;
+  h += '<div class="card"><h2>📉 마진이 낮은 거래처 (외판 · 수주팀)</h2><p class="muted" style="margin-top:-4px">' + ymLabel(N) + ' 매출 30만원 이상 중 매총율 5% 미만 · 마이너스. "놓친 이익"은 외판 평균 매총율(' + pct(avgO) + ')로 팔았다면 더 남았을 금액이에요.</p>' +
+    (low.length ? table(['거래처', '담당', '매출', '매총이익', '매총율', '놓친 이익', '주요 분류'], low.map(c => { const top = Object.entries(c.k).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(' · ');
+      return [esc(c.c) + (c.sj ? ' <span class="tag">수주팀</span>' : ''), esc(c.mg), eok(c.v), '<span style="color:var(--' + (c.m < 0 ? 'bad' : 'ink') + ')">' + eok(c.m) + '</span>', pct(c.m / c.v), eok(Math.max(0, c.v * avgO - c.m)), esc(top)]; }))
+      : '<p class="muted" style="margin:0">✅ 매총율 5% 미만인 거래처가 없어요.</p>') + '</div>';
+  /* 마이너스 마진 (원가보다 싸게 판 줄) */
+  const neg = A.neg.sort((a, b) => a.m - b.m).slice(0, 20);
+  h += '<div class="card"><h2>🔻 마이너스 마진 (원가보다 싸게 판 것)</h2>' + (neg.length ? table(['날짜', '구분', '거래처', '담당', '분류', '매출', '매총이익'], neg.map(x => [mdLabel(x.d), x.g === 'n' ? '내판' : x.g === 'sj' ? '수주팀' : '외판', esc(x.c), esc(x.mg), esc(x.k), eok(x.v), '<b style="color:var(--bad)">' + eok(x.m) + '</b>'])) +
+    '<p class="muted" style="margin:8px 0 0">원가 입력 오류 · 할인 과다 · 행사 손실일 수 있어요. 회의 전에 담당자에게 확인해 보세요.</p>' : '<p class="muted" style="margin:0">✅ 마이너스 마진 거래가 없어요.</p>') + '</div>';
+  el.innerHTML = h;
+  $('mgYm').addEventListener('change', e => { MG.ym = Number(e.target.value); renderMargin(); });
+}
 async function loadSga() {
   const el = $('a-sga');
   if (!S.sga || !S.daily || !S.detail) el.innerHTML = '<div class="card muted">불러오는 중…</div>';
@@ -8269,6 +8417,7 @@ async function loadNext() {
   try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
   try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
   if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
+  await nxLoadOp();
   try { const cs = await getDocs(collection(db, 'int_consult')); NX.consult = []; cs.forEach(d => NX.consult.push(d.data())); } catch (e) { NX.consult = null; }   /* 🛁 인테리어 상담 결과 (규칙이 아직이면 null) */
   renderNext();
 }
@@ -8374,6 +8523,29 @@ function nxGapHtml(N, x) {
   h += '';
   return h;
 }
+/* 🏢 예상 영업이익 = 매총이익 − 판관비. 판관비: 그달 입력값 → 없으면 본사 사업계획의 그달 판관비 → 없으면 최근 3개월 평균 */
+async function nxLoadOp() {
+  try { if (!S.sga) { const snap = await getDocs(collection(db, C.sga)); S.sga = {}; snap.forEach(x => { S.sga[Number(x.id)] = x.data(); }); } } catch (e) { S.sga = S.sga || {}; }
+  try { await loadRef(); } catch (e) { }
+}
+function nxSga(N) {
+  const sg = S.sga || {};
+  if (sg[N] && sgaSum(sg[N].items)) return { F: sgaSum(sg[N].items), src: '판관비 탭 입력값' };
+  const P = (S.ref || []).find(x => x.kind === 'plan' && x.year === Math.floor(N / 100) && x.rows && x.rows.tot && x.rows.tot.x);
+  if (P && P.rows.tot.x[N % 100 - 1]) return { F: P.rows.tot.x[N % 100 - 1], src: '본사 사업계획 판관비' };
+  const ms = Object.keys(sg).map(Number).filter(m => m < N && sgaSum(sg[m].items)).sort((a, b) => b - a).slice(0, 3);
+  if (ms.length) return { F: ms.reduce((t, m) => t + sgaSum(sg[m].items), 0) / ms.length, src: '최근 ' + ms.length + '개월 판관비 평균' };
+  return null;
+}
+/* ⑨ 지난번 회의에서 정한 할 일 점검: (N−1)월 목표 회의 메모(r + (N−2))의 할 일 줄마다 ✅ · ✖ */
+const actLines = t => String(t || '').split(/\n+/).map(x => x.replace(/^\s*(?:[-*·•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+function nxPrevActHtml(N) {
+  const k = 'r' + addMonths(N, -2), m = (MT.memo || {})[k] || {}, L = actLines(m.act), ck = m.chk || {}; if (!L.length) return '';
+  const Pm = (addMonths(N, -1) % 100) + '월', done = L.filter((_, i) => ck[i] === 1).length;
+  return '<div class="card"><h2>✅ 지난번 회의에서 정한 ' + Pm + ' 할 일 · 했나요? <span class="tag">' + done + ' / ' + L.length + '</span></h2><div class="nx-chk" data-k="' + k + '">' +
+    L.map((t, i) => '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)"><select data-i="' + i + '" style="flex:none"><option value="">— 확인 전</option><option value="1"' + (ck[i] === 1 ? ' selected' : '') + '>✅ 했어요</option><option value="2"' + (ck[i] === 2 ? ' selected' : '') + '>🔄 하는 중</option><option value="0"' + (ck[i] === 0 ? ' selected' : '') + '>✖ 못 했어요</option></select><span>' + esc(t) + '</span></label>').join('') +
+    '</div><p class="muted" style="margin:8px 0 0">고르면 바로 저장돼요. 못 한 일은 아래 ② 할 일에 다시 적어 주세요.</p></div>';
+}
 /* 🛁 인테리어 상담 → 계약: 인테리어 견적 › 📂 견적 목록에서 누른 상담 결과 (int_consult). 참고용 — 예상 매출에는 더하지 않음 (계약 건은 판매가 올라오면 실적 · 시공 평균에 이미 들어감) */
 function nxConsultHtml(N) {
   const L = NX.consult; if (L === null) return '<div class="card"><h2>🛁 인테리어 상담 → 계약</h2><p class="muted" style="margin:0">아직 볼 수 없어요 — Firestore 규칙에 인테리어 상담(int_consult) 자리를 넣어 주세요.</p></div>';
@@ -8383,7 +8555,17 @@ function nxConsultHtml(N) {
     return ['<b>' + ymLabel(m) + '</b>', xs.length + '건<br><small class="muted">' + eok(amt(xs)) + '</small>'].concat(ST.map(([k]) => by(k).length ? by(k).length + '건<br><small class="muted">' + eok(amt(by(k))) + '</small>' : '-'))
       .concat([done ? pct(by('won').length / done, 0) + '<br><small class="muted">결과 난 ' + done + '건 중</small>' : '-']); };
   if (!L.some(x => ms.includes(ymOf(x.d)))) return '<div class="card"><h2>🛁 인테리어 상담 → 계약</h2><p class="muted" style="margin:0">' + ymLabel(ms[0]) + ' · ' + ymLabel(N) + ' 상담 기록이 아직 없어요. 인테리어 견적 › <b>📂 견적 목록</b>에서 상담 결과(✅ 계약 · ⏸ 보류 · ❌ 안 함)를 눌러 두면 여기에 모여요.</p></div>';
-  return '<div class="card"><h2>🛁 인테리어 상담 → 계약 <span class="tag">참고</span></h2>' + table(['달', '상담', '💬 진행 중', '✅ 계약', '⏸ 보류', '❌ 안 함', '계약률'], ms.map(row)) +
+  /* ⑧ 계약 건 ↔ 시공 매출 짝 맞추기 (추정): 상담일부터 60일 안의 시공 판매 중 금액이 비슷한(±35%, 견적은 VAT 포함) 것 */
+  const won = L.filter(x => x.status === 'won' && x.d >= addDaysInt(todayInt(), -120)).sort((a, b) => a.d - b.d), used = new Set();
+  const cs = (S.cons || []).filter(r => !r.cx && r.net > 0);
+  const mt = won.map(x => { const ex = (x.total || 0) / 1.1, hi = addDaysInt(x.d, 60);
+    const c = cs.filter(r => !used.has(r.no) && r.d >= x.d && r.d <= hi && ex > 0 && Math.abs(r.net - ex) / ex <= 0.35).sort((a, b) => Math.abs(a.net - ex) - Math.abs(b.net - ex))[0];
+    if (c) used.add(c.no); return { x, c }; });
+  const wait = mt.filter(z => !z.c);
+  const wonH = mt.length ? '<h3 style="margin:14px 0 6px">✅ 계약 건 → 시공 매출 들어왔나 (최근 4개월 · 추정)</h3>' + table(['상담일', '내용', '견적 (VAT 포함)', '시공 매출'], mt.map(z => [mdLabel(z.x.d), esc(z.x.title || (z.x.kind === 'pkg' ? '전체 인테리어' : '상품 견적')), krw(z.x.total || 0),
+      z.c ? '✅ ' + mdLabel(z.c.d) + ' 판매 ' + krw(z.c.net) + (z.c.pkg ? ' <small class="muted">' + esc(z.c.pkg) + '</small>' : '') : '<b style="color:var(--warn-ink, #b26a00)">⏳ 아직 없음</b>'])) +
+    (wait.length ? '<p class="muted" style="margin:6px 0 0">⏳ 계약했는데 아직 시공 매출이 안 보이는 건 <b>' + wait.length + '건 · 약 ' + krw(wait.reduce((t, z) => t + (z.x.total || 0) / 1.1, 0)) + '</b> (VAT 별도) — 다음 달 시공 매출로 들어올 후보예요. 시공은 내판 평균에 이미 들어 있어서 예상 매출에 따로 더하지 않아요.</p>' : '') : '';
+  return '<div class="card"><h2>🛁 인테리어 상담 → 계약 <span class="tag">참고</span></h2>' + table(['달', '상담', '💬 진행 중', '✅ 계약', '⏸ 보류', '❌ 안 함', '계약률'], ms.map(row)) + wonH +
     '<p class="muted" style="margin:8px 0 0">인테리어 견적 › 📂 견적 목록에서 누른 상담 결과예요 (상담일 기준 · 견적 금액 VAT 포함). <b>예상 매출에는 더하지 않아요</b> — 계약한 시공은 판매가 올라오면 실적과 시공 평균에 이미 들어가요.</p></div>';
 }
 function renderNext() {
@@ -8403,7 +8585,9 @@ function renderNext() {
       return '<div class="nx-goals">' +
         box('🎯 ' + Nm + ' 매출 목표', T ? krw(T) : '미등록', T && (tg.n || tg.o) ? '내판 ' + (tg.n ? krw(tg.n) : '-') + ' · 외판 ' + (tg.o ? krw(tg.o) : '-') : (T ? '' : '목표·설정에서 넣어 주세요')) +
         box('📊 목표 매총율', GR !== null ? pct(GR) : '미등록', GR !== null ? '100원 팔면 ' + Math.round(GR * 100) + '원 남기기' : '') +
-        box('💰 목표 매총이익', GP ? krw(GP) : '미등록', GP && !tg.gp ? '매출 × 매총율로 계산' : '') + '</div>';
+        box('💰 목표 매총이익', GP ? krw(GP) : '미등록', GP && !tg.gp ? '매출 × 매총율로 계산' : '') +
+        (() => { const sg = nxSga(N), mm = fc.F.mid.mar; if (!sg || mm === null || mm === undefined) return ''; const op = mm - sg.F;
+          return box('🏢 예상 영업이익 (보통)', '<span style="color:var(--' + (op < 0 ? 'bad' : 'ok') + '-ink)">' + krw(op) + '</span>', '매총 ' + eok(mm) + ' − 판관비 ' + eok(sg.F) + ' (' + sg.src + ')' + (op < 0 ? ' · ⚠️ 적자 예상' : '')); })() + '</div>';
     })() +
     '<p class="muted" style="margin:0 0 10px">매달 말 다음 달 목표 회의 전에 보세요. 예정 매출 탭에 견적·발주를 빠짐없이 적어 둘수록 예상이 정확해져요. 금액은 모두 <b>VAT 별도 실매출</b>이에요.</p>' +
     (!tg.total ? '<div class="banner warn"><b>' + ymLabel(N) + ' 목표가 아직 없어요.</b> 목표·설정 › 월 목표 등록에 매출 · 매출총이익 · 매총율 목표를 넣으면 목표 대비 비교와 할 일이 나와요. <button class="btn" type="button" id="nxSet">목표 넣으러 가기</button></div>' : (!tg.gp && (tg.gr === null || tg.gr === undefined) ? '<div class="banner warn">' + ymLabel(N) + ' <b>마진 목표</b>(매출총이익 또는 매총율)가 없어요. 목표·설정에 넣으면 마진 비교가 나와요.</div>' : '')) +
@@ -8412,16 +8596,35 @@ function renderNext() {
   h += x.h5.replace('⑤ ', '① ');
   h += gapH;
   h += nxConsultHtml(N);
+  h += nxPrevActHtml(N);
   h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
     '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
     '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
-    '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" class="btn primary" id="nxSave">메모 저장</button><span class="muted" id="nxMsg">' + (memoN.act ? '저장됨' : '') + '</span></div></div>';
+    '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" class="btn primary" id="nxSave">메모 저장</button><button type="button" class="btn" id="nxTodo" title="한 줄에 하나씩 TO DO(직원 페이지)에 이번 달 할 일로 등록">📌 TO DO로 보내기</button><span class="muted" id="nxMsg">' + (memoN.act ? '저장됨' + (memoN.todo ? ' · TO DO ' + memoN.todo + '개 보냄' : '') : '') + '</span></div></div>';
   el.innerHTML = h;
   nxSwitchBind(el);
   $('nxYm').addEventListener('change', e => { NX.ym = Number(e.target.value); renderNext(); });
   $('nxPlans').addEventListener('click', () => showAdminTab('plans'));
   if ($('nxPlans2')) $('nxPlans2').addEventListener('click', () => showAdminTab('plans'));
   if ($('nxSet')) $('nxSet').addEventListener('click', () => showAdminTab('settings'));
+  el.querySelectorAll('.nx-chk select').forEach(sel => sel.addEventListener('change', async () => {
+    const k = sel.closest('.nx-chk').dataset.k, i = sel.dataset.i, v = sel.value === '' ? null : Number(sel.value);
+    try { await setDoc(doc(db, C.config, 'meet'), { [k]: { chk: { [i]: v === null ? deleteField() : v } } }, { merge: true }); MT.memo[k] = MT.memo[k] || {}; MT.memo[k].chk = Object.assign({}, MT.memo[k].chk || {}, { [i]: v }); if (v === null) delete MT.memo[k].chk[i]; toast('저장했어요'); }
+    catch (e) { toast('저장 실패: ' + errMsg(e)); }
+  }));
+  $('nxTodo').addEventListener('click', async () => {
+    const L = actLines($('nxMemo').value).map(t => cleanText(t, 60)); if (!L.length) { toast('할 일을 한 줄에 하나씩 적어 주세요'); return; }
+    if (!confirm(L.length + '개를 TO DO(직원 페이지 · 전체)에 이번 달 할 일로 보낼까요?\n\n' + L.map(t => '· ' + t).join('\n'))) return;
+    $('nxTodo').disabled = true;
+    try {
+      const b = writeBatch(db); L.forEach(t => b.set(doc(collection(db, C.todo)), { who: 'all', t, kind: 'month', s: todayInt(), e: 0, done: {}, at: serverTimestamp(), by: S.user.email || '' }));
+      await b.commit(); TD.tasks = null;
+      await setDoc(doc(db, C.config, 'meet'), { ['r' + P]: { act: $('nxMemo').value.trim(), todo: L.length, at: serverTimestamp() } }, { merge: true });
+      MT.memo['r' + P] = Object.assign({}, MT.memo['r' + P] || {}, { act: $('nxMemo').value.trim(), todo: L.length });
+      $('nxMsg').textContent = '저장됨 · TO DO ' + L.length + '개 보냄'; toast('📌 TO DO에 ' + L.length + '개 보냈어요 (직원 페이지 · 홈 TO DO)');
+    } catch (e) { toast('보내기 실패: ' + errMsg(e)); }
+    $('nxTodo').disabled = false;
+  });
   $('nxSave').addEventListener('click', async () => {
     const act = $('nxMemo').value.trim(); $('nxSave').disabled = true; $('nxMsg').textContent = '저장 중…';
     try {
@@ -8457,6 +8660,7 @@ async function loadFinal() {
   try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
   try { const s2 = await getDoc(doc(db, C.config, 'meet')); MT.memo = s2.exists() ? s2.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
   if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
+  await nxLoadOp();
   renderFinal();
 }
 const fdTxt = h => String(h || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -8479,7 +8683,9 @@ function finalSlides(N) {
     ['🎯 <b>목표</b>', tg.n ? mtWon(tg.n) : '-', tg.o ? mtWon(tg.o) : '-', T ? '<b>' + mtWon(T) + '</b>' : '-', x.GR !== null ? '<b>' + pct(x.GR) + '</b>' : '-', x.GP ? '<b>' + mtWon(x.GP) + '</b>' : '-'],
     glRow('🛡 보수 예상', x.F.lo), glRow('⚖️ 보통 예상', m, true), glRow('🚀 낙관 예상', x.F.hi)]
     .concat(planOn ? [glRow('✅ 계획 실행 시 <small>(시공 +' + g.cN + ' · 수주 +' + g.sN + '건)</small>', { n: m.n + g.addC, o: m.o + g.addS, tot: g.tot2, rate: g.rate2, mar: g.mar2 }, true)] : [])) +
-    '<p class="fd-glance-n">작은 숫자 = 목표 대비 (+ 넘음 · − 모자람) · 외판은 수주팀 포함 · 계획 실행 시 시공은 매장, 수주팀은 외판에 더함</p></div>';
+    '<p class="fd-glance-n">작은 숫자 = 목표 대비 (+ 넘음 · − 모자람) · 외판은 수주팀 포함 · 계획 실행 시 시공은 매장, 수주팀은 외판에 더함' +
+    (() => { const sg = nxSga(N); if (!sg || m.mar === null || m.mar === undefined) return ''; const op = m.mar - sg.F, op2 = planOn ? g.mar2 - sg.F : null;
+      return '<br>🏢 판관비 약 <b>' + mtWon(sg.F) + '</b> (' + sg.src + ') → 예상 영업이익 보통 <b class="' + (op < 0 ? 'fd-bad' : 'fd-ok') + '">' + mtWon(op) + '</b>' + (op2 !== null ? ' · 계획 실행 시 <b class="' + (op2 < 0 ? 'fd-bad' : 'fd-ok') + '">' + mtWon(op2) + '</b>' : ''); })() + '</p></div>';
   const glSay = '한눈에 보면, ' + Nm + ' 예상은 매출 <b>' + mtWon(m.tot) + '</b>, 매총이익률 <b>' + cell(m.rate, pct) + '</b>, 매총이익 <b>' + cell(m.mar, mtWon) + '</b>입니다.' +
     (planOn ? ' 계획을 실행하면 매출 <b>' + mtWon(g.tot2) + '</b>, 매총이익률 <b>' + cell(g.rate2, pct) + '</b>, 매총이익 <b>' + mtWon(g.mar2) + '</b>이 됩니다.' : '');
   sl.push({ t: '일산점 ' + Nm + ' 목표 달성 계획', cls: 'fd-wide fd-2c fd-2g', body: '<div class="fd-side">' + glance + '</div>', sub: ymLabel(N) + ' · 금액은 모두 VAT 별도 실매출',
@@ -9391,12 +9597,21 @@ async function loadMembers() {
   try { roles = await getDocs(collection(db, C.roles)); }
   catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
   const rl = []; roles.forEach(s => rl.push(Object.assign({ uid: s.id }, s.data())));
-  const roleTag = r => r.role === 'admin' ? '<span class="tag admin">관리자</span>' : r.role === 'sch_admin' ? '<span class="tag">근무표 전용</span>' : '<span class="tag">' + esc(r.role || '-') + ' (쓰지 않음)</span>';
+  const roleTag = r => r.role === 'admin' ? '<span class="tag admin">관리자</span>' : r.role === 'sch_admin' ? '<span class="tag">근무표 전용</span>' : r.role === 'sales' ? '<span class="tag">외판 담당 (예정 매출 입력)</span>' : '<span class="tag">' + esc(r.role || '-') + ' (쓰지 않음)</span>';
   el.innerHTML = '<div class="card"><h2>🔑 로그인 계정 ' + rl.length + '개</h2>' + table(['이름', '이메일', '권한', ''], rl.map(r => {
     const me = S.user && r.uid === S.user.uid;
     return [esc(r.name || (r.role === 'sch_admin' ? '근무표 관리자' : '-')) + (me ? ' <span class="tag">나</span>' : ''), esc(r.email || '-'), roleTag(r),
       me ? '' : '<button class="btn danger sm" data-rm="' + esc(r.uid) + '">삭제</button>'];
-  })) + '<p class="muted" style="margin:8px 0 0">관리자 = 매출 현황 전체(점장님). 근무표 전용 = 근무표 관리만, 매출 현황은 못 봐요. 새 계정은 Firebase 콘솔에서 만들어요(사용 안내 › 로그인 계정). 퇴사 · 분실한 계정은 바로 삭제해 주세요.</p></div>';
+  })) + '<p class="muted" style="margin:8px 0 0">관리자 = 매출 현황 전체(점장님). 근무표 전용 = 근무표 관리만, 매출 현황은 못 봐요. 새 계정은 Firebase 콘솔에서 만들어요(사용 안내 › 로그인 계정). 퇴사 · 분실한 계정은 바로 삭제해 주세요.</p></div>' +
+    '<div class="card"><h2>➕ 외판 담당 계정 등록 (예정 매출 입력용)</h2><p class="muted" style="margin-top:-4px">① Firebase 콘솔 › Authentication에서 담당자 이메일 · 비밀번호로 사용자를 만들고 <b>사용자 UID</b>를 복사 → ② 아래에 넣고 등록. 담당자는 <b>acetool.site/pos/plan.html</b>에서 자기 예정 매출만 보내고 봐요 (매출현황은 못 봐요).</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><label>UID<input id="mbUid" placeholder="사용자 UID"></label><label>이메일<input id="mbEm" type="email"></label><label>이름<input id="mbNm" placeholder="예: 홍길동"></label><button class="btn primary" type="button" id="mbAdd">등록</button></div><p class="muted" id="mbMsg"></p></div>';
+  $('mbAdd').addEventListener('click', async () => {
+    const uid = $('mbUid').value.trim(), em = $('mbEm').value.trim(), nm = cleanText($('mbNm').value, 30);
+    if (!/^[A-Za-z0-9]{10,40}$/.test(uid)) { $('mbMsg').textContent = 'UID를 확인해 주세요 (Firebase 콘솔 › Authentication의 사용자 UID)'; return; }
+    if (rl.some(x => x.uid === uid)) { $('mbMsg').textContent = '이미 등록된 계정이에요'; return; }
+    try { await setDoc(doc(db, C.roles, uid), { role: 'sales', email: em, name: nm, at: serverTimestamp(), by: S.user.email || '' }); toast('✅ ' + (nm || em) + ' — 외판 담당으로 등록했어요'); loadMembers(); }
+    catch (e) { $('mbMsg').textContent = '등록 실패: ' + errMsg(e) + (/permission/i.test(errMsg(e)) ? ' — Firestore 규칙의 pos_roles에 sales 권한을 넣어 주세요' : ''); }
+  });
   el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => {
     const r = rl.find(x => x.uid === b.dataset.rm) || {};
     if (!confirm((r.email || '') + ' 계정의 권한을 삭제할까요? 바로 볼 수 없게 됩니다.')) return;
