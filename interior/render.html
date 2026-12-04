@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if (location.protocol === 'http:' && location.hostname === 'acetool.site') location.replace('https:' + location.href.slice(5));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>시공 후 미리보기 · ACE</title>
@@ -94,6 +94,29 @@ button { cursor: pointer; }
 body.fs .top, body.fs .side, body.fs .note { display: none; }
 body.fs .main { grid-template-columns: minmax(0, 1fr); padding: 0; max-width: none; }
 body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h); }
+/* 🤖 AI (제미나이) */
+.ai textarea { width: 100%; min-height: 54px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); resize: vertical; font: inherit; font-size: .9em; }
+.ai label.ck { display: flex; gap: 6px; align-items: flex-start; font-size: .88em; margin: 6px 0; cursor: pointer; }
+.ai .go { width: 100%; padding: 12px; font-size: 1.02em; margin-top: 4px; }
+.ai .go[disabled] { opacity: .6; cursor: wait; }
+.ai .st { font-size: .84em; margin: 6px 0 0; }
+.ai .st.bad { color: #b3141a; font-weight: 700; }
+.aithumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.aithumbs button { padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; width: 64px; height: 64px; background: #ddd; }
+.aithumbs button.on { border-color: #6d28d9; }
+.aithumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tag.ai { right: 10px; background: #6d28d9; }
+.spin { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(20,24,32,.72); color: #fff; z-index: 5; font-weight: 800; text-align: center; padding: 20px; }
+.spin.on { display: flex; }
+.spin i { width: 44px; height: 44px; border-radius: 50%; border: 5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: sp 1s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 90; padding: 14px; }
+.dlg.on { display: flex; }
+.dlg .box { background: #fff; border-radius: 14px; padding: 16px 18px; width: min(560px, 100%); max-height: 92vh; overflow: auto; }
+.dlg h3 { margin: 0 0 8px; }
+.dlg input, .dlg select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); font-size: 16px; margin: 4px 0; }
+.dlg ol { padding-left: 1.2em; margin: 6px 0; font-size: .9em; line-height: 1.7; }
+.dlg .row2 { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1e1e1e; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 99; max-width: 92vw; text-align: center; }
 @media (max-width: 640px) {
   .main { padding: 8px; gap: 8px; }
@@ -119,6 +142,16 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
         <div class="thumbs" id="thumbs"></div>
         <p class="muted" style="margin:8px 0 0">🔒 사진은 이 기기 화면에만 있어요. 서버로 보내지 않고, 새로고침하면 지워져요.</p>
       </div>
+      <div class="card ai" id="aiCard">
+        <h2>🤖 AI 실사 사진 <small>제미나이</small> <button class="btn sm" type="button" id="aiSet" style="margin-left:auto">⚙️ 설정</button></h2>
+        <div class="muted" id="aiKeyState"></div>
+        <label class="ck"><input type="checkbox" id="aiRef" checked><span>패키지 제품 사진도 같이 보내기 (우리 제품과 더 비슷하게)</span></label>
+        <textarea id="aiExtra" placeholder="추가 요청 (선택) 예: 수전은 블랙으로, 창문은 그대로, 조금 더 밝게"></textarea>
+        <label class="ck"><input type="checkbox" id="aiOk"><span>고객에게 <b>사진을 AI(구글)로 보내 바꿔 보여 드리는 것</b>을 말씀드리고 동의를 받았어요</span></label>
+        <button class="btn pri go" type="button" id="aiGo">🤖 AI로 시공 후 사진 만들기</button>
+        <div class="st muted" id="aiSt">고른 패키지 · 타일대로 만들어요. 1장에 약 50~200원 (구글 요금).</div>
+        <div class="aithumbs" id="aiThumbs"></div>
+      </div>
       <div class="card">
         <h2>✨ 샘플 3가지 <small>눌러서 바로 보기</small></h2>
         <div class="samples" id="samples"></div>
@@ -141,7 +174,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
     <div>
       <div class="view" id="view">
         <div class="vbar">
-          <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button></div>
+          <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button><button type="button" data-m="ai" id="mAi" hidden>🤖 AI 시공 후</button></div>
           <span class="sp"></span>
           <div class="seg" id="cams"><button type="button" data-c="front">정면</button><button type="button" data-c="left">왼쪽</button><button type="button" data-c="right">오른쪽</button></div>
           <button class="btn sm" type="button" id="save">💾 이미지 저장</button>
@@ -151,7 +184,9 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
           <canvas class="gl" id="gl"></canvas>
           <div class="layer" id="lBefore"><img id="beforeImg" alt="시공 전 사진"><div class="empty" id="beforeEmpty"><span style="font-size:2.2em">📷</span><b>고객 욕실 사진을 올려 주세요</b><span>왼쪽 「사진 찍기 · 사진 고르기」</span></div></div>
           <div class="layer" id="lCmp"><div class="cmp" id="cmp"><img id="cmpB" alt="시공 전"><img class="after" id="cmpA" alt="시공 후"><div class="bar" id="cmpBar"></div></div></div>
-          <span class="tag b" id="tagB">시공 전</span><span class="tag a" id="tagA">시공 후 (예시)</span>
+          <div class="layer" id="lAi"><img id="aiImg" alt="AI 시공 후"></div>
+          <div class="spin" id="spin"><i></i><div id="spinT">제미나이가 시공 후 사진을 만드는 중…</div><small>보통 10~40초 걸려요</small></div>
+          <span class="tag b" id="tagB">시공 전</span><span class="tag a" id="tagA">시공 후 (예시)</span><span class="tag ai" id="tagAi" style="display:none">🤖 AI 시공 후 (예시)</span>
           <div class="hint" id="hint">👆 화면을 밀면 둘러볼 수 있어요 · 두 손가락 / 휠로 가까이</div>
           <div class="cap" id="cap"></div>
         </div>
@@ -160,12 +195,27 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
     </div>
   </div>
 </div>
+<div class="dlg" id="dAi"><div class="box">
+  <h3>⚙️ 제미나이 연결 (이 기기에만 저장)</h3>
+  <p class="muted" style="margin:0 0 6px">구글 AI Studio에서 만든 <b>API 키</b>를 넣어요. 키는 <b>이 태블릿에만</b> 저장되고, 웹앱 코드나 서버에는 남지 않아요.</p>
+  <ol>
+    <li>PC에서 <b>aistudio.google.com</b> → 구글 계정으로 로그인</li>
+    <li>왼쪽 <b>Get API key</b> → <b>Create API key</b> → 키 복사</li>
+    <li>이미지 만들기는 유료 사용이라 <b>결제(Billing) 설정</b>이 필요할 수 있어요 — 예산 알림(예: 월 1만원)도 같이 걸어 두세요</li>
+    <li>복사한 키를 아래에 붙여 넣고 <b>[연결 시험]</b></li>
+  </ol>
+  <input id="aiKey" type="password" autocomplete="off" placeholder="API 키 붙여 넣기">
+  <select id="aiModel"><option value="">모델: 연결 시험 후 자동 선택</option></select>
+  <p class="muted" id="aiDlgMsg" style="margin:6px 0 0"></p>
+  <div class="row2"><button class="btn" type="button" id="aiDel">키 지우기</button><button class="btn" type="button" id="aiTest">연결 시험</button><button class="btn pri" type="button" id="aiSave">저장</button><button class="btn" type="button" id="aiClose">닫기</button></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="sets.js?v=2"></script>
 <script src="vendor/three.min.js?v=r128"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
 const man = n => (n >= 1e4 ? Math.round(n / 1e4).toLocaleString('ko-KR') + '만' : Math.round(n).toLocaleString('ko-KR')) + '원';
 function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = 'none'; }, ms || 2600); }
@@ -421,13 +471,15 @@ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('
 function setMode(m) {
   ST.mode = m; const ph = ST.photos[ST.cur];
   document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  $('lBefore').classList.toggle('on', m === 'before'); $('lCmp').classList.toggle('on', m === 'cmp');
+  $('lBefore').classList.toggle('on', m === 'before'); $('lCmp').classList.toggle('on', m === 'cmp'); $('lAi').classList.toggle('on', m === 'ai');
+  const ai = AI.list[AI.cur]; if (m === 'ai' && !ai) { setMode('after'); return; } if (ai) $('aiImg').src = ai.url;
   $('beforeImg').style.display = ph ? 'block' : 'none'; $('beforeEmpty').style.display = ph ? 'none' : 'flex'; if (ph) $('beforeImg').src = ph;
-  $('tagB').style.display = m === 'after' ? 'none' : 'block'; $('tagA').style.display = m === 'before' ? 'none' : 'block';
+  const useAi = m === 'ai' || (m === 'cmp' && ai);
+  $('tagB').style.display = m === 'after' || m === 'ai' ? 'none' : 'block'; $('tagA').style.display = m === 'before' || useAi ? 'none' : 'block'; $('tagAi').style.display = useAi ? 'block' : 'none';
   $('cams').style.visibility = m === 'after' ? 'visible' : 'hidden'; $('hint').style.display = m === 'after' ? 'block' : 'none';
   if (m === 'cmp') {
     if (!ph) { toast('먼저 고객 욕실 사진을 올려 주세요'); setMode('after'); return; }
-    draw(); $('cmpB').src = ph; $('cmpA').src = cvs.toDataURL('image/jpeg', 0.9); cmpAt(cmpX);
+    draw(); $('cmpB').src = ph; $('cmpA').src = ai ? ai.url : cvs.toDataURL('image/jpeg', 0.9); cmpAt(cmpX);
   }
   caption();
 }
@@ -442,6 +494,8 @@ document.querySelectorAll('#cams button').forEach(b => b.addEventListener('click
 function priceOf(p) { return ST.t === '600' ? p.p600 : p.p; }
 function caption() {
   const p = pkgOf(ST.pkg);
+  const ai = AI.list[AI.cur];
+  if (ai && (ST.mode === 'ai' || ST.mode === 'cmp')) { $('cap').innerHTML = '<span><b>' + esc(ai.pkg) + '</b> · ' + esc(ai.look) + '</span><span><b>' + man(ai.price) + '</b></span>'; return; }
   $('cap').innerHTML = ST.mode === 'before' ? '<span>고객 욕실 · 시공 전</span>' : '<span><b>' + p.n + '</b> · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') + '</span><span><b>' + man(priceOf(p)) + '</b></span>';
 }
 function renderSide() {
@@ -471,7 +525,7 @@ document.querySelectorAll('#tsize button').forEach(b => b.addEventListener('clic
 
 /* ===== 이미지 저장: 시공 전 | 시공 후 + 패키지 · 금액 (이 기기 다운로드 폴더로) ===== */
 $('save').addEventListener('click', () => {
-  draw(); const after = new Image(); after.onload = () => {
+  draw(); const aiS = AI.list[AI.cur], useAi = aiS && (ST.mode === 'ai' || ST.mode === 'cmp'); const after = new Image(); after.onload = () => {
     const ph = ST.photos[ST.cur], p = pkgOf(ST.pkg), H = 900, pad = 24, head = 90, foot = 70;
     const fin = before => {
       const bw = before ? Math.round(H * before.width / before.height) : 0, aw = Math.round(H * after.width / after.height);
@@ -479,18 +533,18 @@ $('save').addEventListener('click', () => {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
       g.fillStyle = '#c8102e'; g.fillRect(0, 0, c.width, 8);
       g.fillStyle = '#1e1e1e'; g.font = '900 34px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillText('ACE 하드웨어 · 욕실 시공 미리보기', pad, 52);
-      g.font = '700 22px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#4a4a4a'; g.fillText(p.n + ' · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), pad, 80);
+      g.font = '700 22px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#4a4a4a'; g.fillText(useAi ? aiS.pkg + ' · ' + aiS.look : p.n + ' · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), pad, 80);
       let x = pad;
       const label = (t, col) => { g.fillStyle = col; g.font = '900 22px sans-serif'; const w = g.measureText(t).width + 24; g.fillRect(x + 12, head + 12, w, 36); g.fillStyle = '#fff'; g.fillText(t, x + 24, head + 38); };
       if (before) { g.drawImage(before, x, head, bw, H); label('시공 전', 'rgba(0,0,0,.65)'); x += bw + pad; }
-      g.drawImage(after, x, head, aw, H); label('시공 후 (예시)', '#c8102e');
-      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const pr = '패키지 ' + won(priceOf(p)) + ' (VAT 포함)'; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
-      g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText('※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
+      g.drawImage(after, x, head, aw, H); label(useAi ? 'AI 시공 후 (예시)' : '시공 후 (예시)', '#c8102e');
+      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const pr = '패키지 ' + won(useAi ? aiS.price : priceOf(p)) + ' (VAT 포함)'; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
+      g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText(useAi ? '※ AI로 만든 예시 사진이에요. 실제 시공 결과 · 제품 모양은 다를 수 있어요.' : '※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
       const a = document.createElement('a'); a.download = '욕실미리보기_' + p.no + '_' + new Date().toISOString().slice(0, 10) + '.jpg'; a.href = c.toDataURL('image/jpeg', 0.9); document.body.appendChild(a); a.click(); a.remove();
       toast('💾 이미지를 저장했어요 (다운로드 · 사진 앱)');
     };
     if (ph) { const b = new Image(); b.onload = () => fin(b); b.src = ph; } else fin(null);
-  }; after.src = cvs.toDataURL('image/jpeg', 0.92);
+  }; after.src = useAi ? aiS.url : cvs.toDataURL('image/jpeg', 0.92);
 });
 $('fsBtn').addEventListener('click', () => {
   const on = !document.body.classList.contains('fs'); document.body.classList.toggle('fs', on); $('fsBtn').textContent = on ? '✕ 닫기' : '⛶ 크게';
@@ -499,16 +553,114 @@ $('fsBtn').addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) { document.body.classList.remove('fs'); $('fsBtn').textContent = '⛶ 크게'; setTimeout(resize, 120); } });
 
+/* ===== 🤖 제미나이로 실사 '시공 후' 사진 만들기 =====
+   태블릿 → 구글(generativelanguage.googleapis.com) 직접. 키는 이 기기 localStorage에만 (코드 · 서버에 없음).
+   보내는 것: 고객 사진 1장 + (선택) 패키지 제품 사진 + 영어 지시문. 받는 것: 그림 1장 */
+const AI = { list: [], cur: -1, busy: false };
+const AIK = 'int.gemini.key', AIM = 'int.gemini.model';
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { } };
+const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
+const imgOf = it => { const f = it[2] ? it[2].toLowerCase().replace(/_/g, '-').replace('크롬', 'cr').replace('사틴', 'sa') : (BATH.imgByName || {})[it[1]]; return f ? 'board/p/' + f + '.jpg?v=2' : ''; };
+const WALL_EN = { white: 'glossy white ceramic', marble: 'warm beige marble-look porcelain with soft natural veins', gray: 'light gray concrete-look matte porcelain', sage: 'soft sage green ceramic' };
+const FLOOR_EN = { lgray: 'light gray stone-look matte', dgray: 'dark charcoal gray matte', greige: 'warm greige stone-look matte', wood: 'wood-look plank porcelain' };
+const FIN_EN = { chrome: 'polished chrome', brushed: 'brushed stainless steel', black: 'matte black' };
+const ROLE_EN = { '변기': 'toilet', '세면대': 'washbasin', '세면수전': 'basin faucet', '욕조수전': 'bath/shower mixer', '샤워수전': 'rain shower set' };
+function aiPrompt(refs) {
+  const p = pkgOf(ST.pkg), fin = FIN_EN[finishOf(p)], big = ST.t === '600', tub = has(p, '욕조수전');
+  const L = [
+    'The FIRST image is a photo of a customer\'s current bathroom. Edit it into a photorealistic photo of the SAME bathroom after a complete renovation.',
+    'Keep exactly the same camera position, angle, framing and room size. Keep windows, door and the overall layout where they are. Do not add new walls or rooms.',
+    'Walls: ' + WALL_EN[ST.wall] + ' tiles, ' + (big ? '600x600 mm' : '300x600 mm laid horizontally') + ', thin matching grout, floor to ceiling.',
+    'Floor: ' + FLOOR_EN[ST.floor] + ' tiles, ' + (ST.floor === 'wood' ? 'plank size' : big ? '600x600 mm' : '300x300 mm') + ', with a neat floor drain.',
+    tub ? 'Bath area: a clean white built-in bathtub with a wall-mounted ' + fin + ' bath/shower mixer and a hand shower on a slide bar.'
+        : 'Bath area: a walk-in shower with a frameless clear glass partition, a ' + fin + ' rain shower set and a linear floor drain (no bathtub).',
+    'Toilet: a white two-piece toilet. Washbasin: a white ceramic basin with a ' + fin + ' single-hole faucet, and a white mirror cabinet above it.',
+    'Accessories in ' + fin + ': towel bar and paper holder. Ceiling: clean white ceiling panels with recessed LED downlights and a ventilation fan.',
+    'Bright, soft, natural lighting. Photorealistic interior photo, high detail, no text, no watermark, no people.'
+  ];
+  if (refs.length) L.push('The following reference images show the exact products to use: ' + refs.map((r, i) => 'image ' + (i + 2) + ' = ' + r.en).join(', ') + '. Match their shape and finish as closely as possible.');
+  const ex = $('aiExtra').value.trim(); if (ex) L.push('Additional request from the customer (Korean): ' + ex);
+  return L.join('\n');
+}
+const toB64 = url => fetch(url).then(r => { if (!r.ok) throw new Error('제품 사진을 불러오지 못했어요'); return r.arrayBuffer(); }).then(buf => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); });
+async function aiModels(key) {
+  const r = await fetch(GAPI + 'models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(aiErr(r.status, j));
+  const ms = (j.models || []).filter(m => /image/i.test(m.name) && !/imagen/i.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name);
+  /* 새 버전 · flash 먼저 (값싸고 빠름) */
+  const ver = n => { const v = /gemini-(\d+(?:\.\d+)?)/.exec(n); return v ? Number(v[1]) : 0; };
+  return ms.sort((a, b) => (/preview|exp/.test(a) - /preview|exp/.test(b)) || (ver(b) - ver(a)) || (/flash/.test(b) - /flash/.test(a)));
+}
+function aiErr(st, j) {
+  const m = ((j && j.error && j.error.message) || '').slice(0, 160);
+  if (st === 400 && /API key/i.test(m)) return '키가 맞지 않아요. 다시 복사해 붙여 넣어 주세요.';
+  if (st === 403) return '이 키로는 쓸 수 없어요 (권한 · 사이트 제한 확인): ' + m;
+  if (st === 429) return '사용 한도에 걸렸어요. 결제(Billing) 설정이 안 됐거나 잠깐 많이 쓴 거예요. 잠시 후 다시 하거나 AI Studio에서 결제를 확인해 주세요.';
+  return '오류 ' + st + (m ? ': ' + m : '');
+}
+function aiState() {
+  const k = lsGet(AIK), m = lsGet(AIM);
+  $('aiKeyState').innerHTML = k ? '✅ 이 기기에 연결돼 있어요' + (m ? ' · ' + esc(m.replace('models/', '')) : '') : '⚠️ 아직 연결 안 됨 — 오른쪽 <b>⚙️ 설정</b>에서 키를 넣어 주세요';
+  $('mAi').hidden = !AI.list.length;
+}
+function renderAiThumbs() {
+  $('aiThumbs').innerHTML = AI.list.map((a, i) => '<button type="button" data-i="' + i + '"' + (i === AI.cur ? ' class="on"' : '') + ' title="' + esc(a.pkg) + '"><img src="' + a.url + '" alt="AI ' + (i + 1) + '"></button>').join('');
+  $('aiThumbs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { AI.cur = Number(b.dataset.i); renderAiThumbs(); setMode('ai'); }));
+  aiState();
+}
+$('aiGo').addEventListener('click', async () => {
+  if (AI.busy) return;
+  const key = lsGet(AIK), ph = ST.photos[ST.cur], st = $('aiSt');
+  st.className = 'st bad';
+  if (!ph) { st.textContent = '먼저 위에서 고객 욕실 사진을 올려 주세요.'; return; }
+  if (!key) { st.textContent = '⚙️ 설정에서 제미나이 키를 먼저 넣어 주세요.'; $('dAi').classList.add('on'); return; }
+  if (!$('aiOk').checked) { st.textContent = '고객 동의를 받았는지 체크해 주세요 (사진이 구글로 전송돼요).'; return; }
+  AI.busy = true; $('aiGo').disabled = true; $('spin').classList.add('on'); st.className = 'st muted'; st.textContent = '만드는 중…';
+  if (ST.mode !== 'before' && ST.mode !== 'ai') setMode('before');
+  try {
+    let model = lsGet(AIM);
+    if (!model) { const ms = await aiModels(key); if (!ms.length) throw new Error('이 키로 쓸 수 있는 이미지 모델이 없어요. AI Studio에서 결제 · 모델 사용 설정을 확인해 주세요.'); model = ms[0]; lsSet(AIM, model); }
+    const p = pkgOf(ST.pkg), refs = [];
+    if ($('aiRef').checked) for (const it of p.items) { const en = ROLE_EN[it[0]], u = imgOf(it); if (en && u && refs.length < 4) { try { refs.push({ en: en + ' (' + it[1] + ')', data: await toB64(u) }); } catch (e) { } } }
+    const parts = [{ text: aiPrompt(refs) }, { inline_data: { mime_type: 'image/jpeg', data: ph.split(',')[1] } }].concat(refs.map(r => ({ inline_data: { mime_type: 'image/jpeg', data: r.data } })));
+    const r = await fetch(GAPI + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(aiErr(r.status, j));
+    const out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).find(x => x.inlineData || x.inline_data);
+    if (!out) { const why = (j.promptFeedback && j.promptFeedback.blockReason) || (((j.candidates || [])[0] || {}).finishReason) || ''; const tx = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(x => x.text || '').join(' ').slice(0, 120); throw new Error('그림을 받지 못했어요' + (why ? ' (' + why + ')' : '') + (tx ? ' — ' + tx : '') + '. 한 번 더 눌러 보세요.'); }
+    const d = out.inlineData || out.inline_data;
+    AI.list.push({ url: 'data:' + (d.mimeType || d.mime_type || 'image/png') + ';base64,' + d.data, pkg: p.n, look: WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), price: priceOf(p) });
+    AI.cur = AI.list.length - 1; renderAiThumbs(); setMode('ai');
+    st.textContent = '✅ 만들었어요 (' + AI.list.length + '장째). 마음에 안 들면 추가 요청을 적고 다시 눌러 보세요.';
+  } catch (e) { st.className = 'st bad'; st.textContent = '⚠️ ' + (e.message || e); }
+  AI.busy = false; $('aiGo').disabled = false; $('spin').classList.remove('on');
+});
+/* 설정 창 */
+$('aiSet').addEventListener('click', () => { $('aiKey').value = lsGet(AIK); $('aiDlgMsg').textContent = ''; const m = lsGet(AIM); $('aiModel').innerHTML = '<option value="">모델: 연결 시험 후 자동 선택</option>' + (m ? '<option selected>' + esc(m) + '</option>' : ''); $('dAi').classList.add('on'); });
+$('aiClose').addEventListener('click', () => $('dAi').classList.remove('on'));
+$('aiDel').addEventListener('click', () => { lsSet(AIK, ''); lsSet(AIM, ''); $('aiKey').value = ''; $('aiDlgMsg').textContent = '이 기기에서 키를 지웠어요.'; aiState(); });
+$('aiTest').addEventListener('click', async () => {
+  const k = $('aiKey').value.trim(); if (!k) { $('aiDlgMsg').textContent = '키를 붙여 넣어 주세요.'; return; }
+  $('aiDlgMsg').textContent = '확인 중…';
+  try { const ms = await aiModels(k); if (!ms.length) { $('aiDlgMsg').textContent = '⚠️ 키는 맞지만 이미지 모델이 안 보여요. AI Studio에서 결제(Billing)를 확인해 주세요.'; return; }
+    $('aiModel').innerHTML = ms.map((m, i) => '<option' + (i === 0 ? ' selected' : '') + '>' + esc(m) + '</option>').join(''); $('aiDlgMsg').textContent = '✅ 연결됐어요. 이미지 모델 ' + ms.length + '개 — 맨 위 것을 써요. [저장]을 눌러 주세요.'; }
+  catch (e) { $('aiDlgMsg').textContent = '⚠️ ' + e.message; }
+});
+$('aiSave').addEventListener('click', () => { const k = $('aiKey').value.trim(); lsSet(AIK, k); lsSet(AIM, $('aiModel').value || ''); aiState(); $('dAi').classList.remove('on'); toast(k ? '✅ 이 기기에 제미나이 키를 저장했어요' : '키를 지웠어요'); });
+aiState();
+
 /* 시작: 샘플 A */
 if (!PKGS.length) toast('패키지 목록(sets.js)을 불러오지 못했어요', 5000);
 else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(location.hash) || [0, 0])[1])), s = SAMPLES[si]; ST.sample = si; Object.assign(ST, { pkg: s.pkg, wall: s.wall, floor: s.floor, t: s.t });   /* 주소 #s=1 → 샘플 B */ renderSide(); setCam('front'); build(); resize(); setMode('after'); }
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-04a';
+const BUILD = '2026-12-04b';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
-    if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && ST.photos.length) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
+    if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 10 * 60 * 1000); setTimeout(check, 3000); })();
 </script>
 <script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
