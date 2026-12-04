@@ -887,6 +887,8 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
   .sidenav .sn-h .sn-x { display: inline-block; }
   .sidenav .secnav button, .sidenav .secnav .pill { padding: 11px 12px; font-size: 1em; }
   .has-side .head-row .page-title { font-size: 17px; }
+  .has-side .head-row { justify-content: flex-start; }
+  .has-side .head-row .toolbar { margin-left: auto; }
 }
 @media print { .sidenav, .sn-open, .sn-dim { display: none !important; } .has-side { display: block !important; } }
 
@@ -1532,7 +1534,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-04c';
+const POS_BUILD = '2026-12-04d';
 (function () {
   let shown = false;
   const check = async () => {
