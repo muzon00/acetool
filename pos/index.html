@@ -1558,7 +1558,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05i';
+const POS_BUILD = '2026-12-05j';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3263,7 +3263,7 @@ function renderHome(d) {
     const lo = d.ym === ymOf(todayInt()) || d.ym === addMonths(ymOf(todayInt()), -1) ? lowDays(d.ym) : [];
     if (lo.length) $('homeAlert').insertAdjacentHTML('beforeend', '<div>⚠️ [알림] 매출이 평소의 40%도 안 되는 날: ' + lo.slice(0, 5).map(x => esc(dLabel(x.dd).slice(5)) + ' ' + eok(x.v) + ' (평소 ' + eok(x.avg) + ')').join(', ') + ' — 판매 파일이 일부만 올라갔는지 확인해 주세요.</div>');
     const wn = wkNag(); if (wn) { $('homeAlert').insertAdjacentHTML('beforeend', wn); const b = $('homeWk'); if (b) b.addEventListener('click', () => { show('admin'); showAdminTab('wk'); }); }
-    sgaNag();
+    /* sgaNag(); — 판관비 알림은 잠시 끔 (사용자 요청 2026-12-05) */
     const bn = backupNag(); if (bn) { $('homeAlert').insertAdjacentHTML('beforeend', bn); const b = $('homeBackup'); if (b) b.addEventListener('click', () => { show('admin'); showAdminTab('download'); }); }
   }
   /* 새 달 첫날처럼 이번 달 자료가 아직 없을 때: 안내 + 지난달 보기 */
@@ -8122,9 +8122,9 @@ function wkPrep(md) {
       return { k: 'erp', auto: true, ok, t: 'ERP 대조: 월 누적이 1원까지 맞나요?', s: e ? '마지막 대조 ' + mdLabel(e.d) + '까지 ' + (e.ok ? '✅ 같음' : '⚠️ ' + (e.diff > 0 ? '+' : '−') + won(Math.abs(e.diff)) + ' 차이') + (e.ok && sr && e.d < sr.to ? ' — ' + mdLabel(sr.to) + '까지 다시 대조해 주세요' : '') : '아직 대조 안 함 · 업로드 탭 맨 아래 🔎 ERP 대조 (클로드에게 "ERP 대조해 줘"도 돼요)', go: 'upload', gl: 'ERP 대조' }; })(),
     { k: 'plan', auto: true, ok: !late.length, t: '예정일이 지난 예정 매출이 정리됐나요?', s: late.length ? late.length + '건 · ' + eok(late.reduce((a, p) => a + (Number(p.amt) || 0), 0)) + ' 남아 있어요 (완료 · 날짜 변경 · 취소)' : '남은 것 없음', go: 'plans', gl: '예정 매출' },
     { k: 'sj', auto: true, ok: !!sj, soft: true, t: '수주팀 판매 자료를 이번 주 것까지 올렸나요?', s: sj ? '이번 달 자료 있음 (' + (VC.sj[cur].rows.length) + '줄)' : '없으면 POS 담당자 기준으로 계산돼요', go: 'vc', gl: '마감 회의' },
-    (() => { const pm = addMonths(cur, -1), has = !!(S.sga && S.sga[pm]); return { k: 'sga', auto: true, soft: true, ok: has, t: ymLabel(pm) + ' 판관비가 들어가 있나요?', s: has ? '들어가 있어요 (예상 영업이익 계산됨)' : '없으면 예상 영업이익 · BEP가 안 나와요', go: 'sga', gl: '판관비' }; })(),
+    false && (() => { const pm = addMonths(cur, -1), has = !!(S.sga && S.sga[pm]); return { k: 'sga', auto: true, soft: true, ok: has, t: ymLabel(pm) + ' 판관비가 들어가 있나요?', s: has ? '들어가 있어요 (예상 영업이익 계산됨)' : '없으면 예상 영업이익 · BEP가 안 나와요', go: 'sga', gl: '판관비' }; })(),
     { k: 'prev', t: '지난 회의 할 일을 확인했나요?', s: '아래 ⑤ 칸에서 한 것 · 못 한 것 표시', go: '', gl: '' }
-  ];
+  ].filter(Boolean);
 }
 async function loadWk() {
   const el = $('a-wk'); el.innerHTML = '<div class="card muted">주간 회의 자료를 만드는 중…</div>';
