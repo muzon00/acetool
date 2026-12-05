@@ -1555,7 +1555,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05b';
+const POS_BUILD = '2026-12-05c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7949,7 +7949,7 @@ async function mnProcess(o, say) {
   say('요약 · 할 일 정리하는 중…');
   const prev = mnPrevCtx(o.id);
   const prompt = '당신은 에이스 하드웨어 일산점 점장의 회의 비서입니다. 아래는 ' + dLabel(o.d) + ' ' + MN.KINDS[o.kind] + '(매출 점검 화상회의)를 받아 적은 글입니다.\n' +
-    (prev ? '\n[지난 회의록]\n' + prev + '\n' : '') + (o.ctx ? '\n[회의 당시 매출 현황]\n' + o.ctx + '\n' : '') +
+    (prev ? '\n[지난 회의록]\n' + prev + '\n' : '') + (o.ctx ? '\n[참고: 회의록을 만드는 지금의 이번 달 매출 현황]\n' + o.ctx + '\n' : '') +
     '\n아래 JSON으로만 답하세요. 모든 글은 한국어, 짧고 쉬운 말로. 회의에서 나오지 않은 내용은 지어내지 마세요.\n' +
     '{"title":"회의를 한 줄로","summary":["핵심 내용 3~7개"],"decisions":["회의에서 정한 것"],"todos":[{"t":"할 일","who":"담당(말한 경우만)","due":"기한(말한 경우만)"}],"numbers":["회의에서 나온 목표 · 금액 · 숫자 (말한 그대로, 무엇의 숫자인지)"],"followups":[{"t":"지난 회의 할 일이나 문제","status":"했음|진행 중|못 함|언급 없음"}],"issues":["다음 회의에서도 계속 봐야 할 문제"],"nextPrep":["다음 회의 전까지 점장이 준비 · 확인할 것 (구체적으로)"]}\n' +
     '\n[받아 적은 글]\n' + tr.slice(0, 400000);
@@ -8043,7 +8043,7 @@ function mnBind(el, rerender, ctx) {
     try {
       const b = writeBatch(db); b.set(doc(db, 'pos_minutes', m.id), rec); b.set(doc(db, 'pos_minutes_tr', m.id), { tr: m.tr.slice(0, 300000), at: serverTimestamp() }); await b.commit();
       MN.draft = null; await MN.load(true); toast('💾 회의록을 저장했어요'); rerender();
-    } catch (e) { toast('저장 실패: ' + errMsg(e) + (/permission/i.test(errMsg(e)) ? ' — Firestore 규칙에 pos_minutes를 추가해야 해요' : '')); $('mnSave').disabled = false; }
+    } catch (e) { toast('저장 실패: ' + errMsg(e) + (/permission|권한/i.test(errMsg(e)) ? ' — Firestore 규칙에 pos_minutes를 추가해야 해요' : '')); $('mnSave').disabled = false; }
   });
   if ($('mnCancel')) $('mnCancel').addEventListener('click', () => { if (confirm('정리한 결과를 버릴까요?')) { MN.draft = null; rerender(); } });
   el.querySelectorAll('[data-mntd]').forEach(c => c.addEventListener('change', async () => {
@@ -8199,7 +8199,7 @@ function renderWk() {
   const ML = MN.list || [];
   h += '<div class="card" id="wkMin"><h2>⑥ 🎙 회의 녹음 · 회의록 <small class="muted" style="font-weight:600">' + ML.length + '개</small></h2>' +
     '<p class="muted" style="margin-top:-4px">회의를 녹음해서 올리면 받아 적고 <b>핵심 · 정한 것 · 할 일 · 다음 회의 준비</b>로 정리해요. 지난 회의록과 이어서 보고, 다음 주 이 화면 맨 위 <b>🔮 이어 볼 것</b>에 나와요.</p>' +
-    (MN.err ? '<div class="banner bad">회의록을 불러오지 못했어요: ' + esc(MN.err) + (/permission/i.test(MN.err) ? ' — Firestore 규칙에 pos_minutes를 추가해 게시해 주세요.' : '') + '</div>' : '') +
+    (MN.err ? '<div class="banner bad">회의록을 불러오지 못했어요: ' + esc(MN.err) + (/permission|권한/i.test(MN.err) ? ' — Firestore 규칙에 pos_minutes를 추가해 게시해 주세요.' : '') + '</div>' : '') +
     (MN.draft ? mnEditHtml(MN.draft) : '<div class="mt-np">' + mnUploadHtml() + '</div>') +
     (ML.length ? '<h3 class="ea-h" style="margin-top:12px">지난 회의록</h3>' + ML.map((m, i) => mnCardHtml(m, i === 0)).join('') : '') + '</div>';
   el.innerHTML = h;
@@ -10086,7 +10086,7 @@ async function loadMembers() {
     if (!/^[A-Za-z0-9]{10,40}$/.test(uid)) { $('mbMsg').textContent = 'UID를 확인해 주세요 (Firebase 콘솔 › Authentication의 사용자 UID)'; return; }
     if (rl.some(x => x.uid === uid)) { $('mbMsg').textContent = '이미 등록된 계정이에요'; return; }
     try { await setDoc(doc(db, C.roles, uid), { role: 'sales', email: em, name: nm, at: serverTimestamp(), by: S.user.email || '' }); toast('✅ ' + (nm || em) + ' — 외판 담당으로 등록했어요'); loadMembers(); }
-    catch (e) { $('mbMsg').textContent = '등록 실패: ' + errMsg(e) + (/permission/i.test(errMsg(e)) ? ' — Firestore 규칙의 pos_roles에 sales 권한을 넣어 주세요' : ''); }
+    catch (e) { $('mbMsg').textContent = '등록 실패: ' + errMsg(e) + (/permission|권한/i.test(errMsg(e)) ? ' — Firestore 규칙의 pos_roles에 sales 권한을 넣어 주세요' : ''); }
   });
   el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => {
     const r = rl.find(x => x.uid === b.dataset.rm) || {};
