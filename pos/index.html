@@ -737,6 +737,8 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .mn-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; background: var(--surface); }
 .mn-card > summary { cursor: pointer; line-height: 1.6; } .mn-b { margin: 6px 0; } .mn-b ul { margin: 2px 0 0; padding-left: 1.2em; } .mn-fu { margin: 8px 0; }
 .mn-carry ul { margin: 2px 0 8px; padding-left: 1.2em; }
+.wk-q { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 3px; } .wk-q:first-of-type { border-top: 0; }
+.wk-q textarea { width: 100%; min-height: 44px; } .wk-auto { background: var(--surface2, var(--surface)); border-radius: 8px; padding: 4px 8px; font-size: .9em; }
 .wk-prep { display: grid; gap: 8px; }
 .wk-pi { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--surface); }
 .wk-pi.ok { background: color-mix(in srgb, var(--ok-ink) 7%, var(--surface)); }
@@ -1555,7 +1557,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05e';
+const POS_BUILD = '2026-12-05f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7937,6 +7939,7 @@ function mnPrevCtx(id) {
   return (MN.list || []).filter(m => m.id < id).slice(0, 3).map(m => '[' + dLabel(m.d) + ' ' + (MN.KINDS[m.kind] || '') + ']\n요약: ' + (m.sum || []).join(' / ') + '\n할 일: ' + (m.todos || []).map(t => t.t + (t.who ? '(' + t.who + ')' : '') + (t.done ? ' [완료]' : '')).join(' / ') + '\n계속 볼 문제: ' + (m.issues || []).join(' / ')).join('\n\n');
 }
 // 이미 정리된 회의록(JSON: 클로드가 Plaud 요약으로 만든 것 등)이면 Gemini 없이 바로 확인 화면으로
+const mnQs = v => (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? { q: x, a: '' } : { q: (x && x.q) || '', a: (x && (x.a || x.how)) || '' }).map(x => ({ q: cleanText(x.q, 200), a: cleanText(x.a, 300) })).filter(x => x.q).slice(0, 12);
 function mnFromJson(txt, o) {
   let j; try { j = JSON.parse(String(txt || '').trim()); } catch (e) { return null; }
   if (!j || typeof j !== 'object' || !(j.summary || j.sum)) return null;
@@ -7945,7 +7948,7 @@ function mnFromJson(txt, o) {
     id: o.id, d: o.d, kind: o.kind, title: cleanText(j.title || '', 120), sum: mnArr(j.summary || j.sum), dec: mnArr(j.decisions || j.dec),
     todos: (Array.isArray(j.todos) ? j.todos : []).map(t => typeof t === 'string' ? { t } : t).map(t => ({ t: cleanText(t.t || '', 200), who: cleanText(t.who || '', 30), due: cleanText(t.due || '', 30), done: !!t.done })).filter(t => t.t),
     nums: mnArr(j.numbers || j.nums), fu: (Array.isArray(j.followups) ? j.followups : []).map(x => ({ t: cleanText((x && x.t) || '', 200), st: cleanText((x && (x.status || x.st)) || '', 10) })).filter(x => x.t),
-    issues: mnArr(j.issues), next: mnArr(j.nextPrep || j.next), src: 'json', file: cleanText(j.file || o.fname || '정리된 회의록', 80), model: cleanText(j.model || '', 40), cut: false, tr: tr || '(원문 없음)'
+    issues: mnArr(j.issues), next: mnArr(j.nextPrep || j.next), qs: mnQs(j.questions || j.qs), src: 'json', file: cleanText(j.file || o.fname || '정리된 회의록', 80), model: cleanText(j.model || '', 40), cut: false, tr: tr || '(원문 없음)'
   };
 }
 async function mnProcess(o, say) {
@@ -7964,7 +7967,7 @@ async function mnProcess(o, say) {
   const prompt = '당신은 에이스 하드웨어 일산점 점장의 회의 비서입니다. 아래는 ' + dLabel(o.d) + ' ' + MN.KINDS[o.kind] + '(매출 점검 화상회의)를 받아 적은 글입니다.\n' +
     (prev ? '\n[지난 회의록]\n' + prev + '\n' : '') + (o.ctx ? '\n[참고: 회의록을 만드는 지금의 이번 달 매출 현황]\n' + o.ctx + '\n' : '') +
     '\n아래 JSON으로만 답하세요. 모든 글은 한국어, 짧고 쉬운 말로. 회의에서 나오지 않은 내용은 지어내지 마세요.\n' +
-    '{"title":"회의를 한 줄로","summary":["핵심 내용 3~7개"],"decisions":["회의에서 정한 것"],"todos":[{"t":"할 일","who":"담당(말한 경우만)","due":"기한(말한 경우만)"}],"numbers":["회의에서 나온 목표 · 금액 · 숫자 (말한 그대로, 무엇의 숫자인지)"],"followups":[{"t":"지난 회의 할 일이나 문제","status":"했음|진행 중|못 함|언급 없음"}],"issues":["다음 회의에서도 계속 봐야 할 문제"],"nextPrep":["다음 회의 전까지 점장이 준비 · 확인할 것 (구체적으로)"]}\n' +
+    '{"title":"회의를 한 줄로","summary":["핵심 내용 3~7개"],"decisions":["회의에서 정한 것"],"todos":[{"t":"할 일","who":"담당(말한 경우만)","due":"기한(말한 경우만)"}],"numbers":["회의에서 나온 목표 · 금액 · 숫자 (말한 그대로, 무엇의 숫자인지)"],"followups":[{"t":"지난 회의 할 일이나 문제","status":"했음|진행 중|못 함|언급 없음"}],"issues":["다음 회의에서도 계속 봐야 할 문제"],"nextPrep":["다음 회의 전까지 점장이 준비 · 확인할 것 (구체적으로)"],"questions":[{"q":"다음 회의에서 진행자가 일산점장에게 물어볼 만한 질문","a":"답을 준비하는 방법 · 필요한 자료"}]}\n' +
     '\n[받아 적은 글]\n' + tr.slice(0, 400000);
   const r2 = await mnGen(key, model, [{ text: prompt }], true, 8192);
   let j; try { j = JSON.parse(r2.t.replace(/^```(?:json)?|```$/g, '').trim()); } catch (e) { throw new Error('정리 결과를 읽지 못했어요. 다시 눌러 주세요.'); }
@@ -7972,7 +7975,7 @@ async function mnProcess(o, say) {
     id: o.id, d: o.d, kind: o.kind, title: cleanText(j.title || '', 120), sum: mnArr(j.summary), dec: mnArr(j.decisions),
     todos: (Array.isArray(j.todos) ? j.todos : []).map(t => typeof t === 'string' ? { t } : t).map(t => ({ t: cleanText(t.t || '', 200), who: cleanText(t.who || '', 30), due: cleanText(t.due || '', 30), done: false })).filter(t => t.t),
     nums: mnArr(j.numbers), fu: (Array.isArray(j.followups) ? j.followups : []).map(x => ({ t: cleanText((x && x.t) || '', 200), st: cleanText((x && x.status) || '', 10) })).filter(x => x.t),
-    issues: mnArr(j.issues), next: mnArr(j.nextPrep), src: o.file ? 'audio' : 'text', file: cleanText(o.file ? o.file.name : (o.fname || '붙여 넣은 글'), 80), model: model.replace(/^models\//, ''), cut, tr
+    issues: mnArr(j.issues), next: mnArr(j.nextPrep), qs: mnQs(j.questions), src: o.file ? 'audio' : 'text', file: cleanText(o.file ? o.file.name : (o.fname || '붙여 넣은 글'), 80), model: model.replace(/^models\//, ''), cut, tr
   };
 }
 // 기본 날짜: 오늘이 화요일이면 오늘, 아니면 지난 화요일
@@ -8052,7 +8055,7 @@ function mnBind(el, rerender, ctx) {
     const m = MN.draft; if (!m) return; $('mnSave').disabled = true;
     const rec = { d: m.d, kind: m.kind, title: cleanText($('mnET').value, 120), sum: mnLines($('mnES').value), dec: mnLines($('mnEDc').value),
       todos: mnLines($('mnETd').value).map(l => { const p = l.split(/\s*\/\s*/); return { t: cleanText(p[0], 200), who: cleanText(p[1] || '', 30), due: cleanText(p[2] || '', 30), done: false }; }).filter(t => t.t),
-      nums: mnLines($('mnEN').value), fu: m.fu, issues: mnLines($('mnEI').value), next: mnLines($('mnEX').value), src: m.src, file: m.file, model: m.model, trLen: m.tr.length, at: serverTimestamp(), by: (S.user && S.user.email) || '' };
+      nums: mnLines($('mnEN').value), fu: m.fu, issues: mnLines($('mnEI').value), next: mnLines($('mnEX').value), qs: m.qs || [], src: m.src, file: m.file, model: m.model, trLen: m.tr.length, at: serverTimestamp(), by: (S.user && S.user.email) || '' };
     try {
       const b = writeBatch(db); b.set(doc(db, 'pos_minutes', m.id), rec); b.set(doc(db, 'pos_minutes_tr', m.id), { tr: m.tr.slice(0, 300000), at: serverTimestamp() }); await b.commit();
       MN.draft = null; await MN.load(true); toast('💾 회의록을 저장했어요'); rerender();
@@ -8162,6 +8165,7 @@ function renderWk() {
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
+  h += wkQaHtml({ md, memo, d, T, expT, gap, E, tg, LW, PW, LT, wkPl, ym });
   h += mnCarryHtml(String(md));
 
   /* ① 회의 전 준비 */
@@ -8220,6 +8224,11 @@ function renderWk() {
 
   const save = async (patch, msg) => { await setDoc(doc(db, C.config, 'meet'), { [key]: Object.assign({}, patch, { at: serverTimestamp() }) }, { merge: true }); MT.memo[key] = Object.assign({}, MT.memo[key] || {}, patch); if (msg) toast(msg); };
   el.querySelectorAll('[data-wkgo]').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.wkgo)));
+  el.querySelectorAll('[data-wkq]').forEach(t => t.addEventListener('change', async () => {
+    const k = t.dataset.wkq, v = cleanText(t.value, 500);
+    try { await setDoc(doc(db, C.config, 'meet'), { [key]: { qa: { [k]: v ? v : deleteField() } } }, { merge: true }); MT.memo[key] = MT.memo[key] || {}; MT.memo[key].qa = Object.assign({}, MT.memo[key].qa || {}); if (v) MT.memo[key].qa[k] = v; else delete MT.memo[key].qa[k]; const pv = t.nextElementSibling; if (pv) pv.textContent = v ? '✍️ ' + v : ''; toast('답을 저장했어요'); }
+    catch (e) { toast('저장 실패: ' + errMsg(e)); }
+  }));
   el.querySelectorAll('[data-wkc]').forEach(c => c.addEventListener('change', async () => {
     try { await setDoc(doc(db, C.config, 'meet'), { [key]: { chk: { [c.dataset.wkc]: c.checked ? 1 : deleteField() } } }, { merge: true }); MT.memo[key] = MT.memo[key] || {}; MT.memo[key].chk = Object.assign({}, MT.memo[key].chk || {}); if (c.checked) MT.memo[key].chk[c.dataset.wkc] = 1; else delete MT.memo[key].chk[c.dataset.wkc]; renderWk(); }
     catch (e) { toast('저장 실패: ' + errMsg(e)); c.checked = !c.checked; }
@@ -8258,6 +8267,34 @@ function renderWk() {
     document.body.classList.add('mt-printing');
     setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50);
   });
+}
+/* ❓ 예상 질문 · 답 준비: ① 지난 회의에서 진행자가 늘 묻는 것(숫자는 자동 답) ② 회의록의 못 한 할 일 · 계속 볼 문제 ③ 회의록에 적어 둔 예상 질문
+   답은 pos_config/meet { 'w'+회의날짜: { qa: { 질문해시: 답 } } } */
+const wkH = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return 'q' + (h >>> 0).toString(36); };
+function wkQs(x) {
+  const W = mtWon, Q = [], Mm = (x.ym % 100) + '월', pr = v => v === null || v === undefined || !isFinite(v) ? '-' : pct(v);
+  const det = buildDetail(S.detail || {}, x.ym, x.d.lastDay), rN = det.net.n ? det.mar.n / det.net.n : null, rO = det.net.o ? det.mar.o / det.net.o : null, rT = (det.net.n + det.net.o) ? (det.mar.n + det.mar.o) / (det.net.n + det.net.o) : null;
+  const add = (q, why, auto) => Q.push({ q, why, auto: auto || '' });
+  add(Mm + ' 예상 마감액은? 목표 대비 몇 %인가요?', '회의마다 먼저 묻는 질문', x.expT != null ? '마감 예상 ' + W(x.expT) + (x.T ? ' · 목표 ' + W(x.T) + '의 ' + pct(x.expT / x.T, 0) + ' (' + (x.gap >= 0 ? '+' : '−') + W(Math.abs(x.gap)) + ')' : '') + ' · 지금까지 ' + W(x.d.cum.total) : '');
+  if (x.E && x.tg && (x.tg.n || x.tg.o)) { const gn = x.tg.n ? x.E.n - x.tg.n : null, go = x.tg.o ? x.E.o - x.tg.o : null;
+    add('목표보다 모자라거나 넘치는 원인은? (내판 · 외판 나눠서 숫자로)', '원인은 내판 · 외판으로 나눠 숫자로', '내판 예상 ' + W(x.E.n) + (gn != null ? ' (' + (gn >= 0 ? '+' : '−') + W(Math.abs(gn)) + ')' : '') + ' · 외판 예상 ' + W(x.E.o) + (go != null ? ' (' + (go >= 0 ? '+' : '−') + W(Math.abs(go)) + ')' : '')); }
+  add('남은 기간 실행안은? 언제까지 얼마를 더 만들 건가요?', '실행안은 언제 · 얼마로', (x.d.needPerDay != null && x.d.remainDays ? '남은 ' + x.d.remainDays + '영업일 하루 ' + W(x.d.needPerDay) + ' 필요 (지금 평균 ' + W(x.d.avgPerDay) + ')' : '') + (x.wkPl.length ? ' · 이번 주 예정 매출 ' + x.wkPl.length + '건 ' + W(x.wkPl.reduce((a, p) => a + (Number(p.amt) || 0), 0)) : ''));
+  add('매총율(이익률) 전망은? 외판 수주 때문에 떨어지지 않나요?', '외판 비중이 오르면 이익률이 내려가는지', rT != null ? '지금까지 매총율 ' + pr(rT) + ' (내판 ' + pr(rN) + ' · 외판 ' + pr(rO) + ')' + (x.tg && x.tg.gr != null ? ' · 목표 ' + x.tg.gr + '%' : '') : '');
+  if (x.LW.days) add('지난주 실적은? 전주보다 어땠나요?', '주간 회의 기본', W(x.LW.total) + (x.LT ? ' · 주간 목표의 ' + pct(x.LW.total / x.LT, 0) : '') + (x.PW.total ? ' · 전주 대비 ' + chgTxt(x.LW.total / x.PW.total - 1) : '') + ' (내판 ' + W(x.LW.n) + ' · 외판 ' + W(x.LW.o) + ')');
+  add('수주팀 견적은 몇 건이고 몇 건이 계약됐나요?', '견적 → 계약 전환율', '');
+  // 회의록: 내(일산 · 점장) 할 일 중 못 한 것, 계속 볼 문제, 적어 둔 예상 질문
+  const L = (MN.list || []).filter(m => m.id < String(x.md)).slice(0, 4), mine = w => !w || !/팀장|차장|부장|담당|대표|금천|용산|강남|퇴계원|전남/.test(w);   // 다른 사람 · 다른 점포 일이 아니면 내 일로
+  L.forEach(m => (m.todos || []).forEach(t => { if (!t.done && mine(t.who)) add('「' + t.t + '」 어떻게 됐나요?', mdLabel(m.d) + ' 회의 할 일' + (t.due ? ' · 기한 ' + t.due : ''), ''); }));
+  L.slice(0, 2).forEach(m => (m.issues || []).forEach(t => add('「' + t + '」 대책은?', mdLabel(m.d) + ' 회의에서 계속 볼 문제', '')));
+  L.slice(0, 2).forEach(m => (m.qs || []).forEach(o => add(o.q, mdLabel(m.d) + ' 회의록의 예상 질문', o.a ? '준비: ' + o.a : '')));
+  const seen = new Set(); return Q.filter(o => { const k = wkH(o.q); if (seen.has(k)) return false; seen.add(k); o.k = k; return true; });
+}
+function wkQaHtml(x) {
+  const Q = wkQs(x), qa = (x.memo && x.memo.qa) || {}, done = Q.filter(o => (qa[o.k] || '').trim()).length;
+  return '<div class="card"><h2>❓ 예상 질문 · 답 준비 <small class="muted" style="font-weight:600">' + Q.length + '개 · 답 적음 ' + done + '</small></h2>' +
+    '<p class="muted" style="margin-top:-4px">지난 회의에서 진행자가 물은 방식과 회의록의 할 일 · 문제로 뽑았어요. <b>💡 자동 답</b>은 지금 자료로 채운 숫자예요. 회의 전에 한 줄씩 답을 적어 두면 저절로 저장돼요.</p>' +
+    Q.map(o => '<div class="wk-q"><b>Q. ' + esc(o.q) + '</b><small class="muted">' + esc(o.why) + '</small>' + (o.auto ? '<div class="wk-auto">💡 ' + esc(o.auto) + '</div>' : '') +
+      '<textarea class="mt-np" data-wkq="' + o.k + '" rows="2" placeholder="내 답 (한두 줄)">' + esc(qa[o.k] || '') + '</textarea><div class="mt-pv">' + (qa[o.k] ? '✍️ ' + esc(qa[o.k]) : '') + '</div></div>').join('') + '</div>';
 }
 /* 홈 알림: 월요일 · 화요일 오전에 주간 회의 준비 */
 function wkNag() {
