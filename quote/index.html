@@ -403,10 +403,14 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
 @media screen and (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
+.qno { text-align: right; font-size: 12px; font-weight: 700; color: #333; align-self: end; letter-spacing: .3px; }
+.chd .qno { text-align: left; }
+.qstale { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 95; background: #fff8e1; border: 2px solid #f0b400; border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 94vw; color: #1e1e1e; }
+@media print { .qstale { display: none !important; } }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-11-29u';
+const BUILD = '2026-12-05a';
 (function () {
   let busy = false;
   async function check() {
@@ -772,6 +776,41 @@ async function xlSave(wb, name) {
 }
 const xPct = '0.0%';
 
+const qToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/* ===== 견적번호 (예: 261205-03) — 날짜 6자리 + 그날 이 기기에서 몇 번째. 품목이 들어간 견적서에만 붙고, 한 번 붙으면 그대로 ===== */
+const QNO = {
+  next(date) { const d = String(date || qToday()).replace(/-/g, '').slice(2, 8), k = 'qno.' + d, n = (Number(LS.get(k, 0)) || 0) + 1; LS.set(k, n); return d + '-' + String(n).padStart(2, '0'); },
+  ensure(doc, has, saveFn, date) { if (!doc) return ''; if (!doc.no && has) { doc.no = QNO.next(date || doc.date); if (saveFn) saveFn(); } return doc.no || ''; },
+  html: no => no ? '<div class="qno">No. ' + esc(no) + '</div>' : '<div></div>'
+};
+/* ===== 지난 날짜 견적 알림: 예전 견적이 열려 있으면 (예: 11/27 견적을 오늘 그대로 보내는 일 막기) ===== */
+function staleCheck(m) {
+  const old = $('qStale'); if (old) old.remove();
+  const td = qToday(); let date = '', has = false, who = '';
+  if (m === 'one') { const q = HOME.Q; date = q.date; has = (q.lines || []).some(l => String(l.n || '').trim()); who = q.to; }
+  else if (m === 'two') { const t = TWO.T; date = t.d1.date; has = (t.lines || []).some(l => String(l.n || '').trim()); who = t.d1.to; }
+  else { const x = LS.get('mgquote', null) || {}; date = x.date; has = (x.groups || []).length > 0; who = x.to; }
+  if (!has || !date || date >= td) return;
+  const el = document.createElement('div'); el.id = 'qStale'; el.className = 'qstale';
+  el.innerHTML = '<span>📅 지금 견적서는 <b>' + esc(date) + '</b> 견적이에요' + (who ? ' (' + esc(who) + ')' : '') + '.</span>' +
+    (m !== 'mg' ? '<button class="btn sm" type="button" data-s="new">💾 저장하고 새 견적</button>' : '') + '<button class="btn ghost sm" type="button" data-s="today">오늘 날짜로 계속</button><button class="btn ghost sm" type="button" data-s="x">닫기</button>';
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
+    const yes = fn => { const c = window.confirm; window.confirm = () => true; try { fn(); } finally { window.confirm = c; } };   /* 버튼 안의 "비울까요?" 확인은 이미 고른 것이라 건너뜀 */
+    if (k === 'new') {
+      if (m === 'one') { $('hQSave').click(); yes(() => $('hQNew').click()); }
+      else { $('tSave').click(); yes(() => $('tClear').click()); }
+      toast('💾 지난 견적은 저장했어요 — 새 견적은 오늘 날짜예요');
+    } else if (k === 'today') {
+      if (m === 'one') { const q = HOME.Q; q.date = td; q.no = ''; LS.set('hquote', q); HOME.render(); }
+      else if (m === 'two') { const t = TWO.T; t.d1.date = td; t.d1.no = ''; if (t.d2.date) t.d2.date = td; t.d2.no = ''; LS.set('h2quote', t); TWO.render(); }
+      else { $('mgDate').value = td; $('mgDate').dispatchEvent(new Event('input')); }
+      toast('📅 오늘 날짜로 바꿨어요' + (m !== 'mg' ? ' (견적번호도 오늘 번호로)' : ''));
+    }
+    el.remove();
+  });
+  document.body.appendChild(el);
+}
 const HOME = (() => {
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const blankLine = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', m: '' });
@@ -905,7 +944,8 @@ function docHtml(T) {
   const memo = Q.memo || '';
   const kv = (k, v) => '<div class="kv"><span>' + k + '</span><span>' + esc(v) + '</span></div>';
   const L = DKL(Q.dk);
-  return '<div class="hdoc"><div class="qhd"><div class="logo"><b>ACE</b> <i>Hardware</i></div><h1>' + L.t + '</h1><div></div></div>' +
+  const qno = QNO.ensure(Q, T.res.some(r => !r.skip && !r.err), qSaveDraft);
+  return '<div class="hdoc"><div class="qhd"><div class="logo"><b>ACE</b> <i>Hardware</i></div><h1>' + L.t + '</h1>' + QNO.html(qno) + '</div>' +
     '<div class="qtop"><div class="l"><div class="to">' + esc(Q.to || '(받는 분)') + '</div>' + kv(L.d + ' :', ds) + kv('현장명 :', Q.site) + kv('담당자 :', Q.cman) + kv('연락처 :', Q.ctel) + '<div class="say">' + L.say + '</div></div>' +
     '<table><tr><th>사업자번호</th><td>' + esc(SUP.biz) + '</td></tr><tr><th>상호 (법인명)</th><td>' + esc(SUP.name) + (SUP.seal ? '<img class="seal" src="' + SUP.seal + '" alt="직인">' : '') + '</td></tr><tr><th>사업장 주소</th><td>' + esc(SUP.addr) + '</td></tr><tr><th>담 당 자</th><td>' + esc(SUP.mgr) + '</td></tr><tr><th>전화번호</th><td>' + esc(SUP.tel) + '</td></tr><tr><th>F A X</th><td>' + esc(SUP.fax) + '</td></tr><tr><th>E-MAIL</th><td>' + esc(SUP.email) + '</td></tr></table></div>' +
     '<div class="amtline">금 &nbsp; 액 &nbsp; : <span>일금 ' + hangulWon(T.total) + '원정</span> <span>(₩' + won(T.total) + '/부가세 포함)</span></div>' +
@@ -970,7 +1010,7 @@ function lib(src, ok) {
   if (!LIBP[src]) LIBP[src] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok() ? res() : rej(new Error('x')); sc.onerror = () => { LIBP[src] = null; rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(sc); });
   return LIBP[src];
 }
-const fileBase = () => DKL(Q.dk).h + '_' + String(Q.to || '거래처').replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + (Q.date || today());
+const fileBase = () => DKL(Q.dk).h + '_' + String(Q.to || '거래처').replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + (Q.date || today()) + (Q.no ? '_No' + Q.no : '');
 async function docCanvas(T) {
   await lib('vendor/html2canvas.min.js?v=1.4.1', () => window.html2canvas);
   const box = document.createElement('div');
@@ -1222,7 +1262,8 @@ const TWO = (() => {
       rows.push('<tr><td class="c">' + (rows.length + 1) + '</td><td>' + esc(l.n) + '</td><td>' + esc(l.sp) + '</td><td class="c">' + esc(l.u) + '</td><td class="r">' + fmtQ(r.q) + '</td><td class="r">' + won(p) + '</td><td class="r">' + won(a) + '</td><td class="r">' + won(v) + '</td><td class="r">' + won(inc) + '</td><td class="c">' + esc(l.m) + '</td></tr>'); });
     while (rows.length < 10) rows.push('<tr><td class="c">' + (rows.length + 1) + '</td><td></td><td></td><td></td><td></td><td></td><td class="r">-</td><td class="r">-</td><td class="r">-</td><td></td></tr>');
     const box = (lab, X, seal) => '<table class="cbx"><tr><th class="vl" rowspan="5">' + lab.split('').join('<br>') + '</th><th>사업자명</th><td colspan="3" class="nm">' + esc(X.name) + (seal ? '<img class="seal" src="' + seal + '" alt="">' : '') + '</td></tr><tr><th>사업자번호</th><td>' + esc(X.biz) + '</td><th>대표자</th><td>' + esc(X.ceo) + '</td></tr><tr><th>주소</th><td colspan="3">' + esc(X.addr) + '</td></tr><tr><th>전화번호</th><td>' + esc(X.tel) + '</td><th>팩 스</th><td>' + esc(X.fax) + '</td></tr><tr><th>업 태</th><td>' + esc(X.btype) + '</td><th>업 종</th><td>' + esc(X.bitem) + '</td></tr></table>';
-    return '<div class="cdoc"><div class="chd"><div></div><h1>' + DKL(D.dk).t + '</h1><div class="clogo">' + (D.logo ? '<img src="' + LOGO_EA + '" alt="EUGENE · ACE Hardware">' : '') + '</div></div>' +
+    const qno = QNO.ensure(w === 1 ? T.d1 : T.d2, O.res.some(r => !r.skip && !r.err), save, D.date);
+    return '<div class="cdoc"><div class="chd">' + QNO.html(qno) + '<h1>' + DKL(D.dk).t + '</h1><div class="clogo">' + (D.logo ? '<img src="' + LOGO_EA + '" alt="EUGENE · ACE Hardware">' : '') + '</div></div>' +
       '<div class="cbs">' + box('공급자', A, w === 1 ? A.seal : '') + box('공급받는자', B, '') + '</div>' +
       '<table class="csum"><tr><th style="width:62px">작성년</th><th style="width:40px">월</th><th style="width:40px">일</th><th>합계금액</th><th>공급가액</th><th>세액</th><th>현 장 명</th></tr><tr><td class="c"><b>' + esc(dd[0] || '') + '</b></td><td class="c"><b>' + (dd[1] ? Number(dd[1]) : '') + '</b></td><td class="c"><b>' + (dd[2] ? Number(dd[2]) : '') + '</b></td><td class="r"><b>' + won(st) + '</b></td><td class="r"><b>' + won(sa) + '</b></td><td class="r"><b>' + won(sv) + '</b></td><td class="c"><b>' + esc(D.site) + '</b></td></tr></table>' +
       '<table class="cit"><tr><th style="width:36px">순번</th><th>제 품 명</th><th style="width:118px">규격</th><th style="width:40px">단위</th><th style="width:48px">수량</th><th style="width:62px">단가</th><th style="width:78px">공급가액</th><th style="width:66px">부가세</th><th style="width:80px">합계</th><th style="width:96px">비 고</th></tr>' + rows.join('') +
@@ -1237,8 +1278,8 @@ const TWO = (() => {
       rows.push('<tr><td class="c">' + esc(l.code) + '</td><td class="c">' + esc(l.n) + '</td><td class="c">' + esc(l.br) + '</td><td class="c">' + esc(l.sp) + '</td><td class="r">' + won(p) + '</td><td class="c">' + fmtQ(r.q) + (l.u ? ' ' + esc(l.u) : '') + '</td><td class="r">' + won(a) + '</td><td class="r">' + won(inc) + '</td><td class="c" style="font-size:11px">' + esc(l.m) + '</td></tr>'); });
     while (rows.length < 15) rows.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td class="r">-</td><td></td><td class="r">-</td><td class="r">-</td><td></td></tr>');
     const sup = w === 1 ? O.s1 : O.s2, tot = w === 1 ? O.i1 : O.i2, kv = (k, v) => '<div class="kv"><span>' + k + '</span><span>' + esc(v) + '</span></div>';
-    const L = DKL(D.dk);
-    return '<div class="hdoc"><div class="qhd"><div class="logo">' + (D.logo ? '<b>ACE</b> <i>Hardware</i>' : '') + '</div><h1>' + L.t + '</h1><div></div></div>' +
+    const L = DKL(D.dk), qno = QNO.ensure(w === 1 ? T.d1 : T.d2, O.res.some(r => !r.skip && !r.err), save, D.date);
+    return '<div class="hdoc"><div class="qhd"><div class="logo">' + (D.logo ? '<b>ACE</b> <i>Hardware</i>' : '') + '</div><h1>' + L.t + '</h1>' + QNO.html(qno) + '</div>' +
       '<div class="qtop"><div class="l"><div class="to">' + esc(D.to || '(받는 분)') + '</div>' + kv(L.d + ' :', ds) + kv('현장명 :', D.site) + kv('담당자 :', D.cman) + kv('연락처 :', D.ctel) + '<div class="say">' + L.say + '</div></div>' +
       '<table><tr><th>사업자번호</th><td>' + esc(S.biz) + '</td></tr><tr><th>상호 (법인명)</th><td>' + esc(S.name) + (w === 1 && S.seal ? '<img class="seal" src="' + S.seal + '" alt="직인">' : '') + '</td></tr><tr><th>사업장 주소</th><td>' + esc(S.addr) + '</td></tr><tr><th>담 당 자</th><td>' + esc(S.mgr) + '</td></tr><tr><th>전화번호</th><td>' + esc(S.tel) + '</td></tr><tr><th>F A X</th><td>' + esc(S.fax) + '</td></tr><tr><th>E-MAIL</th><td>' + esc(S.email) + '</td></tr></table></div>' +
       '<div class="amtline">금 &nbsp; 액 &nbsp; : <span>일금 ' + hangulWon(tot) + '원정</span> <span>(₩' + won(tot) + '/부가세 포함)</span></div>' +
@@ -1288,7 +1329,7 @@ const TWO = (() => {
   }
   const LIBP = {};
   function lib(src, ok) { if (ok()) return Promise.resolve(); if (!LIBP[src]) LIBP[src] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok() ? res() : rej(new Error('x')); sc.onerror = () => { LIBP[src] = null; rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(sc); }); return LIBP[src]; }
-  const base = w => (w === 1 ? '1차' : '최종') + DKL((w === 1 ? T.d1 : T.d2).dk).h + '_' + String((w === 1 ? T.d1 : T.d2).to || '거래처').replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + ((w === 1 ? T.d1 : T.d2).date || today());
+  const base = w => (w === 1 ? '1차' : '최종') + DKL((w === 1 ? T.d1 : T.d2).dk).h + '_' + String((w === 1 ? T.d1 : T.d2).to || '거래처').replace(/[\\/:*?"<>|\s]+/g, '_') + '_' + ((w === 1 ? T.d1 : T.d2).date || today()) + ((w === 1 ? T.d1 : T.d2).no ? '_No' + (w === 1 ? T.d1 : T.d2).no : '');
   async function canvasOf(w, O) {
     await lib('vendor/html2canvas.min.js?v=1.4.1', () => window.html2canvas);
     const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff;'; box.innerHTML = docHtml(w, O); document.body.appendChild(box);
@@ -1884,6 +1925,7 @@ function showMode(m) {
   $('t-hq').classList.toggle('hide', m !== 'one'); $('t-two').classList.toggle('hide', m !== 'two'); $('t-mg').classList.toggle('hide', m !== 'mg');
   document.querySelectorAll('#qmode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   LS.set('qmode', m); if (m === 'two') TWO.render(); else if (m === 'mg') MERGE.render(); else HOME.render();
+  setTimeout(() => staleCheck(m), 300);
 }
 $('qmode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showMode(b.dataset.m); });
 
