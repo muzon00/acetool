@@ -1555,7 +1555,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05c';
+const POS_BUILD = '2026-12-05d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7936,7 +7936,20 @@ const mnArr = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? x : (x 
 function mnPrevCtx(id) {
   return (MN.list || []).filter(m => m.id < id).slice(0, 3).map(m => '[' + dLabel(m.d) + ' ' + (MN.KINDS[m.kind] || '') + ']\n요약: ' + (m.sum || []).join(' / ') + '\n할 일: ' + (m.todos || []).map(t => t.t + (t.who ? '(' + t.who + ')' : '') + (t.done ? ' [완료]' : '')).join(' / ') + '\n계속 볼 문제: ' + (m.issues || []).join(' / ')).join('\n\n');
 }
+// 이미 정리된 회의록(JSON: 클로드가 Plaud 요약으로 만든 것 등)이면 Gemini 없이 바로 확인 화면으로
+function mnFromJson(txt, o) {
+  let j; try { j = JSON.parse(String(txt || '').trim()); } catch (e) { return null; }
+  if (!j || typeof j !== 'object' || !(j.summary || j.sum)) return null;
+  const tr = String(j.tr || j.source || '').slice(0, 300000);
+  return {
+    id: o.id, d: o.d, kind: o.kind, title: cleanText(j.title || '', 120), sum: mnArr(j.summary || j.sum), dec: mnArr(j.decisions || j.dec),
+    todos: (Array.isArray(j.todos) ? j.todos : []).map(t => typeof t === 'string' ? { t } : t).map(t => ({ t: cleanText(t.t || '', 200), who: cleanText(t.who || '', 30), due: cleanText(t.due || '', 30), done: !!t.done })).filter(t => t.t),
+    nums: mnArr(j.numbers || j.nums), fu: (Array.isArray(j.followups) ? j.followups : []).map(x => ({ t: cleanText((x && x.t) || '', 200), st: cleanText((x && (x.status || x.st)) || '', 10) })).filter(x => x.t),
+    issues: mnArr(j.issues), next: mnArr(j.nextPrep || j.next), src: 'json', file: cleanText(j.file || o.fname || '정리된 회의록', 80), model: cleanText(j.model || '', 40), cut: false, tr: tr || '(원문 없음)'
+  };
+}
 async function mnProcess(o, say) {
+  const pre = o.text && mnFromJson(o.text, o); if (pre) return pre;
   const key = mnKey(); if (!key) throw new Error('Gemini 키가 없어요. 아래에 키를 넣어 주세요.');
   const model = await mnModel(key); let tr = o.text || '', cut = false;
   if (o.file) {
@@ -7968,8 +7981,8 @@ function mnUploadHtml() {
   const key = mnKey(), dd = mnDefDay();
   return '<div class="mn-up">' +
     '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>회의 날짜<input type="date" id="mnD" value="' + dLabel(dd) + '"></label><label>종류<select id="mnK">' + Object.keys(MN.KINDS).map(k => '<option value="' + k + '">' + MN.KINDS[k] + '</option>').join('') + '</select></label></div>' +
-    '<label class="mn-drop" id="mnDrop"><input type="file" id="mnF" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.amr,.3gp,.txt,.md,.srt,.vtt" hidden><b>🎙 녹음 파일 또는 받아 적은 글(.txt) 고르기</b><small>여기로 끌어다 놓아도 돼요 · 폰에서는 녹음 앱의 파일을 바로 고르세요</small><span id="mnFn"></span></label>' +
-    '<details><summary class="muted">또는 글을 붙여 넣기 (클로바노트 · 갤럭시 · 아이폰 녹음 앱의 텍스트 변환 결과)</summary><textarea id="mnTx" class="mt-memo" placeholder="받아 적은 회의 내용을 붙여 넣으세요"></textarea></details>' +
+    '<label class="mn-drop" id="mnDrop"><input type="file" id="mnF" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.amr,.3gp,.txt,.md,.srt,.vtt,.json" hidden><b>🎙 녹음 파일 또는 받아 적은 글(.txt) 고르기</b><small>여기로 끌어다 놓아도 돼요 · 폰에서는 녹음 앱의 파일을 바로 고르세요</small><span id="mnFn"></span></label>' +
+    '<details><summary class="muted">또는 글을 붙여 넣기 (Plaud · 클로바노트 · 녹음 앱의 받아 적은 글, 또는 클로드가 정리한 회의록)</summary><textarea id="mnTx" class="mt-memo" placeholder="받아 적은 회의 내용을 붙여 넣으세요"></textarea></details>' +
     (key ? '' : '<div class="banner warn" style="margin-top:8px">🔑 이 기기에 Gemini 키가 없어요. 인테리어 · 장기재고와 같은 키예요. <input id="mnKeyIn" placeholder="AIza…" autocomplete="off" style="width:220px"> <button type="button" class="btn sm" id="mnKeySave">이 기기에 저장</button></div>') +
     '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="mnGo">📝 회의록 만들기</button><span class="muted" id="mnMsg"></span></div>' +
     '<p class="muted" style="margin:8px 0 0;font-size:.85em">🔒 녹음은 글로 바꾸려고 <b>Google Gemini</b>로 보내고, <b>녹음 파일 자체는 저장하지 않아요</b>(글로 바꾼 내용과 요약만 관리자만 볼 수 있게 저장). 회사 숫자가 들어가니 <b>결제(유료) 설정된 키</b>를 쓰세요 — 무료 키는 구글이 서비스 개선에 쓸 수 있어요. 원본 녹음은 폰 · PC에 따로 보관하세요.</p></div>';
@@ -8024,7 +8037,7 @@ function mnBind(el, rerender, ctx) {
     if (!ds) { toast('회의 날짜를 골라 주세요'); return; } if (!f && !tx) { toast('녹음 파일을 고르거나 글을 붙여 넣어 주세요'); return; }
     const d = Number(ds.replace(/-/g, '')), kind = $('mnK').value, id = d + kind;
     if ((MN.list || []).some(m => m.id === id) && !confirm(dLabel(d) + ' ' + MN.KINDS[kind] + ' 회의록이 이미 있어요. 새로 만들어 바꿀까요?')) return;
-    const isText = f && (/^text\//.test(f.type) || /\.(txt|md|srt|vtt)$/i.test(f.name));
+    const isText = f && (/^text\/|json/.test(f.type) || /\.(txt|md|srt|vtt|json)$/i.test(f.name));
     if (f && !isText && !/^audio\/|^video\//.test(f.type) && !/\.(m4a|mp3|wav|aac|ogg|webm|amr|3gp)$/i.test(f.name)) { toast('녹음 파일(m4a · mp3 · wav 등)이나 .txt 파일을 올려 주세요'); return; }
     MN.busy = true; $('mnGo').disabled = true;
     try {
