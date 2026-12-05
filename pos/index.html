@@ -1555,7 +1555,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05d';
+const POS_BUILD = '2026-12-05e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7930,7 +7930,7 @@ async function mnUpload(key, file, say) {
   if (f.state && f.state !== 'ACTIVE') throw new Error('Gemini가 녹음 파일을 읽지 못했어요 (' + f.state + ')');
   return { file_data: { mime_type: f.mimeType || mime, file_uri: f.uri } };
 }
-const mnLines = v => String(v || '').split(/\n/).map(x => x.replace(/^\s*[-·•*\d.)]+\s*/, '').trim()).filter(Boolean);
+const mnLines = v => String(v || '').split(/\n/).map(x => x.replace(/^\s*(?:[-·•*]+|\d{1,2}[.)])\s+/, '').trim()).filter(Boolean);   // 줄 앞 글머리표 · '1.' 번호만 뗌 (65,800원 · 2027년 같은 숫자는 그대로)
 const mnArr = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? x : (x && x.t) || '').map(x => cleanText(x, 300)).filter(Boolean) : [];
 // 지난 회의록 요약을 다음 정리에 같이 보냄 (이어지는 일 확인용)
 function mnPrevCtx(id) {
