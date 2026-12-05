@@ -730,6 +730,13 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 @media print { body.vc-printing #a-vc .vc-yrs { grid-template-columns: repeat(3, 1fr) !important; gap: 5px !important; } body.vc-printing #a-vc .vc-yr { padding: 3px 5px !important; border-radius: 6px; } body.vc-printing #a-vc .vc-yr h3 { font-size: 10px !important; } }
 .vc-grp { display: grid; gap: 4px; padding: 8px 12px; border-radius: 12px; background: var(--surface2, var(--bg)); margin: 6px 0; font-size: .92em; } .vc-grp label { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
 .vc-up { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border: 1px dashed var(--s2); border-radius: 12px; margin: 0 0 10px; font-size: .92em; } .vc-up > span { flex: 1; min-width: 220px; }
+.mn-drop { display: grid; gap: 2px; place-items: center; text-align: center; border: 2px dashed var(--line); border-radius: 14px; padding: 18px 12px; margin-top: 10px; cursor: pointer; background: var(--surface2, var(--surface)); }
+.mn-drop.on { border-color: var(--accent, #2563eb); } .mn-drop small { color: var(--ink3); } .mn-drop span { font-weight: 700; color: var(--accent, #2563eb); }
+.mn-ed { display: grid; gap: 4px; margin: 8px 0; } .mn-ed textarea { min-height: 70px; width: 100%; } .mn-ed input { width: 100%; }
+.mn-tr { white-space: pre-wrap; word-break: break-all; max-height: 360px; overflow: auto; background: var(--surface2, var(--surface)); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: .85em; }
+.mn-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; background: var(--surface); }
+.mn-card > summary { cursor: pointer; line-height: 1.6; } .mn-b { margin: 6px 0; } .mn-b ul { margin: 2px 0 0; padding-left: 1.2em; } .mn-fu { margin: 8px 0; }
+.mn-carry ul { margin: 2px 0 8px; padding-left: 1.2em; }
 .wk-prep { display: grid; gap: 8px; }
 .wk-pi { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--surface); }
 .wk-pi.ok { background: color-mix(in srgb, var(--ok-ink) 7%, var(--surface)); }
@@ -767,7 +774,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
   body.mt-printing #a-meet .card, body.mt-printing #a-next .card { break-inside: avoid; box-shadow: none; }
   body.mt-printing #a-next textarea { display: none !important; }
   body.mt-printing #a-vc .card, body.mt-printing #a-wk .card { break-inside: avoid; box-shadow: none; }
-  body.mt-printing #a-wk textarea { display: none !important; }
+  body.mt-printing #a-wk textarea, body.mt-printing #a-wk .mn-tr, body.mt-printing #a-wk .mn-draft { display: none !important; }
 }
 @media print {
   body.tp-printing > *:not(#printArea) { display: none !important; }
@@ -1548,7 +1555,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05a';
+const POS_BUILD = '2026-12-05b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2097,6 +2104,15 @@ async function summaryFor(ym, force) {
 
 /* 업로드: 월별 문서에 날짜 단위로 교체 저장 (트랜잭션) */
 // 저장 진행 상황 글자 (여러 파일 한꺼번에 올릴 때는 칸이 없을 수 있음)
+// 다시 올려서 금액이 바뀐 날 (예: 나중에 취소 · 반품이 반영됨)
+function regDiffHtml(ch) {
+  const ks = Object.keys(ch || {}).map(Number).sort((a, b) => a - b); if (!ks.length) return '';
+  const tot = ks.reduce((a, k) => a + ch[k].now - ch[k].old, 0), sg = v => (v >= 0 ? '+' : '−') + won(Math.abs(v));
+  return '<div class="banner warn" style="margin-top:8px">🔁 <b>다시 올려서 금액이 바뀐 날 ' + ks.length + '일</b> (합계 ' + sg(tot) + ')' +
+    table(['날짜', '전에 있던 금액', '새 파일 금액', '차이'], ks.map(k => [dLabel(k) + '(' + DOWK[dowOf(k)] + ')', won(ch[k].old), won(ch[k].now), '<b>' + sg(ch[k].now - ch[k].old) + '</b>'])) +
+    '<small class="muted">줄어들었으면 보통 나중에 취소 · 반품이 반영된 거예요. ERP 대조로 한 번 더 확인하세요.</small></div>';
+}
+function regDiffTxt(ch) { const ks = Object.keys(ch || {}); if (!ks.length) return ''; const t = ks.reduce((a, k) => a + ch[k].now - ch[k].old, 0); return ' · 🔁 바뀐 날 ' + ks.map(k => mdLabel(Number(k))).join(', ') + ' (' + (t >= 0 ? '+' : '−') + won(Math.abs(t)) + ')'; }
 function regMsg(t) { const el = $('regMsg'); if (el) el.textContent = t; }
 async function registerParsed(p) {
   if (p.stats.badNum) throw new Error('금액을 숫자로 읽을 수 없는 줄이 ' + p.stats.badNum + '개 있어 등록하지 않았습니다');
@@ -2108,7 +2124,7 @@ async function registerParsed(p) {
     if (!byYm[ym][d]) byYm[ym][d] = [];
     byYm[ym][d].push({ g: r[1] === '내판' ? 'n' : 'o', m: r[2] || '', c: r[3] || '', k: r[4] || '', n: Math.round(r[5]), r: Math.round(r[6]) });
   });
-  let removed = 0;
+  let removed = 0; const changes = {};   // 이미 있던 날짜를 다시 올렸을 때 전 · 후 금액
   const yms = Object.keys(byYm).sort();
   for (let i = 0; i < yms.length; i++) {
     const ym = yms[i];
@@ -2120,6 +2136,7 @@ async function registerParsed(p) {
       const top = dS.exists() ? Object.assign({}, dS.data().top || {}) : {};  // 날짜별 고객 매출 상위 3 (관리자 화면)
       const sum = sS.exists() ? Object.assign({}, sS.data().days || {}) : {};
       let rm = 0;
+      Object.keys(byYm[ym]).forEach(day => { const k = Number(ym) * 100 + Number(day); delete changes[k]; if (sum[day]) changes[k] = { old: (Number(sum[day].n) || 0) + (Number(sum[day].o) || 0) }; });
       Object.keys(byYm[ym]).forEach(day => {
         if (det[day]) rm += det[day].length;
         det[day] = byYm[ym][day];
@@ -2170,7 +2187,8 @@ async function registerParsed(p) {
     at: serverTimestamp(), by: S.user.email || '', file: cleanText(p.name, 120), from: dates[0] || 0, to: dates[dates.length - 1] || 0,
     usedRows: p.stats.usedRows, fileNet: p.stats.totalNet, savedNet: saved, match, bad: bad.slice(0, 20)
   });
-  return { removed, verify: { fileNet: p.stats.totalNet, savedNet: saved, match, bad } };
+  Object.keys(changes).forEach(k => { const w = want[k] || { n: 0, o: 0 }; changes[k].now = w.n + w.o; if (changes[k].now === changes[k].old) delete changes[k]; });
+  return { removed, changes, verify: { fileNet: p.stats.totalNet, savedNet: saved, match, bad } };
 }
 
 async function registerSmsRecords(records) {
@@ -2343,7 +2361,13 @@ function erpCheck() {
   const line = (l, ours, erp) => { if (!erp) return ''; const df = ours - erp; return '<div>' + l + ': 매출현황 <b>' + won(ours) + '</b> · ERP <b>' + won(erp) + '</b> → ' + (Math.abs(df) < 1 ? '<b style="color:var(--ok-ink)">✅ 1원까지 같아요</b>' : '<b style="color:var(--bad-ink)">⚠️ ' + (df > 0 ? '+' : '−') + won(Math.abs(df)) + ' 차이</b>') + '</div>'; };
   el.innerHTML = (M || D1 ? '' : '<div class="muted">ERP 금액을 넣어 주세요.</div>') + line(ymLabel(ym) + ' 1~' + (d % 100) + '일 누적', sum, M) + (dayP !== null ? line(dLabel(d) + ' 하루', dayP, D1) : D1 ? '<div class="muted">' + dLabel(d) + ' 자료가 아직 없어요.</div>' : '') +
     (miss ? '<div class="muted">※ 결제금액이 저장되지 않은 날 ' + miss + '일 (CSV로 올린 날) — 그날 POS 원본 파일을 다시 올리면 맞춰져요.</div>' : '') +
-    ((M && Math.abs(sum - M) >= 1) ? '<div class="muted">차이가 있으면: ① 마지막으로 올린 파일 이후 판매 ② 오늘 자료가 일부만 올라감 ③ 반품 · 취소 시점 차이를 확인해 주세요.</div>' : '');
+    ((M && Math.abs(sum - M) >= 1) ? '<div class="muted">차이가 있으면: ① 마지막으로 올린 파일 이후 판매 ② 오늘 자료가 일부만 올라감 ③ 반품 · 취소 시점 차이를 확인해 주세요.</div>' : '') + '<div class="muted" id="erpSaved"></div>';
+  /* 월 누적을 넣으면 결과를 저장 (금액 없이 날짜 · 맞음/차이만) → 주간 회의 ① 준비에 자동 표시 */
+  clearTimeout(erpCheck.t);
+  if (M && !miss && days && S.role === 'admin') erpCheck.t = setTimeout(async () => {
+    const r = { d, ok: Math.abs(sum - M) < 1, diff: Math.round(sum - M), at: Date.now(), by: (S.user && S.user.email) || '' };
+    try { await setDoc(doc(db, C.config, 'erp'), { last: r, h: { [d]: { ok: r.ok, diff: r.diff, at: r.at } } }, { merge: true }); S.erp = r; const sv = $('erpSaved'); if (sv) sv.textContent = '💾 대조 결과를 저장했어요 (주간 회의 ① 준비에 자동 표시)'; } catch (e) { }
+  }, 1200);
 }
 ['erpD', 'erpM', 'erpDay'].forEach(id => { const e = $(id); if (e) e.addEventListener('input', erpCheck); });
 async function renderDataStatus() {
@@ -3204,6 +3228,16 @@ function planProgressHtml(ym) {
   return '<div class="banner ' + (col === 'ok' ? 'ok' : col === 'warn' ? 'warn' : 'bad') + '" style="margin:0 0 10px">🎯 <b>' + Y + '년 사업계획</b> 1~' + (last % 100) + '월 누적 <b>' + eok(A) + '</b> / 계획 ' + eok(T) + ' → <b>' + pct(r, 0) + '</b> · 연간 ' + eok(year) +
     (need !== null && rest > 0 ? ' · 남은 ' + mLeft + '개월 월평균 <b>' + eok(need) + '</b> 필요' : rest <= 0 ? ' · 연간 계획 달성 🎉' : '') + (last === cur ? ' <small class="muted">(이번 달은 진행 중)</small>' : '') + '</div>';
 }
+/* 💼 매달 1~20일: 지난달 판관비가 비어 있으면 알림 (예상 영업이익 · BEP 계산에 필요) */
+async function loadSgaAll() { if (!S.sga) { const snap = await getDocs(collection(db, C.sga)); S.sga = {}; snap.forEach(x => { S.sga[Number(x.id)] = x.data(); }); } return S.sga; }
+async function sgaNag() {
+  const td = todayInt(); if (S.role !== 'admin' || td % 100 > 20) return;
+  const pm = addMonths(ymOf(td), -1);
+  try { await loadSgaAll(); } catch (e) { return; }
+  if (S.sga[pm] || $('homeSga') || !$('homeAlert')) return;
+  $('homeAlert').insertAdjacentHTML('beforeend', '<div class="banner">🏢 <b>' + ymLabel(pm) + ' 판관비</b>가 아직 없어요. 넣어 두면 월 전망 · 사업계획에 <b>예상 영업이익</b>과 BEP가 나와요. <button type="button" class="btn sm" id="homeSga">판관비 넣으러 가기</button></div>');
+  $('homeSga').addEventListener('click', () => { show('admin'); showAdminTab('sga'); });
+}
 /* ⑩ 매달 1~10일: 지난달 전체 엑셀 백업을 아직 안 받았으면 알림 (이 기기 기준) */
 function backupNag() {
   const td = todayInt(); if (td % 100 > 10 || S.role !== 'admin') return '';
@@ -3225,6 +3259,7 @@ function renderHome(d) {
     const lo = d.ym === ymOf(todayInt()) || d.ym === addMonths(ymOf(todayInt()), -1) ? lowDays(d.ym) : [];
     if (lo.length) $('homeAlert').insertAdjacentHTML('beforeend', '<div>⚠️ [알림] 매출이 평소의 40%도 안 되는 날: ' + lo.slice(0, 5).map(x => esc(dLabel(x.dd).slice(5)) + ' ' + eok(x.v) + ' (평소 ' + eok(x.avg) + ')').join(', ') + ' — 판매 파일이 일부만 올라갔는지 확인해 주세요.</div>');
     const wn = wkNag(); if (wn) { $('homeAlert').insertAdjacentHTML('beforeend', wn); const b = $('homeWk'); if (b) b.addEventListener('click', () => { show('admin'); showAdminTab('wk'); }); }
+    sgaNag();
     const bn = backupNag(); if (bn) { $('homeAlert').insertAdjacentHTML('beforeend', bn); const b = $('homeBackup'); if (b) b.addEventListener('click', () => { show('admin'); showAdminTab('download'); }); }
   }
   /* 새 달 첫날처럼 이번 달 자료가 아직 없을 때: 안내 + 지난달 보기 */
@@ -4108,7 +4143,7 @@ function makeJobs(sheets, name) {
     const p = aggregateRows(aoa); if (p.error) return [{ name, kind, error: p.error }];
     p.name = name; const ds = p.stats.dates;
     if (!p.stats.usedRows) return [{ name, kind, error: '등록할 수 있는 행이 없습니다' }];
-    return [{ name, kind, info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet), save: async () => { const r = await registerParsed(p); return r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치'; } }];
+    return [{ name, kind, info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet), save: async () => { const r = await registerParsed(p); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } }];
   }
   if (kind === 'cons') {
     const p = consParse(aoa); if (p.error) return [{ name, kind, error: p.error }];
@@ -4172,7 +4207,7 @@ async function readMany(files) {
         const p = await streamSales(f, r => { const now = Date.now(); if (now - last > 500) { last = now; j.st = '읽는 중… ' + Math.round(r * 100) + '%'; draw(true); } });
         if (p.error) throw new Error(p.error);
         p.name = f.name; const ds = p.stats.dates;
-        Object.assign(j, { kind: 'sales', info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet) + (p.stats.other ? ' · 다른 지점 ' + p.stats.other.toLocaleString('ko-KR') + '줄 제외' : ''), save: async () => { const r = await registerParsed(p); return r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치'; } });
+        Object.assign(j, { kind: 'sales', info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet) + (p.stats.other ? ' · 다른 지점 ' + p.stats.other.toLocaleString('ko-KR') + '줄 제외' : ''), save: async () => { const r = await registerParsed(p); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } });
         j.st = '';
       } else {
         const made = makeJobs(await readSheets(f), f.name);
@@ -4344,7 +4379,7 @@ async function doRegister() {
       brief = briefHtml(briefBase(sum, lastD), briefDetail(lastD), '📋 ' + mdLabel(lastD) + '(' + DOWK[dowOf(lastD)] + ') 주요 내용 · 특이 사항');
     } catch (e) { brief = ''; }
     $('preview').innerHTML = '<div class="card"><div class="banner ' + (ok ? 'ok' : 'bad') + '"><b>' + (ok ? '등록 완료 · 검산 일치' : '검산 불일치 — 다시 올려 주세요') + '</b><br>올린 파일 합계 ' + won(v.fileNet) + '<br>저장된 합계 ' + won(v.savedNet) + (Math.round(v.fileNet) !== v.savedNet ? ' <small>(파일 금액에 소수점이 있어 줄마다 원 단위로 반올림한 차이 ' + won(v.savedNet - Math.round(v.fileNet)) + ')</small>' : '') + (ok ? '<br>날짜별 검산: ' + p.stats.dates.length + '일 모두 상세 자료·일별 합계가 1원까지 일치' : '<br>' + v.bad.slice(0, 10).map(esc).join('<br>')) + '<br>같은 날짜의 기존 데이터 ' + r.removed.toLocaleString('ko-KR') + '행을 교체했습니다' + (matched ? '<br>예정 매출 ' + matched + '건이 POS에 잡혀 자동 완료됐습니다' : '') + '</div>' +
-      '<button class="btn primary" id="goAnalysis">홈에서 상세 분석 보기</button></div>' + topCard(p.stats) + brief;
+      '<button class="btn primary" id="goAnalysis">홈에서 상세 분석 보기</button>' + regDiffHtml(r.changes) + '</div>' + topCard(p.stats) + brief;
     $('goAnalysis').addEventListener('click', () => goHomeSec(lastYm, '상세 분석'));
     if ($('goTopTab')) $('goTopTab').addEventListener('click', () => showAdminTab('top'));
     S.parsed = null; fileIn.value = ''; $('upText').value = ''; S.logs = null; renderDataStatus();
@@ -7847,6 +7882,188 @@ function renderCust() {
 }
 function cuBind() { const s = $('cuYm'); if (s) s.addEventListener('change', () => { CU.ym = Number(s.value); renderCust(); }); }
 
+/* ===================== 🎙 회의 녹음 · 회의록 =====================
+   녹음 파일(또는 받아 적은 글)을 올리면 Gemini가 ① 받아 적기 ② 요약 · 정한 일 · 할 일 · 다음 회의 준비로 정리.
+   녹음 파일 자체는 어디에도 저장하지 않음 (글로 바꾼 것만 저장).
+   저장: pos_minutes/{YYYYMMDD + w|m|e} (요약 · 할 일) · pos_minutes_tr/{같은 id} (받아 적은 원문 — 볼 때만 불러옴)
+   키: 인테리어 · 장기재고와 같은 localStorage 'int.gemini.key' (이 기기에만) */
+const MN = { list: null, err: '', busy: false, draft: null, KINDS: { w: '주간 회의', m: '월 마감 회의', e: '기타 회의' } };
+const mnKey = () => { try { return localStorage.getItem('int.gemini.key') || ''; } catch (e) { return ''; } };
+const GM = 'https://generativelanguage.googleapis.com';
+MN.load = async function (force) {
+  if (MN.list && !force) return MN.list;
+  try { const snap = await getDocs(collection(db, 'pos_minutes')); MN.list = []; snap.forEach(x => MN.list.push(Object.assign({ id: x.id }, x.data()))); MN.list.sort((a, b) => b.id < a.id ? -1 : 1); MN.err = ''; }
+  catch (e) { MN.list = []; MN.err = errMsg(e); }
+  return MN.list;
+};
+async function mnModel(key) {
+  let m = ''; try { m = localStorage.getItem('pos.gemini.model') || ''; } catch (e) { } if (m) return m;
+  const r = await fetch(GM + '/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } }); const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('키 확인 실패 ' + r.status));
+  const ver = n => { const v = /gemini-(\d+(?:\.\d+)?)/.exec(n); return v ? Number(v[1]) : 0; };
+  const L = (j.models || []).filter(x => (x.supportedGenerationMethods || []).includes('generateContent')).map(x => x.name).filter(n => /gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|lite|exp|preview|thinking/.test(n)).sort((a, b) => ver(b) - ver(a) || a.length - b.length);
+  m = L[0] || 'models/gemini-2.5-flash'; try { localStorage.setItem('pos.gemini.model', m); } catch (e) { } return m;
+}
+async function mnGen(key, model, parts, json, maxTok) {
+  const body = { contents: [{ role: 'user', parts }], generationConfig: Object.assign({ temperature: 0.2, maxOutputTokens: maxTok || 8192 }, json ? { responseMimeType: 'application/json' } : {}) };
+  const r = await fetch(GM + '/v1beta/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('Gemini 오류 ' + r.status));
+  const c = (j.candidates || [])[0] || {}, t = ((c.content || {}).parts || []).map(p => p.text || '').join('');
+  if (!t) throw new Error('Gemini가 빈 답을 보냈어요' + (c.finishReason ? ' (' + c.finishReason + ')' : ''));
+  return { t, cut: c.finishReason === 'MAX_TOKENS' };
+}
+// 큰 녹음 파일: Gemini 파일 올리기(이어 올리기 방식) → 처리 끝날 때까지 기다림
+async function mnUpload(key, file, say) {
+  const mime = file.type || (/\.m4a$/i.test(file.name) ? 'audio/mp4' : /\.mp3$/i.test(file.name) ? 'audio/mpeg' : /\.wav$/i.test(file.name) ? 'audio/wav' : 'audio/mp4');
+  if (file.size <= 14 * 1024 * 1024) {   // 작은 파일은 바로 같이 보냄
+    const b = new Uint8Array(await file.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return { inline_data: { mime_type: mime, data: btoa(s) } };
+  }
+  say('녹음 파일 올리는 중… (' + Math.round(file.size / 1048576) + 'MB)');
+  const st = await fetch(GM + '/upload/v1beta/files', { method: 'POST', headers: { 'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(file.size), 'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type': 'application/json' }, body: JSON.stringify({ file: { display_name: 'meeting' } }) });
+  const url = st.headers.get('x-goog-upload-url'); if (!st.ok || !url) throw new Error('큰 파일을 올리지 못했어요 (' + st.status + '). 녹음을 30분씩 나눠 올리거나, 녹음 앱에서 글로 바꾼 파일(.txt)을 올려 주세요.');
+  const up = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: file });
+  const uj = await up.json(); if (!up.ok || !uj.file) throw new Error('파일 올리기 실패 ' + up.status);
+  let f = uj.file;
+  for (let i = 0; i < 90 && f.state === 'PROCESSING'; i++) { say('Gemini가 녹음을 읽는 중… ' + (i * 2) + '초'); await new Promise(r => setTimeout(r, 2000)); f = await (await fetch(GM + '/v1beta/' + f.name, { headers: { 'x-goog-api-key': key } })).json(); }
+  if (f.state && f.state !== 'ACTIVE') throw new Error('Gemini가 녹음 파일을 읽지 못했어요 (' + f.state + ')');
+  return { file_data: { mime_type: f.mimeType || mime, file_uri: f.uri } };
+}
+const mnLines = v => String(v || '').split(/\n/).map(x => x.replace(/^\s*[-·•*\d.)]+\s*/, '').trim()).filter(Boolean);
+const mnArr = v => Array.isArray(v) ? v.map(x => typeof x === 'string' ? x : (x && x.t) || '').map(x => cleanText(x, 300)).filter(Boolean) : [];
+// 지난 회의록 요약을 다음 정리에 같이 보냄 (이어지는 일 확인용)
+function mnPrevCtx(id) {
+  return (MN.list || []).filter(m => m.id < id).slice(0, 3).map(m => '[' + dLabel(m.d) + ' ' + (MN.KINDS[m.kind] || '') + ']\n요약: ' + (m.sum || []).join(' / ') + '\n할 일: ' + (m.todos || []).map(t => t.t + (t.who ? '(' + t.who + ')' : '') + (t.done ? ' [완료]' : '')).join(' / ') + '\n계속 볼 문제: ' + (m.issues || []).join(' / ')).join('\n\n');
+}
+async function mnProcess(o, say) {
+  const key = mnKey(); if (!key) throw new Error('Gemini 키가 없어요. 아래에 키를 넣어 주세요.');
+  const model = await mnModel(key); let tr = o.text || '', cut = false;
+  if (o.file) {
+    const part = await mnUpload(key, o.file, say);
+    say('받아 적는 중… (1시간 녹음이면 2~4분 걸려요)');
+    const r = await mnGen(key, model, [part, { text: '이 한국어 회의 녹음을 처음부터 끝까지 빠짐없이 받아 적어 주세요.\n- 말하는 사람이 바뀌면 줄을 바꾸고 "화자1:", "화자2:"처럼 표시하세요. 이름이나 직함이 들리면 그것으로 쓰세요.\n- 숫자 · 금액 · 날짜 · 거래처 이름은 들리는 그대로 쓰세요. 잘 안 들리면 [불명확]이라고 쓰세요.\n- "음", "어" 같은 추임새와 잡음은 빼도 됩니다.\n- 설명이나 요약 없이 받아 적은 글만 쓰세요.' }], false, 65000);
+    tr = r.t.trim(); cut = r.cut;
+  }
+  if (!tr) throw new Error('받아 적은 글이 없어요');
+  say('요약 · 할 일 정리하는 중…');
+  const prev = mnPrevCtx(o.id);
+  const prompt = '당신은 에이스 하드웨어 일산점 점장의 회의 비서입니다. 아래는 ' + dLabel(o.d) + ' ' + MN.KINDS[o.kind] + '(매출 점검 화상회의)를 받아 적은 글입니다.\n' +
+    (prev ? '\n[지난 회의록]\n' + prev + '\n' : '') + (o.ctx ? '\n[회의 당시 매출 현황]\n' + o.ctx + '\n' : '') +
+    '\n아래 JSON으로만 답하세요. 모든 글은 한국어, 짧고 쉬운 말로. 회의에서 나오지 않은 내용은 지어내지 마세요.\n' +
+    '{"title":"회의를 한 줄로","summary":["핵심 내용 3~7개"],"decisions":["회의에서 정한 것"],"todos":[{"t":"할 일","who":"담당(말한 경우만)","due":"기한(말한 경우만)"}],"numbers":["회의에서 나온 목표 · 금액 · 숫자 (말한 그대로, 무엇의 숫자인지)"],"followups":[{"t":"지난 회의 할 일이나 문제","status":"했음|진행 중|못 함|언급 없음"}],"issues":["다음 회의에서도 계속 봐야 할 문제"],"nextPrep":["다음 회의 전까지 점장이 준비 · 확인할 것 (구체적으로)"]}\n' +
+    '\n[받아 적은 글]\n' + tr.slice(0, 400000);
+  const r2 = await mnGen(key, model, [{ text: prompt }], true, 8192);
+  let j; try { j = JSON.parse(r2.t.replace(/^```(?:json)?|```$/g, '').trim()); } catch (e) { throw new Error('정리 결과를 읽지 못했어요. 다시 눌러 주세요.'); }
+  return {
+    id: o.id, d: o.d, kind: o.kind, title: cleanText(j.title || '', 120), sum: mnArr(j.summary), dec: mnArr(j.decisions),
+    todos: (Array.isArray(j.todos) ? j.todos : []).map(t => typeof t === 'string' ? { t } : t).map(t => ({ t: cleanText(t.t || '', 200), who: cleanText(t.who || '', 30), due: cleanText(t.due || '', 30), done: false })).filter(t => t.t),
+    nums: mnArr(j.numbers), fu: (Array.isArray(j.followups) ? j.followups : []).map(x => ({ t: cleanText((x && x.t) || '', 200), st: cleanText((x && x.status) || '', 10) })).filter(x => x.t),
+    issues: mnArr(j.issues), next: mnArr(j.nextPrep), src: o.file ? 'audio' : 'text', file: cleanText(o.file ? o.file.name : (o.fname || '붙여 넣은 글'), 80), model: model.replace(/^models\//, ''), cut, tr
+  };
+}
+// 기본 날짜: 오늘이 화요일이면 오늘, 아니면 지난 화요일
+function mnDefDay() { const t = todayInt(), w = dowOf(t); return addDaysInt(t, -((w - 2 + 7) % 7)); }
+function mnUploadHtml() {
+  const key = mnKey(), dd = mnDefDay();
+  return '<div class="mn-up">' +
+    '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>회의 날짜<input type="date" id="mnD" value="' + dLabel(dd) + '"></label><label>종류<select id="mnK">' + Object.keys(MN.KINDS).map(k => '<option value="' + k + '">' + MN.KINDS[k] + '</option>').join('') + '</select></label></div>' +
+    '<label class="mn-drop" id="mnDrop"><input type="file" id="mnF" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.amr,.3gp,.txt,.md,.srt,.vtt" hidden><b>🎙 녹음 파일 또는 받아 적은 글(.txt) 고르기</b><small>여기로 끌어다 놓아도 돼요 · 폰에서는 녹음 앱의 파일을 바로 고르세요</small><span id="mnFn"></span></label>' +
+    '<details><summary class="muted">또는 글을 붙여 넣기 (클로바노트 · 갤럭시 · 아이폰 녹음 앱의 텍스트 변환 결과)</summary><textarea id="mnTx" class="mt-memo" placeholder="받아 적은 회의 내용을 붙여 넣으세요"></textarea></details>' +
+    (key ? '' : '<div class="banner warn" style="margin-top:8px">🔑 이 기기에 Gemini 키가 없어요. 인테리어 · 장기재고와 같은 키예요. <input id="mnKeyIn" placeholder="AIza…" autocomplete="off" style="width:220px"> <button type="button" class="btn sm" id="mnKeySave">이 기기에 저장</button></div>') +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="mnGo">📝 회의록 만들기</button><span class="muted" id="mnMsg"></span></div>' +
+    '<p class="muted" style="margin:8px 0 0;font-size:.85em">🔒 녹음은 글로 바꾸려고 <b>Google Gemini</b>로 보내고, <b>녹음 파일 자체는 저장하지 않아요</b>(글로 바꾼 내용과 요약만 관리자만 볼 수 있게 저장). 회사 숫자가 들어가니 <b>결제(유료) 설정된 키</b>를 쓰세요 — 무료 키는 구글이 서비스 개선에 쓸 수 있어요. 원본 녹음은 폰 · PC에 따로 보관하세요.</p></div>';
+}
+function mnEditHtml(m) {
+  const ta = (id, lab, arr, ph) => '<label class="mn-ed"><b>' + lab + '</b><textarea id="' + id + '" placeholder="' + ph + '">' + esc(arr.join('\n')) + '</textarea></label>';
+  return '<div class="card mn-draft"><h3 class="ea-h">✏️ 정리 결과 확인 · 고치기 — ' + dLabel(m.d) + ' ' + MN.KINDS[m.kind] + '</h3>' +
+    (m.cut ? '<div class="banner warn">녹음이 길어서 받아 적기가 중간에 끊겼어요. 뒷부분은 30분씩 나눠 따로 올려 주세요.</div>' : '') +
+    '<label class="mn-ed"><b>제목</b><input id="mnET" value="' + esc(m.title) + '"></label>' +
+    ta('mnES', '📌 핵심 내용', m.sum, '한 줄에 하나') + ta('mnEDc', '✅ 정한 것', m.dec, '한 줄에 하나') +
+    ta('mnETd', '📋 할 일 (할 일 / 담당 / 기한)', m.todos.map(t => [t.t, t.who, t.due].filter((x, i) => x || i === 0).join(' / ')), '예) 욕실 행사 POP 교체 / 김OO / 금요일') +
+    ta('mnEN', '🔢 회의에서 나온 숫자', m.nums, '') + ta('mnEI', '⚠️ 계속 볼 문제', m.issues, '') + ta('mnEX', '🔮 다음 회의 전에 준비할 것', m.next, '') +
+    (m.fu.length ? '<div class="mn-fu"><b>🔁 지난 회의 일 확인</b>' + m.fu.map(x => '<div>' + mnSt(x.st) + ' ' + esc(x.t) + '</div>').join('') + '</div>' : '') +
+    '<details><summary class="muted">받아 적은 원문 보기 (' + m.tr.length.toLocaleString('ko-KR') + '자)</summary><pre class="mn-tr">' + esc(m.tr) + '</pre></details>' +
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="mnSave">💾 회의록 저장</button><button type="button" class="btn" id="mnCancel">취소</button></div></div>';
+}
+const mnSt = st => /했음|완료/.test(st) ? '✅' : /진행/.test(st) ? '🔄' : /못/.test(st) ? '❌' : '➖';
+function mnCardHtml(m, open) {
+  const li = (lab, arr) => arr && arr.length ? '<div class="mn-b"><b>' + lab + '</b><ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '';
+  return '<details class="mn-card" data-mn="' + m.id + '"' + (open ? ' open' : '') + '><summary><b>' + dLabel(m.d) + '(' + DOWK[dowOf(m.d)] + ') ' + (MN.KINDS[m.kind] || '') + '</b> · ' + esc(m.title || '') + ' <small class="muted">할 일 ' + (m.todos || []).filter(t => t.done).length + '/' + (m.todos || []).length + '</small></summary>' +
+    li('📌 핵심 내용', m.sum) + li('✅ 정한 것', m.dec) +
+    ((m.todos || []).length ? '<div class="mn-b"><b>📋 할 일</b>' + m.todos.map((t, i) => '<label class="wk-pv"><input type="checkbox" data-mntd="' + i + '"' + (t.done ? ' checked' : '') + '> <span>' + esc(t.t) + (t.who ? ' <small class="muted">· ' + esc(t.who) + '</small>' : '') + (t.due ? ' <small class="muted">· ' + esc(t.due) + '</small>' : '') + '</span></label>').join('') + '</div>' : '') +
+    li('🔢 나온 숫자', m.nums) + ((m.fu || []).length ? '<div class="mn-b"><b>🔁 지난 회의 일 확인</b>' + m.fu.map(x => '<div>' + mnSt(x.st) + ' ' + esc(x.t) + '</div>').join('') + '</div>' : '') +
+    li('⚠️ 계속 볼 문제', m.issues) + li('🔮 다음 회의 준비', m.next) +
+    '<div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" data-mnact="todo">📌 할 일을 TO DO로</button><button type="button" class="btn sm" data-mnact="tr">📄 원문 보기</button><button type="button" class="btn sm" data-mnact="del">🗑 삭제</button><small class="muted">' + esc(m.file || '') + (m.model ? ' · ' + esc(m.model) : '') + '</small></div><pre class="mn-tr" hidden></pre></details>';
+}
+// 주간 회의 맨 위: 지난 회의록에서 이어 볼 것 (못 한 할 일 · 준비할 것 · 계속 볼 문제)
+function mnCarryHtml(beforeId) {
+  const L = (MN.list || []).filter(m => m.id < beforeId); if (!L.length) return '';
+  const last = L[0], open = [];
+  L.slice(0, 4).forEach(m => (m.todos || []).forEach((t, i) => { if (!t.done) open.push({ m, t, i }); }));
+  const iss = []; L.slice(0, 3).forEach(m => (m.issues || []).forEach(x => iss.push({ m, x })));
+  return '<div class="card mn-carry"><h2>🔮 지난 회의록에서 이어 볼 것 <small class="muted" style="font-weight:600">' + dLabel(last.d) + ' ' + (MN.KINDS[last.kind] || '') + ' 기준</small></h2>' +
+    ((last.next || []).length ? '<h3 class="ea-h">이번 회의 전에 준비할 것</h3><ul>' + last.next.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+    (open.length ? '<h3 class="ea-h">아직 못 한 할 일 (' + open.length + ')</h3><div class="wk-prev">' + open.map(o => '<label class="wk-pv"><input type="checkbox" data-mncarry="' + o.m.id + '|' + o.i + '"> <span>' + esc(o.t.t) + (o.t.who ? ' <small class="muted">· ' + esc(o.t.who) + '</small>' : '') + ' <small class="muted">(' + mdLabel(o.m.d) + ' 회의)</small></span></label>').join('') + '</div>' : '<p class="muted">지난 회의 할 일을 다 했어요 👍</p>') +
+    (iss.length ? '<h3 class="ea-h">계속 볼 문제</h3><ul>' + iss.map(o => '<li>' + esc(o.x) + ' <small class="muted">(' + mdLabel(o.m.d) + ')</small></li>').join('') + '</ul>' : '') + '</div>';
+}
+async function mnSetTodo(id, i, v) {
+  const m = (MN.list || []).find(x => x.id === id); if (!m) return;
+  const todos = (m.todos || []).map((t, k) => k === Number(i) ? Object.assign({}, t, { done: !!v }) : t);
+  await setDoc(doc(db, 'pos_minutes', id), { todos }, { merge: true }); m.todos = todos;
+}
+function mnBind(el, rerender, ctx) {
+  const say = t => { const e = $('mnMsg'); if (e) e.textContent = t; };
+  const fIn = $('mnF'), drop = $('mnDrop');
+  if (fIn) fIn.addEventListener('change', () => { $('mnFn').textContent = fIn.files[0] ? '📎 ' + fIn.files[0].name + ' (' + (fIn.files[0].size / 1048576).toFixed(1) + 'MB)' : ''; });
+  if (drop) { drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); }); drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); if (e.dataTransfer.files[0]) { const dt = new DataTransfer(); dt.items.add(e.dataTransfer.files[0]); fIn.files = dt.files; fIn.dispatchEvent(new Event('change')); } }); }
+  if ($('mnKeySave')) $('mnKeySave').addEventListener('click', () => { const v = $('mnKeyIn').value.trim(); if (!v) return; try { localStorage.setItem('int.gemini.key', v); } catch (e) { } toast('✅ 키를 이 기기에 저장했어요'); rerender(); });
+  if ($('mnGo')) $('mnGo').addEventListener('click', async () => {
+    if (MN.busy) return; const f = fIn.files[0], tx = $('mnTx').value.trim(), ds = $('mnD').value;
+    if (!ds) { toast('회의 날짜를 골라 주세요'); return; } if (!f && !tx) { toast('녹음 파일을 고르거나 글을 붙여 넣어 주세요'); return; }
+    const d = Number(ds.replace(/-/g, '')), kind = $('mnK').value, id = d + kind;
+    if ((MN.list || []).some(m => m.id === id) && !confirm(dLabel(d) + ' ' + MN.KINDS[kind] + ' 회의록이 이미 있어요. 새로 만들어 바꿀까요?')) return;
+    const isText = f && (/^text\//.test(f.type) || /\.(txt|md|srt|vtt)$/i.test(f.name));
+    if (f && !isText && !/^audio\/|^video\//.test(f.type) && !/\.(m4a|mp3|wav|aac|ogg|webm|amr|3gp)$/i.test(f.name)) { toast('녹음 파일(m4a · mp3 · wav 등)이나 .txt 파일을 올려 주세요'); return; }
+    MN.busy = true; $('mnGo').disabled = true;
+    try {
+      const o = { id, d, kind, ctx: ctx || '' };
+      if (isText) { o.text = (await f.text()).replace(/^﻿/, ''); o.fname = f.name; } else if (f) o.file = f; else o.text = tx;
+      MN.draft = await mnProcess(o, say); say('');
+      rerender();
+    } catch (e) { say('❌ ' + errMsg(e)); }
+    MN.busy = false; if ($('mnGo')) $('mnGo').disabled = false;
+  });
+  if ($('mnSave')) $('mnSave').addEventListener('click', async () => {
+    const m = MN.draft; if (!m) return; $('mnSave').disabled = true;
+    const rec = { d: m.d, kind: m.kind, title: cleanText($('mnET').value, 120), sum: mnLines($('mnES').value), dec: mnLines($('mnEDc').value),
+      todos: mnLines($('mnETd').value).map(l => { const p = l.split(/\s*\/\s*/); return { t: cleanText(p[0], 200), who: cleanText(p[1] || '', 30), due: cleanText(p[2] || '', 30), done: false }; }).filter(t => t.t),
+      nums: mnLines($('mnEN').value), fu: m.fu, issues: mnLines($('mnEI').value), next: mnLines($('mnEX').value), src: m.src, file: m.file, model: m.model, trLen: m.tr.length, at: serverTimestamp(), by: (S.user && S.user.email) || '' };
+    try {
+      const b = writeBatch(db); b.set(doc(db, 'pos_minutes', m.id), rec); b.set(doc(db, 'pos_minutes_tr', m.id), { tr: m.tr.slice(0, 300000), at: serverTimestamp() }); await b.commit();
+      MN.draft = null; await MN.load(true); toast('💾 회의록을 저장했어요'); rerender();
+    } catch (e) { toast('저장 실패: ' + errMsg(e) + (/permission/i.test(errMsg(e)) ? ' — Firestore 규칙에 pos_minutes를 추가해야 해요' : '')); $('mnSave').disabled = false; }
+  });
+  if ($('mnCancel')) $('mnCancel').addEventListener('click', () => { if (confirm('정리한 결과를 버릴까요?')) { MN.draft = null; rerender(); } });
+  el.querySelectorAll('[data-mntd]').forEach(c => c.addEventListener('change', async () => {
+    const id = c.closest('[data-mn]').dataset.mn; try { await mnSetTodo(id, c.dataset.mntd, c.checked); toast(c.checked ? '했어요 ✅' : '표시를 뺐어요'); } catch (e) { toast('저장 실패: ' + errMsg(e)); c.checked = !c.checked; }
+  }));
+  el.querySelectorAll('[data-mncarry]').forEach(c => c.addEventListener('change', async () => {
+    const [id, i] = c.dataset.mncarry.split('|'); try { await mnSetTodo(id, i, c.checked); toast('했어요 ✅'); rerender(); } catch (e) { toast('저장 실패: ' + errMsg(e)); c.checked = !c.checked; }
+  }));
+  el.querySelectorAll('[data-mnact]').forEach(b => b.addEventListener('click', async () => {
+    const card = b.closest('[data-mn]'), id = card.dataset.mn, m = (MN.list || []).find(x => x.id === id); if (!m) return;
+    if (b.dataset.mnact === 'tr') { const pre = card.querySelector('.mn-tr'); if (!pre.hidden) { pre.hidden = true; return; } pre.hidden = false; pre.textContent = '불러오는 중…';
+      try { const s2 = await getDoc(doc(db, 'pos_minutes_tr', id)); pre.textContent = s2.exists() ? s2.data().tr || '' : '원문이 없어요'; } catch (e) { pre.textContent = '못 불러왔어요: ' + errMsg(e); } }
+    if (b.dataset.mnact === 'del') { if (!confirm(dLabel(m.d) + ' ' + (MN.KINDS[m.kind] || '') + ' 회의록을 지울까요? (받아 적은 원문도 같이 지워지고 되돌릴 수 없어요)')) return;
+      try { const bt = writeBatch(db); bt.delete(doc(db, 'pos_minutes', id)); bt.delete(doc(db, 'pos_minutes_tr', id)); await bt.commit(); await MN.load(true); toast('지웠어요'); rerender(); } catch (e) { toast('삭제 실패: ' + errMsg(e)); } }
+    if (b.dataset.mnact === 'todo') { const L = (m.todos || []).filter(t => !t.done).map(t => cleanText(t.t + (t.who ? ' (' + t.who + ')' : ''), 60)); if (!L.length) { toast('보낼 할 일이 없어요'); return; }
+      if (!confirm(L.length + '개를 TO DO(직원 페이지 · 전체)에 이번 주 할 일로 보낼까요?\n\n' + L.map(t => '· ' + t).join('\n'))) return;
+      try { const bt = writeBatch(db); L.forEach(t => bt.set(doc(collection(db, C.todo)), { who: 'all', t, kind: 'week', s: todayInt(), e: 0, done: {}, at: serverTimestamp(), by: S.user.email || '' })); await bt.commit(); TD.tasks = null; toast('📌 TO DO에 ' + L.length + '개 보냈어요'); } catch (e) { toast('보내기 실패: ' + errMsg(e)); } }
+  }));
+}
+
 /* ===================== 📅 주간 회의 (매주 화요일 08:30 화상회의) =====================
    이번 달 매출 상황 점검: 회의 전 준비 체크 · 이번 달 지금까지 · 지난주(월~일) · 이번 주 예정 매출 · 할 일
    저장: pos_config/meet { 'w'+회의날짜: { chk: {키: 1}, act, todo, at } } */
@@ -7882,9 +8099,11 @@ function wkPrep(md) {
   return [
     { k: 'sales', auto: true, ok: !!sr && sr.to >= Math.min(y, addDaysInt(todayInt(), -1)), t: '판매 자료가 ' + mdLabel(Math.min(y, addDaysInt(todayInt(), -1))) + '(어제)까지 올라왔나요?', s: sr ? '지금 ' + mdLabel(sr.to) + '까지 있어요' : '자료 없음', go: 'upload', gl: '업로드' },
     { k: 'miss', auto: true, ok: !d.missing.length, t: '이번 달 빠진 날이 없나요?', s: d.missing.length ? '빠진 날: ' + d.missing.slice(0, 6).map(mdLabel).join(', ') : '빠진 날 없음', go: 'upload', gl: '업로드' },
-    { k: 'erp', t: 'ERP 대조: 월 누적이 1원까지 맞나요?', s: '업로드 탭 맨 아래 🔎 ERP 대조 (클로드에게 "ERP 대조해 줘"도 돼요)', go: 'upload', gl: 'ERP 대조' },
+    (() => { const e = S.erp, ok = !!(e && e.ok && sr && e.d >= sr.to);
+      return { k: 'erp', auto: true, ok, t: 'ERP 대조: 월 누적이 1원까지 맞나요?', s: e ? '마지막 대조 ' + mdLabel(e.d) + '까지 ' + (e.ok ? '✅ 같음' : '⚠️ ' + (e.diff > 0 ? '+' : '−') + won(Math.abs(e.diff)) + ' 차이') + (e.ok && sr && e.d < sr.to ? ' — ' + mdLabel(sr.to) + '까지 다시 대조해 주세요' : '') : '아직 대조 안 함 · 업로드 탭 맨 아래 🔎 ERP 대조 (클로드에게 "ERP 대조해 줘"도 돼요)', go: 'upload', gl: 'ERP 대조' }; })(),
     { k: 'plan', auto: true, ok: !late.length, t: '예정일이 지난 예정 매출이 정리됐나요?', s: late.length ? late.length + '건 · ' + eok(late.reduce((a, p) => a + (Number(p.amt) || 0), 0)) + ' 남아 있어요 (완료 · 날짜 변경 · 취소)' : '남은 것 없음', go: 'plans', gl: '예정 매출' },
     { k: 'sj', auto: true, ok: !!sj, soft: true, t: '수주팀 판매 자료를 이번 주 것까지 올렸나요?', s: sj ? '이번 달 자료 있음 (' + (VC.sj[cur].rows.length) + '줄)' : '없으면 POS 담당자 기준으로 계산돼요', go: 'vc', gl: '마감 회의' },
+    (() => { const pm = addMonths(cur, -1), has = !!(S.sga && S.sga[pm]); return { k: 'sga', auto: true, soft: true, ok: has, t: ymLabel(pm) + ' 판관비가 들어가 있나요?', s: has ? '들어가 있어요 (예상 영업이익 계산됨)' : '없으면 예상 영업이익 · BEP가 안 나와요', go: 'sga', gl: '판관비' }; })(),
     { k: 'prev', t: '지난 회의 할 일을 확인했나요?', s: '아래 ⑤ 칸에서 한 것 · 못 한 것 표시', go: '', gl: '' }
   ];
 }
@@ -7894,11 +8113,14 @@ async function loadWk() {
   try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
   try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { MT.memo = MT.memo || {}; }
   if (!VC.sj) { try { const a = await getDoc(doc(db, C.config, 'sujoo')); VC.sj = a.exists() ? (a.data().m || {}) : {}; } catch (e) { VC.sj = {}; } }
+  try { await loadSgaAll(); } catch (e) { S.sga = S.sga || {}; }
+  try { const a = await getDoc(doc(db, C.config, 'erp')); S.erp = a.exists() ? a.data().last || null : null; } catch (e) { S.erp = S.erp || null; }
+  try { await MN.load(); } catch (e) { MN.list = MN.list || []; }
   renderWk();
 }
 function renderWk() {
   const el = $('a-wk'), today = todayInt(), md = wkMeetDay(today), key = 'w' + md, memo = (MT.memo || {})[key] || {};
-  const thisMon = addDaysInt(md, -1), lastMon = addDaysInt(thisMon, -7), lastSun = addDaysInt(thisMon, -1), prevMon = addDaysInt(lastMon, -7), prevSun = addDaysInt(lastMon, -1), thisSun = addDaysInt(thisMon, 6);
+  const thisMon = addDaysInt(md, -1), lastSun = addDaysInt(today, -(dowOf(today) || 7)), lastMon = addDaysInt(lastSun, -6), prevMon = addDaysInt(lastMon, -7), prevSun = addDaysInt(lastMon, -1), thisSun = addDaysInt(thisMon, 6);
   const ym = ymOf(today), Mm = (ym % 100) + '월', W = mtWon;
   const d = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], ym, today, [], (S.settings || {}).smsVat);
   const T = d.target || 0, openM = (S.plans || []).filter(p => p.st === 'open' && !p.unc);
@@ -7927,6 +8149,7 @@ function renderWk() {
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
+  h += mnCarryHtml(String(md));
 
   /* ① 회의 전 준비 */
   h += '<div class="card mt-np"><h2>① 회의 전 준비 <small class="muted" style="font-weight:600">' + nOk + ' / ' + prep.length + ' 완료</small></h2><div class="wk-prep">' +
@@ -7971,7 +8194,16 @@ function renderWk() {
     (pl.length ? '<h3 class="ea-h">지난 회의 (' + wd(Number(pk.slice(1))) + ')에서 정한 일</h3><div class="wk-prev" data-pk="' + pk + '">' + pl.map((t, i) => '<label class="wk-pv"><input type="checkbox" data-wkd="' + i + '"' + (pd[i] ? ' checked' : '') + '> <span>' + esc(t) + '</span></label>').join('') + '</div>' : '<p class="muted">지난 회의 할 일이 없어요. 오늘 정한 일을 아래에 적어 두면 다음 주에 여기 나와요.</p>') +
     '<h3 class="ea-h" style="margin-top:10px">이번 주 할 일 (한 줄에 하나)</h3><textarea class="mt-memo" id="wkMemo" placeholder="예) ○○건설 견적 금요일까지 확정 · 주말 욕실 행사 POP 교체 · 수요일 재고 정리">' + esc(memo.act || '') + '</textarea><div class="mt-pv"></div>' +
     '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="wkSave">저장</button><button type="button" class="btn" id="wkTodo">📌 TO DO로 보내기 (이번 주)</button><span class="muted" id="wkMsg">' + (memo.todo ? 'TO DO ' + memo.todo + '개 보냄' : '') + '</span></div></div>';
+
+  /* ⑥ 회의 녹음 · 회의록 */
+  const ML = MN.list || [];
+  h += '<div class="card" id="wkMin"><h2>⑥ 🎙 회의 녹음 · 회의록 <small class="muted" style="font-weight:600">' + ML.length + '개</small></h2>' +
+    '<p class="muted" style="margin-top:-4px">회의를 녹음해서 올리면 받아 적고 <b>핵심 · 정한 것 · 할 일 · 다음 회의 준비</b>로 정리해요. 지난 회의록과 이어서 보고, 다음 주 이 화면 맨 위 <b>🔮 이어 볼 것</b>에 나와요.</p>' +
+    (MN.err ? '<div class="banner bad">회의록을 불러오지 못했어요: ' + esc(MN.err) + (/permission/i.test(MN.err) ? ' — Firestore 규칙에 pos_minutes를 추가해 게시해 주세요.' : '') + '</div>' : '') +
+    (MN.draft ? mnEditHtml(MN.draft) : '<div class="mt-np">' + mnUploadHtml() + '</div>') +
+    (ML.length ? '<h3 class="ea-h" style="margin-top:12px">지난 회의록</h3>' + ML.map((m, i) => mnCardHtml(m, i === 0)).join('') : '') + '</div>';
   el.innerHTML = h;
+  mnBind(el, renderWk, say.map(x => x.replace(/<[^>]+>/g, '')).join('\n'));
 
   const save = async (patch, msg) => { await setDoc(doc(db, C.config, 'meet'), { [key]: Object.assign({}, patch, { at: serverTimestamp() }) }, { merge: true }); MT.memo[key] = Object.assign({}, MT.memo[key] || {}, patch); if (msg) toast(msg); };
   el.querySelectorAll('[data-wkgo]').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.wkgo)));
