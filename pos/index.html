@@ -1557,7 +1557,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05f';
+const POS_BUILD = '2026-12-05g';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8009,7 +8009,7 @@ function mnCardHtml(m, open) {
     li('📌 핵심 내용', m.sum) + li('✅ 정한 것', m.dec) +
     ((m.todos || []).length ? '<div class="mn-b"><b>📋 할 일</b>' + m.todos.map((t, i) => '<label class="wk-pv"><input type="checkbox" data-mntd="' + i + '"' + (t.done ? ' checked' : '') + '> <span>' + esc(t.t) + (t.who ? ' <small class="muted">· ' + esc(t.who) + '</small>' : '') + (t.due ? ' <small class="muted">· ' + esc(t.due) + '</small>' : '') + '</span></label>').join('') + '</div>' : '') +
     li('🔢 나온 숫자', m.nums) + ((m.fu || []).length ? '<div class="mn-b"><b>🔁 지난 회의 일 확인</b>' + m.fu.map(x => '<div>' + mnSt(x.st) + ' ' + esc(x.t) + '</div>').join('') + '</div>' : '') +
-    li('⚠️ 계속 볼 문제', m.issues) + li('🔮 다음 회의 준비', m.next) +
+    li('⚠️ 계속 볼 문제', m.issues) + li('🔮 다음 회의 준비', m.next) + li('❓ 다음에 나올 질문', (m.qs || []).map(o => o.q + (o.a ? ' → ' + o.a : ''))) +
     '<div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" data-mnact="todo">📌 할 일을 TO DO로</button><button type="button" class="btn sm" data-mnact="tr">📄 원문 보기</button><button type="button" class="btn sm" data-mnact="del">🗑 삭제</button><small class="muted">' + esc(m.file || '') + (m.model ? ' · ' + esc(m.model) : '') + '</small></div><pre class="mn-tr" hidden></pre></details>';
 }
 // 주간 회의 맨 위: 지난 회의록에서 이어 볼 것 (못 한 할 일 · 준비할 것 · 계속 볼 문제)
@@ -8165,7 +8165,7 @@ function renderWk() {
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
-  h += wkQaHtml({ md, memo, d, T, expT, gap, E, tg, LW, PW, LT, wkPl, ym });
+  h += wkQaHtml({ md, memo, d, T, expT, gap, E, tg: (S.targets || {})[ym] || {}, LW, PW, LT, wkPl, ym });
   h += mnCarryHtml(String(md));
 
   /* ① 회의 전 준비 */
