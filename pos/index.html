@@ -1557,7 +1557,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05g';
+const POS_BUILD = '2026-12-05h';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8284,17 +8284,17 @@ function wkQs(x) {
   add('수주팀 견적은 몇 건이고 몇 건이 계약됐나요?', '견적 → 계약 전환율', '');
   // 회의록: 내(일산 · 점장) 할 일 중 못 한 것, 계속 볼 문제, 적어 둔 예상 질문
   const L = (MN.list || []).filter(m => m.id < String(x.md)).slice(0, 4), mine = w => !w || !/팀장|차장|부장|담당|대표|금천|용산|강남|퇴계원|전남/.test(w);   // 다른 사람 · 다른 점포 일이 아니면 내 일로
+  L.slice(0, 3).forEach(m => (m.qs || []).forEach(o => add(o.q, mdLabel(m.d) + ' 회의록에서 뽑은 예상 질문', o.a ? '준비: ' + o.a : '')));
   L.forEach(m => (m.todos || []).forEach(t => { if (!t.done && mine(t.who)) add('「' + t.t + '」 어떻게 됐나요?', mdLabel(m.d) + ' 회의 할 일' + (t.due ? ' · 기한 ' + t.due : ''), ''); }));
   L.slice(0, 2).forEach(m => (m.issues || []).forEach(t => add('「' + t + '」 대책은?', mdLabel(m.d) + ' 회의에서 계속 볼 문제', '')));
-  L.slice(0, 2).forEach(m => (m.qs || []).forEach(o => add(o.q, mdLabel(m.d) + ' 회의록의 예상 질문', o.a ? '준비: ' + o.a : '')));
   const seen = new Set(); return Q.filter(o => { const k = wkH(o.q); if (seen.has(k)) return false; seen.add(k); o.k = k; return true; });
 }
 function wkQaHtml(x) {
   const Q = wkQs(x), qa = (x.memo && x.memo.qa) || {}, done = Q.filter(o => (qa[o.k] || '').trim()).length;
   return '<div class="card"><h2>❓ 예상 질문 · 답 준비 <small class="muted" style="font-weight:600">' + Q.length + '개 · 답 적음 ' + done + '</small></h2>' +
     '<p class="muted" style="margin-top:-4px">지난 회의에서 진행자가 물은 방식과 회의록의 할 일 · 문제로 뽑았어요. <b>💡 자동 답</b>은 지금 자료로 채운 숫자예요. 회의 전에 한 줄씩 답을 적어 두면 저절로 저장돼요.</p>' +
-    Q.map(o => '<div class="wk-q"><b>Q. ' + esc(o.q) + '</b><small class="muted">' + esc(o.why) + '</small>' + (o.auto ? '<div class="wk-auto">💡 ' + esc(o.auto) + '</div>' : '') +
-      '<textarea class="mt-np" data-wkq="' + o.k + '" rows="2" placeholder="내 답 (한두 줄)">' + esc(qa[o.k] || '') + '</textarea><div class="mt-pv">' + (qa[o.k] ? '✍️ ' + esc(qa[o.k]) : '') + '</div></div>').join('') + '</div>';
+    Q.map((o, i) => (i === 12 ? '<details class="wk-more"><summary class="muted">질문 ' + (Q.length - 12) + '개 더 보기 (지난 할 일 · 계속 볼 문제)</summary>' : '') + '<div class="wk-q"><b>Q. ' + esc(o.q) + '</b><small class="muted">' + esc(o.why) + '</small>' + (o.auto ? '<div class="wk-auto">💡 ' + esc(o.auto) + '</div>' : '') +
+      '<textarea class="mt-np" data-wkq="' + o.k + '" rows="2" placeholder="내 답 (한두 줄)">' + esc(qa[o.k] || '') + '</textarea><div class="mt-pv">' + (qa[o.k] ? '✍️ ' + esc(qa[o.k]) : '') + '</div></div>').join('') + (Q.length > 12 ? '</details>' : '') + '</div>';
 }
 /* 홈 알림: 월요일 · 화요일 오전에 주간 회의 준비 */
 function wkNag() {
