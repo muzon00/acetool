@@ -882,6 +882,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
 @media print { .prefs, .toolbar, .tabsbar, .topbar .userbox, #pageRefresh, .secnav, .site-foot { display: none !important; } .topbar, .sticky-head { position: static; } }
 /* ===== 왼쪽 메뉴 (홈 바로가기 · 관리자 메뉴) — 넓은 화면은 왼쪽에 늘 보이고, 폰 · 세로 태블릿은 ☰ 메뉴로 왼쪽에서 나옴 ===== */
 .sn-open, .sn-x { display: none; }
+.sn-admin { width: 100%; margin: 0 0 10px; justify-content: center; font-weight: 800; }
 .sidenav .sn-h { display: flex; align-items: center; gap: 6px; font-size: .78em; font-weight: 800; color: var(--ink3); padding: 2px 8px 8px; }
 .sidenav .sn-h .sn-x { margin-left: auto; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 9px; font: inherit; font-size: 1.1em; cursor: pointer; color: var(--ink2); }
 .sidenav .secnav { display: flex; flex-direction: column; gap: 2px; overflow: visible; padding: 0; }
@@ -1557,7 +1558,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05h';
+const POS_BUILD = '2026-12-05i';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2538,6 +2539,7 @@ function show(v) {
   // 로그인·승인 전에는 로그인 카드 말고 아무것도 보이지 않게
   $('prefsBar').classList.toggle('hide', !(v === 'home' || v === 'admin'));
   $('adminBtn').classList.toggle('hide', !(v === 'home' && S.role === 'admin'));
+  if ($('snAdmin')) $('snAdmin').classList.toggle('hide', !(v === 'home' && S.role === 'admin'));
   // 홈·관리자 화면은 제목 줄에 새로고침이 있어서 위쪽 버튼은 그 밖의 화면에서만
   $('pageRefresh').classList.toggle('hide', v === 'home' || v === 'admin');
   window.scrollTo(0, 0);
@@ -3355,6 +3357,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
     aside.innerHTML = '<div class="sn-h"><span>' + title + '</span><button type="button" class="sn-x" aria-label="메뉴 닫기">✕</button></div>';
     const main = document.createElement('div'); main.className = 'sn-main';
     while (sec.firstChild) main.appendChild(sec.firstChild);
+    if (sid === 'v-home') { const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'snAdmin'; ab.className = 'btn primary sn-admin hide'; ab.textContent = '🛠 관리자 모드'; ab.addEventListener('click', () => { close(); enterAdmin(S.adminTab); }); aside.appendChild(ab); }
     aside.appendChild(nav); sec.appendChild(aside); sec.appendChild(main); sec.classList.add('has-side');
     aside.querySelector('.sn-x').addEventListener('click', close);
     nav.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(close, 120); });   /* 폰: 고르면 닫힘 */
