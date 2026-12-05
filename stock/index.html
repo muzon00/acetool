@@ -158,10 +158,71 @@ body { overflow-x: hidden; }
   h2 #bUndo { float: none !important; display: block; width: 100%; margin-top: 6px; padding: 10px; }
 }
 @media (max-width: 360px) { .cats { grid-template-columns: 1fr; } .opts label:first-child { flex-wrap: wrap; } }
+
+/* ===== 📝 종이 리스트 ===== */
+.dlg.pp .ppbox { width: min(1120px, 100%); height: min(94vh, 100%); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.pphd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface2); }
+.pphd h3 { margin: 0; font-size: 1.1em; }
+.pptabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.pptabs button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; font-weight: 800; cursor: pointer; color: var(--ink2); }
+.pptabs button.on { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+#ppBody { flex: 1; overflow: auto; padding: 14px 16px; }
+.ppguide { background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .9em; margin-bottom: 12px; line-height: 1.6; }
+.pprow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
+.ppl, .ppck { display: inline-flex; gap: 6px; align-items: center; font-size: .92em; }
+.ppl select, .ppl input, .ppkey input { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); font-size: 16px; }
+.ppkey { background: #fff8e1; color: #3a2a00; border: 1px solid #f0d27a; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.pptbl { border: 1px solid var(--line); border-radius: 10px; overflow: auto; max-height: calc(94vh - 200px); }
+.pptbl table { width: 100%; }
+.pptbl td.no { font-weight: 900; font-size: 1.1em; text-align: center; width: 54px; }
+.pptbl input.ppq, .pptbl input.sq { width: 84px; text-align: right; font-size: 18px; font-weight: 800; padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); }
+.pptbl input.ppq:focus { border-color: var(--pri); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 25%, transparent); }
+.pptbl input.ppl2, .pptbl input.sl { width: 92px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; }
+.pptbl input.bad { border-color: var(--over) !important; }
+.pptbl tr.saved td { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.pptbl tr.unc td { background: #fff4cc; }
+.pptbl tr.flash td { background: color-mix(in srgb, var(--pri) 25%, transparent); }
+.pptbl td.cur { color: var(--ink2); }
+.pptbl th.n { text-align: right; }
+.ppph { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ppph figure { margin: 0; width: 140px; }
+.ppph img { width: 140px; height: 180px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; }
+.ppph figcaption { font-size: .78em; color: var(--ink2); }
+.hit .locl { font-size: .95em; font-weight: 800; color: var(--pri); margin: 2px 0; }
+#ppPrintArea { display: none; }
+@media print {
+  body.pp-printing > *:not(#ppPrintArea) { display: none !important; }
+  body.pp-printing #ppPrintArea { display: block; color: #000; }
+  @page { size: A4; margin: 9mm; }
+  #ppPrintArea .pps.brk { page-break-before: always; }
+  #ppPrintArea .pph { display: flex; justify-content: space-between; gap: 10px; font-size: 10pt; border-bottom: 2px solid #000; padding-bottom: 3px; }
+  #ppPrintArea .ppwho { font-size: 10pt; margin: 6px 0; }
+  #ppPrintArea table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #ppPrintArea th, #ppPrintArea td { border: 1px solid #555; padding: 0 4px; height: 8.2mm; text-align: left; vertical-align: middle; color: #000; background: #fff; }
+  #ppPrintArea th { background: #eee; height: 6mm; font-size: 8.5pt; }
+  #ppPrintArea td.no { font-weight: 900; font-size: 12pt; text-align: center; width: 11mm; }
+  #ppPrintArea td.nm { font-weight: 700; }
+  #ppPrintArea td small { font-size: 7.5pt; color: #333; }
+  #ppPrintArea .n { text-align: right; width: 11mm; }
+  #ppPrintArea .w { width: 22mm; }
+  #ppPrintArea .x { width: 10mm; text-align: center; font-size: 12pt; }
+  #ppPrintArea .loc { width: 20mm; }
+  #ppPrintArea tr.gh td { height: 5.5mm; background: #f2f2f2; font-weight: 800; font-size: 8.5pt; }
+  #ppPrintArea tr { page-break-inside: avoid; }
+  #ppPrintArea .ppfoot { font-size: 8pt; margin-top: 4px; color: #333; }
+}
+@media (max-width: 640px) {
+  .pphd { padding: 10px; } .pphd h3 { flex: 1; font-size: 1em; }
+  .pptabs { order: 3; flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pptabs button { padding: 9px 6px; font-size: .86em; }
+  #ppBody { padding: 10px; }
+  .pptbl td, .pptbl th { padding: 6px 4px; }
+  .pptbl input.ppq { width: 64px; } .pptbl input.ppl2 { width: 64px; }
+}
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-02j';
+const BUILD = '2026-12-05b';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -187,6 +248,7 @@ const BUILD = '2026-12-02j';
   <h1>📦 장기재고 스캔 · 일산점</h1>
   <div class="meta" id="meta">본사 장기재고 리스트를 불러와 주세요</div>
   <button class="btn sm" id="bCloud" type="button">☁️ 로그인 · 연동</button>
+  <button class="btn sm hide" id="bPaper" type="button">📝 종이 리스트</button>
   <button class="btn sm hide" id="bExport" type="button">⬇️ 결과 엑셀</button>
   <button class="btn sm hide" id="bMenu" type="button">⚙️ 파일 · 초기화</button>
 </div>
@@ -268,6 +330,12 @@ const BUILD = '2026-12-02j';
   <p class="sub" id="lMsg"></p>
   <div class="row"><button class="btn hide" type="button" id="lOut">로그아웃</button><button class="btn" type="button" id="lCancel">닫기</button><button class="btn pri" type="button" id="lGo">로그인</button></div>
 </div></div>
+<!-- 📝 종이 리스트 -->
+<div class="dlg pp" id="dPaper"><div class="box ppbox">
+  <div class="pphd"><h3>📝 종이 리스트로 세기</h3><div class="pptabs" id="ppTabs"><button type="button" data-t="print">🖨 ① 인쇄</button><button type="button" data-t="type">⌨️ ② 번호로 입력</button><button type="button" data-t="photo">📷 사진으로 읽기</button><button type="button" data-t="xls">📗 엑셀로</button></div><button class="btn" type="button" id="ppClose">닫기</button></div>
+  <div id="ppBody"></div>
+</div></div>
+<div id="ppPrintArea"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -275,7 +343,7 @@ const BUILD = '2026-12-02j';
 const $ = id => document.getElementById(id);
 const KEY = 'stock.ilsan.v1';
 const TOUCH = matchMedia('(pointer: coarse)').matches;
-let S = { meta: null, items: [], cnt: {}, learned: {}, log: [], unknown: {}, opt: { ask: true, n: 10, sound: true, kb: TOUCH } };
+let S = { meta: null, items: [], cnt: {}, loc: {}, learned: {}, log: [], unknown: {}, opt: { ask: true, n: 10, sound: true, kb: TOUCH } };
 let IDX = { code: {}, bc: {} }, CUR = null, FILTER = 'all', SHOW = 150, CAT = { k1: '', k2: '', k3: '' };
 /* 카테고리: 대분류 → 중분류 → 소분류 */
 const inCat = it => (!CAT.k1 || it.k1 === CAT.k1) && (!CAT.k2 || it.k2 === CAT.k2) && (!CAT.k3 || it.k3 === CAT.k3);
@@ -379,19 +447,20 @@ const CL = () => (window.CLOUD && window.CLOUD.on()) ? window.CLOUD : null;
 const pq = o => { (S.pend || (S.pend = [])).push(o); pendBadge(); };
 const PQ = {
   add: (c, d) => pq({ k: 'a', c, d }), set: (c, v) => pq({ k: 's', c, v }), clear: c => pq({ k: 'x', c }),
-  setMany: (cs, v) => cs.forEach(c => pq({ k: 's', c, v })), learn: (b, c) => pq({ k: 'l', b, c })
+  setMany: (cs, v) => cs.forEach(c => pq({ k: 's', c, v })), learn: (b, c) => pq({ k: 'l', b, c }), loc: (c, v) => pq({ k: 'lc', c, v })
 };
 const SY = () => CL() || PQ;
-function pendBadge() { const b = $('bCloud'), n = (S.pend || []).filter(o => o.k !== 'l').length; if (b && !CL()) b.textContent = '☁️ 로그인 · 연동' + (n ? ' (안 올린 ' + n + '건)' : ''); }
+function pendBadge() { const b = $('bCloud'), n = (S.pend || []).filter(o => o.k !== 'l' && o.k !== 'lc').length; if (b && !CL()) b.textContent = '☁️ 로그인 · 연동' + (n ? ' (안 올린 ' + n + '건)' : ''); }
 /* 모아 둔 것을 상품마다 하나로: 바꾼 값(set)이 있으면 그 값 + 뒤에 더한 수, 없으면 더한 수만 */
 function pendMerge() {
-  const m = {}, l = {};
+  const m = {}, l = {}, lc = {};
   (S.pend || []).forEach(o => {
     if (o.k === 'l') { l[o.b] = o.c; return; }
+    if (o.k === 'lc') { lc[o.c] = o.v; return; }
     const r = m[o.c] || (m[o.c] = { set: undefined, add: 0 });
     if (o.k === 'a') r.add += o.d; else if (o.k === 's') { r.set = o.v; r.add = 0; } else { r.set = null; r.add = 0; }
   });
-  return { m, l };
+  return { m, l, lc };
 }
 function addCnt(it, d, how, raw) {
   const before = S.cnt[it.c];
@@ -434,7 +503,7 @@ function renderHit() {
   const st = status(it), c = S.cnt[it.c], diff = c === undefined ? null : c - it.q;
   el.className = 'hit ' + (st === 'none' ? '' : st);
   el.innerHTML = '<div class="cat">' + esc([it.k1, it.k2, it.k3].filter(Boolean).join(' › ')) + (it.br ? ' · ' + esc(it.br) : '') + '</div>' +
-    '<div class="nm">' + esc(it.n) + '</div><div class="code">상품코드 ' + it.c + (it.b.length || learnedOf(it.c).length ? ' · 바코드 ' + esc(it.b.concat(learnedOf(it.c)).join(', ')) : '') + '</div>' +
+    '<div class="nm">' + esc(it.n) + '</div>' + (locOf(it.c) ? '<div class="locl">📍 ' + esc(locOf(it.c)) + '</div>' : '') + '<div class="code">No. ' + ppNo(it) + ' · 상품코드 ' + it.c + (it.b.length || learnedOf(it.c).length ? ' · 바코드 ' + esc(it.b.concat(learnedOf(it.c)).join(', ')) : '') + '</div>' +
     '<div class="qty"><div><small>요청수량</small><b>' + num(it.q) + '</b></div><div><small>실사 (센 수량)</small><b>' + (c === undefined ? '-' : num(c)) + '</b></div><div><small>차이</small><b class="st ' + st + '">' + (diff === null ? '-' : (diff > 0 ? '+' : '') + num(diff)) + '</b></div></div>' +
     '<div class="st ' + st + '" style="margin:0 0 10px">' + (st === 'none' ? '아직 안 셌어요' : st === 'zero' ? '❌ 매장에 없음 (0개)으로 표시했어요' : st === 'ok' ? '✅ 요청수량과 맞아요' : st === 'short' ? '⬇ ' + num(-diff) + '개 더 찾아야 해요' : '⬆ 요청수량보다 ' + num(diff) + '개 많아요') + '</div>' +
     '<div class="acts"><button class="btn" data-a="minus">−1</button><button class="btn" data-a="plus">+1</button><button class="btn pri" data-a="qty">🔢 수량 입력</button><button class="btn" data-a="zero">없음 (0개)</button><button class="btn" data-a="clear">지우기</button></div>';
@@ -489,7 +558,7 @@ function renderLog() {
   $('log').innerHTML = L.map(l => { const it = IDX.code[l.c]; return '<li>' + l.t + ' · ' + esc(it ? it.n : l.c) + ' — ' + (l.how === 'clear' ? '지움' : l.how === 'zero' ? '❌ 없음' : l.set !== null && l.set !== undefined ? l.set + '개로 바꿈' : (l.d > 0 ? '+' : '') + l.d) + (l.how === 'scan' ? ' (스캔)' : '') + '</li>'; }).join('') || '<li class="sub">아직 없어요</li>';
 }
 function showMain() {
-  $('vLoad').classList.add('hide'); $('vMain').classList.remove('hide'); ['bExport', 'bMenu'].forEach(id => $(id).classList.remove('hide'));
+  $('vLoad').classList.add('hide'); $('vMain').classList.remove('hide'); ['bPaper', 'bExport', 'bMenu'].forEach(id => $(id).classList.remove('hide'));
   $('optAsk').checked = !!S.opt.ask; $('optN').value = S.opt.n; $('optSound').checked = !!S.opt.sound;
   if (S.opt.kb === undefined) S.opt.kb = TOUCH; $('optKb').checked = !!S.opt.kb; applyKb();
   renderHit(); renderProg(); renderList(); renderLog(); focusScan();
@@ -542,7 +611,7 @@ $('scan').addEventListener('focus', () => { $('hint').classList.remove('off'); $
 $('scan').addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== $('scan') && !document.querySelector('.dlg.on')) { $('hint').classList.add('off'); $('hint').firstElementChild.textContent = '⚠️ 스캔 칸이 선택되지 않았어요 — 스캔 칸을 한 번 눌러 주세요'; } }, 50); });
 /* 다른 곳을 눌렀다가 스캐너가 쏘는 숫자는 스캔 칸으로 */
 document.addEventListener('keydown', e => {
-  if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') closeDlg(); return; }
+  if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') { if ($('dPaper').classList.contains('on')) closePaper(); else closeDlg(); } return; }
   const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT' || a.tagName === 'TEXTAREA')) return;
   if (/^[0-9A-Za-z]$/.test(e.key) && !$('vMain').classList.contains('hide')) { $('scan').focus(); }
 });
@@ -583,12 +652,12 @@ $('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연
 /* ===== 결과 엑셀 ===== */
 $('bExport').onclick = () => {
   if (typeof XLSX === 'undefined') { toast('엑셀 도구를 불러오지 못했어요'); return; }
-  const rows = [['상태', '대분류', '중분류', '소분류', '상품코드', '바코드', '상품명', '브랜드', '요청수량', '실사 수량', '차이 (실사−요청)']];
+  const rows = [['상태', 'No', '대분류', '중분류', '소분류', '상품코드', '바코드', '상품명', '브랜드', '요청수량', '실사 수량', '차이 (실사−요청)', '위치']];
   const order = { short: 0, zero: 1, over: 2, none: 3, ok: 4 };
-  S.items.slice().sort((a, b) => order[status(a)] - order[status(b)] || catCmp(a, b)).forEach(it => { const c = S.cnt[it.c], st = status(it); rows.push([ST_L[st].replace(/^\W+\s*/, ''), it.k1, it.k2, it.k3, it.c, it.b.concat(learnedOf(it.c)).join(', '), it.n, it.br, it.q, c === undefined ? '' : c, c === undefined ? '' : c - it.q]); });
+  S.items.slice().sort((a, b) => order[status(a)] - order[status(b)] || catCmp(a, b)).forEach(it => { const c = S.cnt[it.c], st = status(it); rows.push([ST_L[st].replace(/^\W+\s*/, ''), ppNo(it), it.k1, it.k2, it.k3, it.c, it.b.concat(learnedOf(it.c)).join(', '), it.n, it.br, it.q, c === undefined ? '' : c, c === undefined ? '' : c - it.q, locOf(it.c)]); });
   const o = countsAll(), wb = XLSX.utils.book_new();
   const sum = [['일산점 장기재고 실사 결과'], ['리스트', S.meta ? S.meta.file : ''], ['재고 기준', S.meta ? S.meta.basis : ''], ['받은 시각', new Date().toLocaleString('ko-KR')], [], ['구분', '품목 수'], ['전체', o.all], ['일치', o.ok], ['부족', o.short], ['없음 (0개)', o.zero], ['많음', o.over], ['미확인', o.none], [], ['요청수량 합계', o.q], ['찾은 수량 (요청수량까지)', o.got]];
-  const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = [8, 14, 14, 14, 10, 16, 46, 14, 9, 9, 10].map(w => ({ wch: w }));
+  const ws1 = XLSX.utils.aoa_to_sheet(rows); ws1['!cols'] = [8, 6, 14, 14, 14, 10, 16, 46, 14, 9, 9, 10, 10].map(w => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), '요약');
   XLSX.utils.book_append_sheet(wb, ws1, '실사 결과');
   const cm = {}; S.items.forEach(it => { const k = [it.k1, it.k2, it.k3].join('|'); const r = cm[k] || (cm[k] = [it.k1, it.k2, it.k3, 0, 0, 0, 0, 0, 0, 0]); r[3]++; r[4] += it.q; r[5] += Math.min(S.cnt[it.c] || 0, it.q); const st = status(it); r[{ ok: 6, short: 7, over: 7, zero: 8, none: 9 }[st]]++; });
@@ -600,6 +669,211 @@ $('bExport').onclick = () => {
   XLSX.writeFile(wb, '장기재고_실사결과_일산점_' + stamp + '.xlsx');
   toast('⬇️ 결과 엑셀을 받았어요 (다운로드 폴더)');
 };
+
+/* ===================== 📝 종이 리스트로 세기: 인쇄 → (손으로 적기) → 번호로 입력 · 사진으로 읽기 · 엑셀로 주고받기 =====================
+   번호(No)는 리스트를 분류 순서로 줄 세운 순번 — 인쇄 · 입력 · 사진 · 엑셀이 모두 같은 번호를 씀 (리스트를 새로 불러오기 전까지 그대로)
+   위치(📍 진열대 · 창고): S.loc[상품코드] — 연동 중이면 counts 문서의 l+상품코드 칸으로 기기끼리 맞춤 */
+const PP = { tab: 'print', scope: 'all', from: 1, sig: '', order: [], byNo: {}, noOf: {}, sugg: {}, photos: [] };
+function ppOrder() {
+  const sig = (S.meta && S.meta.at) + '|' + S.items.length;
+  if (PP.sig !== sig) { PP.sig = sig; PP.order = S.items.slice().sort(catCmp); PP.byNo = {}; PP.noOf = {}; PP.order.forEach((it, i) => { PP.byNo[i + 1] = it; PP.noOf[it.c] = i + 1; }); }
+  return PP.order;
+}
+const ppNo = it => { ppOrder(); return PP.noOf[it.c]; };
+const locOf = c => (S.loc || {})[c] || '';
+function setLoc(c, v) { v = String(v || '').trim().slice(0, 30); S.loc = S.loc || {}; if ((S.loc[c] || '') === v) return; if (v) S.loc[c] = v; else delete S.loc[c]; SY().loc(c, v); save(); }
+/* 조용히 수량 넣기 (한 줄씩 소리 · 화면 전체 다시 그리기 없이) — 종이 · 엑셀 입력용 */
+function ppSet(it, v, how) {
+  const before = S.cnt[it.c]; if (before === v) return false;
+  S.cnt[it.c] = Math.max(0, v); SY().set(it.c, Math.max(0, v));
+  S.log.push({ t: now(), c: it.c, d: null, set: v, prev: before, raw: '', how: how || 'paper' }); if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
+  save(); return true;
+}
+function ppScopeItems() {
+  const all = ppOrder();
+  if (PP.scope === 'cat') return all.filter(inCat);
+  if (PP.scope === 'none') return all.filter(it => S.cnt[it.c] === undefined);
+  if (PP.scope === 'diff') return all.filter(it => { const s = status(it); return s === 'short' || s === 'over' || s === 'zero'; });
+  return all;
+}
+const PP_SCOPES = [['all', '전체'], ['cat', '지금 고른 분류'], ['none', '아직 안 센 것'], ['diff', '차이 난 것 (다시 세기)']];
+function openPaper(tab) {
+  if (!S.items.length) { toast('먼저 리스트를 불러와 주세요'); return; }
+  ppOrder(); if (tab) PP.tab = tab; $('dPaper').classList.add('on'); renderPaper();
+}
+function closePaper() { $('dPaper').classList.remove('on'); renderHit(); renderProg(); renderList(); renderLog(); focusScan(); }
+function renderPaper() {
+  document.querySelectorAll('#ppTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === PP.tab));
+  const scopeSel = '<label class="ppl">범위 <select id="ppScope">' + PP_SCOPES.map(([k, l]) => '<option value="' + k + '"' + (PP.scope === k ? ' selected' : '') + '>' + l + (k === 'cat' && CAT.k1 ? ' (' + esc([CAT.k1, CAT.k2, CAT.k3].filter(Boolean).join(' › ')) + ')' : '') + '</option>').join('') + '</select></label>';
+  const L = ppScopeItems(), el = $('ppBody');
+  if (PP.tab === 'print') {
+    el.innerHTML = '<div class="ppguide"><b>① 인쇄</b> → <b>② 찾으면서 손으로 적기</b> (센 개수 · 못 찾으면 없음 ☑ · 위치) → <b>③ 번호로 입력 · 사진으로 읽기 · 엑셀</b> 중 편한 걸로 넣기</div>' +
+      '<div class="pprow">' + scopeSel + '<span class="sub">' + num(L.length) + '개 상품</span></div>' +
+      '<div class="pprow"><label class="ppck"><input type="checkbox" id="ppBlind"> 요청수량 숨기기 <span class="sub">(숫자에 맞춰 적지 않게 — 정확하게 셀 때)</span></label></div>' +
+      '<div class="pprow"><label class="ppck"><input type="checkbox" id="ppBreak" checked> 대분류마다 새 장으로</label><label class="ppck"><input type="checkbox" id="ppCnt"> 지금 실사 수량도 같이 인쇄</label></div>' +
+      '<div class="pprow"><button class="btn pri" type="button" id="ppPrint">🖨 인쇄하기</button><span class="sub">한 장에 약 30줄 · 맨 위에 이름 · 구역 칸이 있어요</span></div>';
+    $('ppPrint').onclick = () => ppPrint(L);
+  } else if (PP.tab === 'type') {
+    el.innerHTML = '<div class="ppguide">종이와 <b>같은 번호 · 같은 순서</b>예요. 숫자 치고 <b>Enter</b> → 다음 줄. <b>0</b> 또는 <b>x</b> = 없음 · 빈칸 = 안 셈 · 위치 칸은 선택.</div>' +
+      '<div class="pprow">' + scopeSel + '<label class="ppl">번호로 가기 <input id="ppGo" inputmode="numeric" placeholder="예: 120" style="width:90px"></label><span class="sub" id="ppTypeSum"></span></div>' +
+      '<div class="pptbl" id="ppTbl"><table><thead><tr><th>No</th><th>상품</th><th class="n">요청</th><th class="n">지금</th><th class="n">센 수량</th><th>📍 위치</th></tr></thead><tbody>' +
+      L.map(it => { const c = S.cnt[it.c]; return '<tr data-c="' + it.c + '" class="' + status(it) + '"><td class="no">' + ppNo(it) + '</td><td><b>' + esc(it.n) + '</b><div class="sub">' + esc(it.k3 || it.k2 || '') + ' · ' + it.c + '</div></td><td class="n">' + num(it.q) + '</td><td class="n cur">' + (c === undefined ? '-' : num(c)) + '</td>' +
+        '<td class="n"><input class="ppq" inputmode="numeric" autocomplete="off" placeholder="' + (c === undefined ? '' : c) + '"></td><td><input class="ppl2" autocomplete="off" value="' + esc(locOf(it.c)) + '" placeholder="예: A3"></td></tr>'; }).join('') + '</tbody></table></div>';
+    ppBindType();
+  } else if (PP.tab === 'photo') {
+    const key = ppKey();
+    el.innerHTML = '<div class="ppguide">손으로 적은 종이를 <b>핸드폰으로 찍어 올리면</b> 제미나이가 번호 · 숫자 · 없음 ☑ · 위치를 읽어 미리 채워요. <b>사진과 나란히 보고 틀린 것만 고친 뒤 저장</b>하세요.</div>' +
+      (key ? '<div class="sub" style="margin:0 0 8px">✅ 제미나이 연결됨 (인테리어 견적에서 넣은 키를 같이 써요) · 한 장에 약 몇십 원</div>' :
+        '<div class="ppkey"><b>제미나이 키가 필요해요</b> — 인테리어 견적 › 🛁 시공 후 미리보기 › ⚙️ 설정에서 넣은 키를 같이 써요. 여기서 넣어도 돼요.<div class="pprow"><input id="ppKeyIn" type="password" placeholder="API 키 붙여 넣기" style="flex:1"><button class="btn" type="button" id="ppKeySave">저장</button></div></div>') +
+      '<div class="pprow"><label class="btn pri" for="ppPhoto" style="cursor:pointer">📷 종이 사진 찍기 · 고르기</label><input type="file" id="ppPhoto" accept="image/*" capture="environment" multiple hidden><span class="sub" id="ppPhMsg"></span></div>' +
+      '<div class="ppph" id="ppPh"></div><div id="ppSug"></div>';
+    if ($('ppKeySave')) $('ppKeySave').onclick = () => { const v = $('ppKeyIn').value.trim(); if (!v) return; try { localStorage.setItem('int.gemini.key', v); } catch (e) { } toast('✅ 키를 이 기기에 저장했어요'); renderPaper(); };
+    $('ppPhoto').onchange = function () { ppReadPhotos([...this.files]); this.value = ''; };
+    ppRenderSug();
+  } else {
+    el.innerHTML = '<div class="ppguide">PC에서 엑셀이 편하면: <b>입력용 엑셀</b>을 받아 <b>실사 수량</b> 칸에 종이 숫자를 적고 다시 올리세요. 여러 사람이 나눠 적은 파일을 하나씩 올려도 돼요.</div>' +
+      '<div class="pprow">' + scopeSel + '<button class="btn pri" type="button" id="ppXlsOut">⬇️ 입력용 엑셀 받기</button></div>' +
+      '<div class="pprow"><label class="btn" for="ppXlsIn" style="cursor:pointer">⬆️ 적은 엑셀 올리기</label><input type="file" id="ppXlsIn" accept=".xlsx,.xls" hidden><span class="sub">상품코드 또는 No로 찾아요 · 빈칸은 건너뜀</span></div><div id="ppXlsRes"></div>';
+    $('ppXlsOut').onclick = () => ppXlsOut(L);
+    $('ppXlsIn').onchange = function () { const f = this.files[0]; this.value = ''; if (f) ppXlsIn(f); };
+  }
+  const sc = $('ppScope'); if (sc) sc.onchange = () => { PP.scope = sc.value; renderPaper(); };
+}
+/* ① 인쇄 */
+function ppPrint(L) {
+  const blind = $('ppBlind').checked, brk = $('ppBreak').checked, withC = $('ppCnt').checked, title = '장기재고 실사 리스트 · 일산점';
+  const meta = (S.meta && (S.meta.basis || S.meta.file)) || '', dt = new Date().toLocaleDateString('ko-KR');
+  const head = '<thead><tr><th class="no">No</th><th>상품명</th><th>분류</th><th>상품코드</th>' + (blind ? '' : '<th class="n">요청</th>') + (withC ? '<th class="n">지금</th>' : '') + '<th class="w">센 수량</th><th class="x">없음</th><th class="loc">위치</th></tr></thead>';
+  const groups = []; let g = null;
+  L.forEach(it => { const k = brk ? it.k1 || '' : ''; if (!g || g.k !== k) { g = { k, rows: [] }; groups.push(g); } g.rows.push(it); });
+  let html = '';
+  groups.forEach((G, gi) => {
+    let last2 = null;
+    const rows = G.rows.map(it => { const sub = [it.k1, it.k2].filter(Boolean).join(' › '), hd = sub !== last2 ? '<tr class="gh"><td colspan="9">' + esc(sub) + '</td></tr>' : ''; last2 = sub; const c = S.cnt[it.c];
+      return hd + '<tr><td class="no">' + ppNo(it) + '</td><td class="nm">' + esc(it.n) + (it.br ? ' <small>' + esc(it.br) + '</small>' : '') + '</td><td><small>' + esc(it.k3 || '') + '</small></td><td><small>' + it.c + '</small></td>' + (blind ? '' : '<td class="n">' + num(it.q) + '</td>') + (withC ? '<td class="n">' + (c === undefined ? '' : num(c)) + '</td>' : '') + '<td class="w"></td><td class="x">☐</td><td class="loc">' + esc(locOf(it.c)) + '</td></tr>'; }).join('');
+    html += '<section class="pps' + (gi ? ' brk' : '') + '"><div class="pph"><b>' + title + '</b><span>' + esc(G.k || PP_SCOPES.find(x => x[0] === PP.scope)[1]) + '</span><span>' + esc(meta) + ' · 인쇄 ' + dt + '</span></div>' +
+      '<div class="ppwho">이름 ____________ &nbsp; 구역 ____________ &nbsp; 날짜 ____ / ____</div><table>' + head + '<tbody>' + rows + '</tbody></table>' +
+      '<div class="ppfoot">센 개수는 숫자로 · 못 찾으면 없음 ☑ · 다른 곳에서 찾으면 위치에 적기 (예: 창고2, A3)</div></section>';
+  });
+  $('ppPrintArea').innerHTML = html; document.body.classList.add('pp-printing');
+  setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('pp-printing'), 400); }, 80);
+}
+/* ② 번호로 입력: Enter = 저장하고 다음 줄 */
+function ppParseQ(v) { v = String(v || '').trim().toLowerCase(); if (!v) return null; if (/^(x|-|없음|ㅌ)$/.test(v)) return 0; const n = Number(v.replace(/[^\d]/g, '')); return /\d/.test(v) && Number.isFinite(n) ? n : NaN; }
+function ppBindType() {
+  const tb = $('ppTbl'), rows = [...tb.querySelectorAll('tbody tr')];
+  const sum = () => { const done = rows.filter(r => S.cnt[r.dataset.c] !== undefined).length; $('ppTypeSum').textContent = '이 범위 ' + num(rows.length) + '개 중 ' + num(done) + '개 셌어요'; };
+  const commit = inp => {
+    const tr = inp.closest('tr'), it = IDX.code[tr.dataset.c]; if (!it) return true;
+    if (inp.classList.contains('ppl2')) { setLoc(it.c, inp.value); return true; }
+    const v = ppParseQ(inp.value); if (v === null) return true;
+    if (Number.isNaN(v)) { inp.classList.add('bad'); toast('숫자로 넣어 주세요 (없음은 0 또는 x)'); return false; }
+    inp.classList.remove('bad'); ppSet(it, v, 'paper'); inp.value = ''; inp.placeholder = v;
+    tr.className = status(it) + ' saved'; tr.querySelector('.cur').textContent = num(v); sum(); return true;
+  };
+  tb.addEventListener('keydown', e => {
+    const inp = e.target.closest('input'); if (!inp) return; const cls = inp.classList.contains('ppl2') ? 'ppl2' : 'ppq', tr = inp.closest('tr'), i = rows.indexOf(tr);
+    const go = j => { const r = rows[j]; if (!r) return; const x = r.querySelector('.' + cls); x.focus(); x.select && x.select(); r.scrollIntoView({ block: 'nearest' }); };
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); if (commit(inp)) go(i + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (commit(inp)) go(i - 1); }
+    else if (e.key === 'ArrowRight' && cls === 'ppq' && !inp.value) { e.preventDefault(); tr.querySelector('.ppl2').focus(); }
+    else if (e.key === 'ArrowLeft' && cls === 'ppl2' && !inp.value) { e.preventDefault(); tr.querySelector('.ppq').focus(); }
+  });
+  tb.addEventListener('focusout', e => { const inp = e.target.closest('input'); if (inp) commit(inp); });
+  $('ppGo').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const n = Number($('ppGo').value); const it = PP.byNo[n]; const r = it && rows.find(x => x.dataset.c === it.c); if (!r) { toast(n + '번은 이 범위에 없어요 — 범위를 "전체"로 바꿔 보세요'); return; } const x = r.querySelector('.ppq'); x.focus(); r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 900); $('ppGo').value = ''; });
+  sum(); const first = rows.find(r => S.cnt[r.dataset.c] === undefined) || rows[0]; if (first && !TOUCH) first.querySelector('.ppq').focus();
+}
+/* ③ 사진으로 읽기 (제미나이) */
+const ppKey = () => { try { return localStorage.getItem('int.gemini.key') || ''; } catch (e) { return ''; } };
+const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
+async function ppModel(key) {
+  let m = ''; try { m = localStorage.getItem('stk.gemini.model') || ''; } catch (e) { } if (m) return m;
+  const r = await fetch(GAPI + 'models?pageSize=200', { headers: { 'x-goog-api-key': key } }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 400 ? '키가 맞지 않아요' : r.status === 429 ? '사용 한도에 걸렸어요 (잠시 뒤 · 결제 확인)' : '오류 ' + r.status);
+  const ver = n => { const v = /gemini-(\d+(?:\.\d+)?)/.exec(n); return v ? Number(v[1]) : 0; };
+  const L = (j.models || []).map(x => x.name).filter(n => /gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|lite|exp|preview|thinking/.test(n)).sort((a, b) => ver(b) - ver(a) || a.length - b.length);
+  m = L[0] || (j.models || []).map(x => x.name).find(n => /gemini.*flash/.test(n) && !/image|tts/.test(n)) || 'models/gemini-2.5-flash';
+  try { localStorage.setItem('stk.gemini.model', m); } catch (e) { } return m;
+}
+const ppShrink = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.85)); }; im.onerror = rej; im.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(f); });
+async function ppReadPhotos(files) {
+  const key = ppKey(); if (!key) { toast('제미나이 키를 먼저 넣어 주세요'); return; }
+  const msg = $('ppPhMsg');
+  for (const f of files) {
+    const ph = { url: await ppShrink(f), st: '읽는 중…' }; PP.photos.push(ph); ppRenderPhotos();
+    try {
+      const model = await ppModel(key);
+      const prompt = 'This photo shows one or more pages of a printed Korean inventory checklist (장기재고 실사 리스트). Each item row starts with a printed item number in the "No" column. ' +
+        'Staff wrote by hand: a counted quantity in the "센 수량" column, a check mark in the "없음" column when the item was not found, and sometimes a location note in the "위치" column. ' +
+        'Read ONLY handwriting. Printed numbers in the "요청" or "지금" columns are NOT counts — ignore them. Skip rows with no handwriting at all. Do not guess unclear rows; set "unclear": true instead. ' +
+        'Return JSON only: {"rows":[{"no":<item number>,"qty":<handwritten count or null>,"none":<true if 없음 is checked>,"loc":"<handwritten location or empty>","unclear":<true|false>}]}';
+      const r = await fetch(GAPI + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: ph.url.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 429 ? '사용 한도에 걸렸어요' : (j.error && j.error.message || '오류 ' + r.status).slice(0, 120));
+      const txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+      const rows = (JSON.parse(txt.replace(/^```json|```$/g, '').trim()).rows || []);
+      let n = 0;
+      rows.forEach(x => { const it = PP.byNo[Number(x.no)]; if (!it) return; const q = x.none ? 0 : (x.qty === null || x.qty === undefined || x.qty === '' ? null : Number(x.qty)); if (q === null && !x.loc) return;
+        PP.sugg[it.c] = { q: Number.isFinite(q) ? q : null, loc: String(x.loc || '').trim(), unc: !!x.unclear, on: !x.unclear && q !== null, ph: PP.photos.length - 1 }; n++; });
+      ph.st = '✅ ' + n + '줄 읽음'; msg.textContent = '';
+    } catch (e) { ph.st = '⚠️ ' + (e.message || e); }
+    ppRenderPhotos(); ppRenderSug();
+  }
+}
+function ppRenderPhotos() { const el = $('ppPh'); if (!el) return; el.innerHTML = PP.photos.map((p, i) => '<figure><img src="' + p.url + '" alt="종이 ' + (i + 1) + '" data-big="' + i + '"><figcaption>' + (i + 1) + '번 사진 · ' + esc(p.st) + '</figcaption></figure>').join('');
+  el.querySelectorAll('[data-big]').forEach(im => im.onclick = () => { const w = window.open(''); if (w) { w.document.title = '종이 사진'; w.document.body.style.margin = 0; const i2 = w.document.createElement('img'); i2.src = PP.photos[+im.dataset.big].url; i2.style.width = '100%'; w.document.body.appendChild(i2); } }); }
+function ppRenderSug() {
+  const el = $('ppSug'); if (!el) return; ppOrder();
+  const ks = Object.keys(PP.sugg).sort((a, b) => PP.noOf[a] - PP.noOf[b]);
+  if (!ks.length) { el.innerHTML = PP.photos.length ? '' : '<p class="sub">찍은 종이가 여기에 정리돼요. 숫자는 바로 저장되지 않아요 — 확인 후 [저장].</p>'; return; }
+  el.innerHTML = '<div class="pprow"><b>읽은 결과 ' + ks.length + '줄</b><span class="sub">노란 줄 = 흐려서 확인 필요 · 숫자를 고칠 수 있어요</span><button class="btn pri" type="button" id="ppSugSave">☑ 고른 것 저장</button><button class="btn" type="button" id="ppSugClr">비우기</button></div>' +
+    '<div class="pptbl"><table><thead><tr><th></th><th>No</th><th>상품</th><th class="n">요청</th><th class="n">지금</th><th class="n">읽은 수량</th><th>📍 위치</th></tr></thead><tbody>' +
+    ks.map(c => { const it = IDX.code[c], s = PP.sugg[c], cur = S.cnt[c]; return '<tr data-c="' + c + '"' + (s.unc ? ' class="unc"' : '') + '><td><input type="checkbox" class="sk"' + (s.on ? ' checked' : '') + '></td><td class="no">' + PP.noOf[c] + '</td><td><b>' + esc(it.n) + '</b><div class="sub">' + (s.ph + 1) + '번 사진</div></td><td class="n">' + num(it.q) + '</td><td class="n">' + (cur === undefined ? '-' : num(cur)) + '</td>' +
+      '<td class="n"><input class="sq" inputmode="numeric" value="' + (s.q === null ? '' : s.q) + '" style="width:70px"></td><td><input class="sl" value="' + esc(s.loc) + '" style="width:90px"></td></tr>'; }).join('') + '</tbody></table></div>';
+  el.querySelectorAll('tbody tr').forEach(tr => { const s = PP.sugg[tr.dataset.c]; tr.querySelector('.sk').onchange = e => { s.on = e.target.checked; }; tr.querySelector('.sq').oninput = e => { const v = ppParseQ(e.target.value); s.q = Number.isNaN(v) ? null : v; s.on = s.q !== null; tr.querySelector('.sk').checked = s.on; }; tr.querySelector('.sl').oninput = e => { s.loc = e.target.value; }; });
+  $('ppSugSave').onclick = () => { let n = 0, l = 0; Object.keys(PP.sugg).forEach(c => { const s = PP.sugg[c], it = IDX.code[c]; if (!s.on || !it) return; if (s.q !== null && ppSet(it, s.q, 'photo')) n++; if (s.loc) { setLoc(c, s.loc); l++; } delete PP.sugg[c]; }); toast('✅ ' + n + '개 수량' + (l ? ' · 위치 ' + l + '개' : '') + ' 저장했어요'); ppRenderSug(); };
+  $('ppSugClr').onclick = () => { if (confirm('읽은 결과를 비울까요? (저장한 것은 그대로)')) { PP.sugg = {}; PP.photos = []; ppRenderPhotos(); ppRenderSug(); } };
+}
+/* ④ 엑셀로 주고받기 */
+function ppXlsOut(L) {
+  if (typeof XLSX === 'undefined') { toast('엑셀 도구를 불러오지 못했어요'); return; }
+  const rows = [['No', '대분류', '중분류', '소분류', '상품코드', '상품명', '브랜드', '요청수량', '실사수량', '위치', '지금 실사 (참고)']];
+  L.forEach(it => { const c = S.cnt[it.c]; rows.push([ppNo(it), it.k1, it.k2, it.k3, it.c, it.n, it.br, it.q, '', locOf(it.c), c === undefined ? '' : c]); });
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [6, 14, 14, 14, 10, 44, 12, 8, 9, 10, 10].map(w => ({ wch: w })); ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+  const help = [['장기재고 실사 입력용'], ['1. "실사수량" 칸에 종이에 적힌 개수를 넣어요 (없음 = 0, 안 셌으면 빈칸)'], ['2. 다른 곳에서 찾았으면 "위치" 칸에'], ['3. 저장한 뒤 장기재고 스캔 › 📝 종이 리스트 › 엑셀 탭에서 올리기'], ['※ 상품코드 · No는 고치지 마세요']];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '실사입력'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(help), '쓰는 법');
+  const d = new Date(), stamp = (d.getMonth() + 1) + '월' + d.getDate() + '일';
+  XLSX.writeFile(wb, '장기재고_실사입력_' + (PP.scope === 'all' ? '전체' : PP_SCOPES.find(x => x[0] === PP.scope)[1].replace(/\s.*/, '')) + '_' + stamp + '.xlsx'); toast('⬇️ 입력용 엑셀을 받았어요');
+}
+async function ppXlsIn(f) {
+  const out = $('ppXlsRes'); out.innerHTML = '<p class="sub">읽는 중…</p>';
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); let got = [];
+    for (const n of wb.SheetNames) {
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }), hi = aoa.findIndex(r => r.some(v => /실사\s*수량/.test(String(v))) && r.some(v => /상품코드|^No$/i.test(String(v).trim())));
+      if (hi < 0) continue;
+      const H = aoa[hi].map(v => String(v).replace(/\s/g, '')), ci = H.findIndex(h => h === '상품코드'), ni = H.findIndex(h => /^no$/i.test(h)), qi = H.findIndex(h => h === '실사수량'), li = H.findIndex(h => h === '위치');
+      aoa.slice(hi + 1).forEach(r => { const code = ci >= 0 ? String(r[ci]).replace(/\D/g, '').padStart(8, '0') : '', it = (code && IDX.code[code]) || (ni >= 0 && PP.byNo[Number(r[ni])]); if (!it) return;
+        const q = ppParseQ(r[qi]), loc = li >= 0 ? String(r[li] || '').trim() : ''; if (q === null && !loc) return; got.push({ it, q: Number.isNaN(q) ? null : q, loc }); });
+      break;
+    }
+    if (!got.length) { out.innerHTML = '<p class="bad">"실사수량" 칸에 숫자가 있는 줄을 찾지 못했어요. 입력용 엑셀에 적은 파일인지 확인해 주세요.</p>'; return; }
+    const conf = got.filter(g => g.q !== null && S.cnt[g.it.c] !== undefined && S.cnt[g.it.c] !== g.q);
+    out.innerHTML = '<div class="ppkey"><b>' + esc(f.name) + '</b> — 수량 ' + got.filter(g => g.q !== null).length + '줄 · 위치 ' + got.filter(g => g.loc).length + '줄' +
+      (conf.length ? '<br>이미 센 숫자와 다른 상품이 <b>' + conf.length + '개</b> 있어요. 어떻게 할까요?<div class="pprow"><label class="ppck"><input type="radio" name="ppm" value="set" checked> 엑셀 숫자로 <b>바꾸기</b></label><label class="ppck"><input type="radio" name="ppm" value="add"> 지금 숫자에 <b>더하기</b> (구역을 나눠 센 경우)</label></div>' : '') +
+      '<div class="pprow"><button class="btn pri" type="button" id="ppXlsGo">넣기</button></div></div>';
+    $('ppXlsGo').onclick = () => {
+      const add = conf.length && (document.querySelector('input[name=ppm]:checked') || {}).value === 'add'; let n = 0, l = 0;
+      got.forEach(g => { if (g.q !== null) { const v = add && S.cnt[g.it.c] !== undefined ? S.cnt[g.it.c] + g.q : g.q; if (ppSet(g.it, v, 'excel')) n++; } if (g.loc) { setLoc(g.it.c, g.loc); l++; } });
+      out.innerHTML = '<p>✅ 수량 ' + n + '개' + (l ? ' · 위치 ' + l + '개' : '') + ' 넣었어요.</p>'; renderProg();
+    };
+  } catch (e) { out.innerHTML = '<p class="bad">파일을 읽지 못했어요: ' + esc(e.message || e) + '</p>'; }
+}
+$('bPaper').onclick = () => openPaper();
+$('ppClose').onclick = closePaper;
+document.querySelectorAll('#ppTabs button').forEach(b => b.onclick = () => { PP.tab = b.dataset.t; renderPaper(); });
+function cloudLoc(m) { const was = JSON.stringify(S.loc || {}); S.loc = m; save(); if (was !== JSON.stringify(m)) renderHit(); }
 
 /* ===== ☁️ 연동: 서버에서 온 자료를 화면에 ===== */
 function cloudList(meta, items) {
@@ -654,7 +928,8 @@ window.CLOUD = {
   set: (c, v) => setDoc(D('counts'), { ['c' + c]: v }, { merge: true }).catch(fail),
   setMany: (cs, v) => { const o = {}; cs.forEach(c => { o['c' + c] = v; }); return setDoc(D('counts'), o, { merge: true }).catch(fail); },
   clear: c => setDoc(D('counts'), { ['c' + c]: deleteField() }, { merge: true }).catch(fail),
-  learn: (b, c) => setDoc(D('learned'), { ['b' + b]: c }, { merge: true }).catch(fail)
+  learn: (b, c) => setDoc(D('learned'), { ['b' + b]: c }, { merge: true }).catch(fail),
+  loc: (c, v) => setDoc(D('counts'), { ['l' + c]: v ? String(v).slice(0, 30) : deleteField() }, { merge: true }).catch(fail)
 };
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = []; user = u; on = false;
@@ -665,22 +940,23 @@ onAuthStateChanged(auth, async u => {
       /* 서버에 리스트가 없고 이 기기에 있으면: 이 기기 것을 올림 (실사 수량 · 연결한 바코드도) */
       if (!L.exists() && S.items.length) {
         await window.CLOUD.pushList(S.meta || { at: Date.now() }, S.items);
-        const o = {}; Object.keys(S.cnt).forEach(c => { o['c' + c] = S.cnt[c]; }); await setDoc(D('counts'), Object.assign({ _at: Date.now() }, o));
+        const o = {}; Object.keys(S.cnt).forEach(c => { o['c' + c] = S.cnt[c]; }); Object.keys(S.loc || {}).forEach(c => { o['l' + c] = S.loc[c]; }); await setDoc(D('counts'), Object.assign({ _at: Date.now() }, o));
         const l2 = {}; Object.keys(S.learned).forEach(b => { l2['b' + b] = S.learned[b]; }); if (Object.keys(l2).length) await setDoc(D('learned'), l2, { merge: true });
         S.pend = []; save();
         toast('☁️ 이 기기의 리스트 · 실사 수량을 서버에 올렸어요 — 다른 기기에서 로그인하면 이어서 셀 수 있어요', 5000);
       } else if ((S.pend || []).length) {
         /* 로그인 전에 이 기기에서 센 것 → 서버 수량에 합침 (더한 수는 더하기라 다른 기기가 센 것과 겹치지 않음) */
-        const { m, l } = pendMerge(), o = {}, l2 = {}; let n = 0;
+        const { m, l, lc } = pendMerge(), o = {}, l2 = {}; let n = 0;
+        Object.keys(lc).forEach(c => { o['l' + c] = lc[c] ? lc[c] : deleteField(); });
         Object.keys(m).forEach(c => { const r = m[c]; n++; o['c' + c] = r.set === null ? (r.add ? Math.max(0, r.add) : deleteField()) : r.set !== undefined ? Math.max(0, r.set + r.add) : increment(r.add); });
         Object.keys(l).forEach(b => { l2['b' + b] = l[b]; });
-        if (n) await setDoc(D('counts'), o, { merge: true });
+        if (Object.keys(o).length) await setDoc(D('counts'), o, { merge: true });
         if (Object.keys(l2).length) await setDoc(D('learned'), l2, { merge: true });
         S.pend = []; save();
         if (n) toast('☁️ 로그인 전에 이 기기에서 센 ' + n + '개 상품을 서버 수량에 합쳤어요', 5000);
       }
       unsubs.push(onSnapshot(D('list'), s => { if (!s.exists()) return; try { const b = JSON.parse(s.data().j); cloudList(b.meta, b.items); } catch (e) { } }, fail));
-      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); }); cloudCounts(m); }, fail));
+      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; const lm = {}; Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); else if (k[0] === 'l' && typeof d[k] === 'string') lm[k.slice(1)] = d[k]; }); cloudCounts(m); cloudLoc(lm); }, fail));
       unsubs.push(onSnapshot(D('learned'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'b') m[k.slice(1)] = d[k]; }); cloudLearned(m); }, fail));
     } catch (e) { on = false; fail(e); }
   }
