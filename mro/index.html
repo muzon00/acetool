@@ -122,31 +122,32 @@ button.mro { display: block; margin: 2px 0 0 auto; border: 0; background: transp
 /* 홈센터 견적서 양식 */
 .split { grid-template-columns: 64fr 36fr; }
 .paper.hs { max-width: 1060px; font-size: 13px; padding: 26px 22px; }
-.hs-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-bottom: 14px; }
-.hs-head h2 { font-size: 2.7em; letter-spacing: .6em; padding-left: .6em; margin: 0; text-align: center; }
+.hs-head { position: relative; text-align: center; margin-bottom: 18px; min-height: 64px; }
+.hs-head h2 { font-size: 2.6em; letter-spacing: .35em; padding: 6px 0 0 .35em; margin: 0; }
 .hs-head .no { font-weight: 700; font-size: 1.15em; } .hs-head .no input { width: 110px; border: 0; border-bottom: 1px dashed #c8ced8; font: inherit; font-weight: 700; background: transparent; color: #111; }
-.hs-head .logo { text-align: right; line-height: 1; white-space: nowrap; }
-.hs-head .logo img { height: 60px; width: auto; display: inline-block; }
+.hs-head .logo { position: absolute; right: 0; top: 0; line-height: 1; }
+.hs-head .logo img { height: 56px; width: auto; display: inline-block; }
 .hs-head .logo small { display: block; font-weight: 900; letter-spacing: .18em; color: #1e3a8a; font-size: .95em; margin-bottom: 2px; }
 .hs-head .logo b { font-size: 2.3em; font-style: italic; font-weight: 900; color: #c8102e; letter-spacing: -.05em; } .hs-head .logo i { font-weight: 900; font-size: 1.3em; color: #c8102e; margin-left: 1px; }
-.parties { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; margin-bottom: 12px; }
-table.party, table.hsum, table.qt.hs, table.hmemo { width: 100%; border-collapse: collapse; color: #111; }
-table.party th, table.party td { border: 1px solid #333; padding: 4px 6px; height: 34px; text-align: center; }
-table.party th { font-weight: 700; white-space: nowrap; width: 78px; background: #fff; } table.party th.vt { width: 30px; line-height: 1.4; }
-table.party input, table.hsum input { width: 100%; border: 0; text-align: center; background: transparent; font: inherit; color: #111; }
-table.hsum th, table.hsum td { border: 1px solid #333; padding: 6px 4px; text-align: center; white-space: nowrap; } table.hsum th { background: #f2f2f2; } table.hsum td { font-weight: 800; } table.hsum th.site { width: 38%; } table.hsum input { font-weight: 800; }
-table.qt.hs { font-size: 1em; margin-top: -1px; }
-table.qt.hs th, table.qt.hs td { border: 1px solid #333; padding: 4px 5px; }
-table.qt.hs th { background: #fff; font-size: 1em; border-top: 1px solid #333; border-bottom: 1px solid #333; }
+table.party, table.hsum, table.qt.hs, table.hmemo { width: 100%; border-collapse: collapse; color: #111; table-layout: fixed; }
+table.party { border: 2px solid #000; margin-bottom: 18px; } table.hsum { border: 2px solid #000; margin-bottom: 18px; }
+table.party th, table.party td { border: 1px solid #000; padding: 3px 4px; height: 32px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+table.party th { font-weight: 700; background: #f2f2f2; } table.party th.vt { line-height: 1.3; }
+table.party td.b { font-weight: 700; text-align: left; } table.party td.sm { font-size: .86em; text-align: left; }
+table.party input, table.hsum input { width: 100%; border: 0; background: transparent; font: inherit; color: #111; text-align: inherit; }
+table.hsum th, table.hsum td { border: 1px solid #000; padding: 4px; text-align: center; } table.hsum th { background: #f2f2f2; } table.hsum td { font-weight: 800; } table.hsum td.r { text-align: right; }
+table.qt.hs { font-size: 1em; border: 2px solid #000; }
+table.qt.hs th, table.qt.hs td { border: 1px solid #000; padding: 3px 5px; }
+table.qt.hs th { background: #f2f2f2; font-size: 1em; border-top: 1px solid #000; border-bottom: 1px solid #000; }
 table.qt.hs td.nm small { display: block; }
-table.qt.hs tr.tot td { background: #dfe7f1; font-weight: 800; text-align: center; } table.qt.hs tr.tot td.r { text-align: right; }
+table.qt.hs tr.tot td { background: #eaf1fb; font-weight: 800; text-align: center; } table.qt.hs tr.tot td.r { text-align: right; }
 table.qt.hs input.tx { width: 100%; min-width: 40px; border: 0; border-bottom: 1px dashed #dfe3e8; background: transparent; font: inherit; color: #111; padding: 2px 0; }
 table.qt.hs td.c input.tx { text-align: center; }
 table.qt.hs .cm { background: #f6f9ff; } table.qt.hs th.cm { color: #0369a1; }
 table.qt.hs .pr-in { width: 76px; } table.qt.hs .pr-in.mi { width: 50px; }
 table.qt.hs .qempty { border: 1px solid #333; padding: 26px; }
-table.hmemo { margin-top: -1px; } table.hmemo th { border: 1px solid #333; width: 15%; font-weight: 400; } table.hmemo td { border: 1px solid #333; padding: 8px 14px; }
-table.hmemo textarea { border: 0; margin: 0; min-height: 110px; line-height: 2; padding: 4px 0; }
+table.hmemo { margin-top: -2px; border: 2px solid #000; } table.hmemo th { border: 1px solid #000; width: 4.75%; font-weight: 700; background: #f2f2f2; } table.hmemo td { border: 1px solid #000; padding: 6px 8px; }
+table.hmemo textarea { border: 0; margin: 0; min-height: 70px; line-height: 1.5; padding: 2px 0; font-size: .92em; }
 @media (max-width: 900px) { .split { grid-template-columns: 1fr; height: auto !important; } .pane.right { max-height: 80vh; } }
 @media screen and (max-width: 560px) { .pinfo { grid-template-columns: 1fr; } .pinfo label:nth-child(odd) { border-right: 0; } }
 @media print {
@@ -174,7 +175,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06m';
+const BUILD = '2026-12-06n';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -313,7 +314,7 @@ function qShell() {
     '<button class="btn" id="qApply" title="이미 담은 품목 단가도 위 기준으로 바꿔요 (직접 고친 단가도 바뀜)">전체 품목에 적용</button></span>' +
     '<label class="opt"><select id="qVat"><option value="ex">단가 = 부가세 별도</option><option value="in">단가 = 부가세 포함</option></select></label>' +
     '<label class="opt">작성일 <input type="date" id="qDate" value="' + esc(Q.info.date || '') + '"></label><button class="btn" id="qLine" title="운임비 · 시공비처럼 상품 목록에 없는 줄">＋ 직접 입력 줄</button>' +
-    '<details class="dl" id="qDl"><summary class="btn">⬇️ 다운로드</summary><div class="dlm"><button type="button" data-dl="pdf">📄 PDF</button><button type="button" data-dl="xlsx">📊 엑셀 (고쳐 쓰기)</button><button type="button" data-dl="jpg">🖼 그림 (JPG)</button></div></details>' +
+    '<details class="dl" id="qDl"><summary class="btn">⬇️ 다운로드</summary><div class="dlm"><button type="button" data-dl="pdf">📄 PDF</button><button type="button" data-dl="xlsx">📊 엑셀 (최종견적서 양식)</button><button type="button" data-dl="jpg">🖼 그림 (JPG)</button></div></details>' +
     '<button class="btn pri" id="qShare" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn" id="qPrint">🖨 인쇄</button><button class="btn" id="qClear">🗑 비우기</button></div>' +
     '<div class="split" id="split"><section class="pane"><div class="paperwrap"><div class="paper hs" id="QL"></div></div></section>' +
     '<section class="pane right"><div class="pbar"><input type="search" id="pq" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(PK.q) + '"><span class="seg"><button data-pt="w">❄️ 동계 방한용품</button><button data-pt="a">📦 전체</button></span></div><div class="chips" id="pchips"></div><div id="PL"></div></section></div>';
@@ -322,14 +323,19 @@ function fitSplit() { const sp = $('split'); if (!sp) return; sp.style.height = 
 window.addEventListener('resize', () => { if (S.tab === 'q') fitSplit(); });
 function renderQ() { renderQL(); renderPL(); const t = $('tabQ'); if (t) t.innerHTML = tabQTxt(); }
 const PARTY = [['name', '사업자명'], ['bizno', '사업자번호'], ['ceo', '대표자'], ['addr', '주소'], ['tel', '전화번호'], ['fax', '팩 스'], ['type', '업 태'], ['item', '업 종']];
-function partyBox(title, d, edit, key) {
-  const f = k => edit ? '<input data-' + key + '="' + k + '" value="' + esc(d[k] || '') + '">' : esc(d[k] || ''), L = k => PARTY.find(x => x[0] === k)[1];
-  return '<table class="party"><tr><th rowspan="5" class="vt">' + title.split('').join('<br>') + '</th><th>' + L('name') + '</th><td colspan="3">' + f('name') + '</td></tr>' +
-    '<tr><th>' + L('bizno') + '</th><td>' + f('bizno') + '</td><th>' + L('ceo') + '</th><td>' + f('ceo') + '</td></tr>' +
-    '<tr><th>' + L('addr') + '</th><td colspan="3">' + f('addr') + '</td></tr>' +
-    '<tr><th>' + L('tel') + '</th><td>' + f('tel') + '</td><th>' + L('fax') + '</th><td>' + f('fax') + '</td></tr>' +
-    '<tr><th>' + L('type') + '</th><td>' + f('type') + '</td><th>' + L('item') + '</th><td>' + f('item') + '</td></tr></table>';
+function partiesHtml(sup, rcv) {   // 최종견적서 엑셀 3~7행과 같은 모양: 공급자(A~E) | 공급받는자(F~J)
+  const fs = k => S.admin ? '<input data-sup="' + k + '" value="' + esc(sup[k] || '') + '">' : esc(sup[k] || ''), fr = k => '<input data-rcv="' + k + '" value="' + esc(rcv[k] || '') + '">';
+  const L = k => PARTY.find(x => x[0] === k)[1], vt = t => t.split('').join('<br>');
+  return '<table class="party">' + XCOLS +
+    '<tr><th rowspan="5" class="vt">' + vt('공급자') + '</th><th>' + L('name') + '</th><td colspan="3" class="b">' + fs('name') + '</td><th rowspan="5" class="vt">' + vt('공급받는자') + '</th><th>' + L('name') + '</th><td colspan="3" class="b">' + fr('name') + '</td></tr>' +
+    '<tr><th>' + L('bizno') + '</th><td>' + fs('bizno') + '</td><th>' + L('ceo') + '</th><td>' + fs('ceo') + '</td><th>' + L('bizno') + '</th><td>' + fr('bizno') + '</td><th>' + L('ceo') + '</th><td>' + fr('ceo') + '</td></tr>' +
+    '<tr><th>' + L('addr') + '</th><td colspan="3" class="sm">' + fs('addr') + '</td><th>' + L('addr') + '</th><td colspan="3" class="sm">' + fr('addr') + '</td></tr>' +
+    '<tr><th>' + L('tel') + '</th><td>' + fs('tel') + '</td><th>' + L('fax') + '</th><td>' + fs('fax') + '</td><th>' + L('tel') + '</th><td>' + fr('tel') + '</td><th>' + L('fax') + '</th><td>' + fr('fax') + '</td></tr>' +
+    '<tr><th>' + L('type') + '</th><td>' + fs('type') + '</td><th>' + L('item') + '</th><td>' + fs('item') + '</td><th>' + L('type') + '</th><td>' + fr('type') + '</td><th>' + L('item') + '</th><td>' + fr('item') + '</td></tr></table>';
 }
+/* 엑셀 열 너비 A~J (6 · 28 · 15 · 7 · 8.43 · 11 · 13 · 11 · 13 · 14) 비율 그대로 */
+const XCOLS = '<colgroup>' + [6, 28, 15, 7, 8.43, 11, 13, 11, 13, 14].map(w => '<col style="width:' + (w / 126.43 * 100).toFixed(2) + '%">').join('') + '</colgroup>';
+const dateDot = d => { const a = String(d || '').split('-'); return a.length === 3 ? a[0] + '. ' + Number(a[1]) + '. ' + Number(a[2]) + '.' : ''; };
 const tx = (f, i, v, ph) => '<input class="tx" data-f="' + f + '" data-i="' + i + '" value="' + esc(v || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>';
 function qRow(l, i) {
   const m = mOf(l.p, l.cost), A = lineAmt(l);
@@ -343,13 +349,13 @@ function qRow(l, i) {
 }
 function msumTxt(T) { return '원가 합계 ' + won0(T.cost) + '원 · 마진 ' + won0(T.cs - T.cost) + '원 (' + (T.cs > 0 ? fmtM((T.cs - T.cost) / T.cs * 100) : '0') + '%)' + (T.noCost ? ' · 원가 없는 줄(운임비 등)은 마진 계산에서 뺐어요' : '') + ' <span class="muted">— 화면에만 보이고 인쇄 · 보내기에는 안 나와요</span>'; }
 function renderQL() {
-  const L = $('QL'); if (!L) return; const T = qTot(), d = (Q.info.date || todayS()).split('-'), sup = S.cfg.sup || {};
+  const L = $('QL'); if (!L) return; const T = qTot(), sup = S.cfg.sup || {};
   $('qcnt').textContent = Q.lines.length ? Q.lines.length + '개 품목 · ' + T.n + '개' : '';
-  L.innerHTML = '<div class="hs-head"><div class="no">No. <input data-info="no" value="' + esc(Q.info.no || '') + '"></div><h2>견 적 서</h2><div class="logo"><img src="logo.png?v=1" alt="EUGENE ACE Hardware"></div></div>' +
+  L.innerHTML = '<div class="hs-head"><h2>견 적 서</h2><div class="logo"><img src="logo.png?v=1" alt="EUGENE ACE Hardware"></div></div>' +
     (S.admin && !sup.name ? '<div class="msum noprint" style="margin-bottom:8px">공급자(우리 가게) 칸을 한 번 채워 주세요 — 관리자만 고칠 수 있고 모든 기기에 같이 나와요.</div>' : '') +
-    '<div class="parties">' + partyBox('공급자', sup, S.admin, 'sup') + partyBox('공급받는자', Q.info.r || {}, true, 'rcv') + '</div>' +
-    '<table class="hsum"><tr><th>작성년</th><th>월</th><th>일</th><th>합계금액</th><th>공급가액</th><th>세액</th><th class="site">현 장 명</th></tr>' +
-    '<tr><td>' + esc(d[0] || '') + '</td><td>' + Number(d[1] || 0) + '</td><td>' + Number(d[2] || 0) + '</td><td id="tT">' + won0(T.t) + '</td><td id="tSup">' + won0(T.sup) + '</td><td id="tVat">' + won0(T.vat) + '</td><td><input data-info="site" value="' + esc(Q.info.site || '') + '" placeholder="현장명 · 주소 · 연락처"></td></tr></table>' +
+    partiesHtml(sup, Q.info.r || {}) +
+    '<table class="hsum">' + XCOLS + '<tr><th colspan="2">작성일</th><th colspan="2">합계금액</th><th colspan="2">공급가액</th><th colspan="2">세액</th><th colspan="2">현장명</th></tr>' +
+    '<tr><td colspan="2">' + dateDot(Q.info.date || todayS()) + '</td><td colspan="2" class="r" id="tT">' + won0(T.t) + '</td><td colspan="2" class="r" id="tSup">' + won0(T.sup) + '</td><td colspan="2" class="r" id="tVat">' + won0(T.vat) + '</td><td colspan="2"><input data-info="site" value="' + esc(Q.info.site || '') + '" placeholder="현장명 · 주소 · 연락처"></td></tr></table>' +
     '<table class="qt hs"><tr><th>순번</th><th>제 품 명</th><th>규격</th><th>단위</th><th>수량</th><th class="noprint cm">원가</th><th class="noprint cm">마진%</th><th>단가</th><th>공급가액</th><th>부가세</th><th>합계</th><th>비 고</th><th class="noprint"></th></tr>' +
     (Q.lines.length ? Q.lines.map(qRow).join('') : '<tr><td colspan="13" class="qempty">오른쪽에서 상품을 <b>＋ 담기</b> 하거나, 위 <b>＋ 직접 입력 줄</b>로 운임비 같은 줄을 넣어 주세요</td></tr>') +
     '<tr class="tot"><td colspan="5">총 &nbsp; &nbsp; 계</td><td class="noprint cm"></td><td class="noprint cm"></td><td></td><td class="r" id="xSup">' + won0(T.sup) + '</td><td class="r" id="xVat">' + won0(T.vat) + '</td><td class="r" id="xT">' + won0(T.t) + '</td><td></td><td class="noprint"></td></tr></table>' +
@@ -481,7 +487,7 @@ const jpgBytes = c => Uint8Array.from(atob(c.toDataURL('image/jpeg', 0.92).split
 async function downloadQ(kind) {
   const name = qFileName();
   try {
-    if (kind === 'xlsx') { saveBlob(new Blob([XLSX.write(qWorkbook(), { bookType: 'xlsx', type: 'array' })], { type: 'application/octet-stream' }), name + '.xlsx'); toast('📊 엑셀로 받았어요'); return; }
+    if (kind === 'xlsx') { saveBlob(await qXlsx(), name + '.xlsx'); toast('📊 엑셀로 받았어요 (최종견적서 양식)'); return; }
     toast('견적서 파일을 만드는 중…');
     const cv = await qCanvas();
     if (kind === 'jpg') { saveBlob(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), name + '.jpg'); toast('🖼 그림으로 받았어요'); return; }
@@ -495,25 +501,34 @@ async function downloadQ(kind) {
     saveBlob(pdfFromJpegs(pages), name + '.pdf'); toast('📄 PDF로 받았어요' + (pages.length > 1 ? ' (' + pages.length + '쪽)' : ''));
   } catch (e) { toast('⚠️ 만들지 못했어요: ' + (e.message || e), 4000); }
 }
-function qWorkbook() {   // 홈센터 견적서 모양 그대로 칸만 (글자 · 숫자) — 엑셀에서 고쳐 쓰기
-  const T = qTot(), sup = S.cfg.sup || {}, r = Q.info.r || {}, d = (Q.info.date || todayS()).split('-');
-  const L = k => (PARTY.find(x => x[0] === k) || [, k])[1].replace(/\s/g, '');
-  const A = [['견 적 서'], ['No. ' + (Q.info.no || '')], [], ['공급자', '', '', '', '', '공급받는자']];
-  PARTY.forEach(([k]) => A.push([L(k), sup[k] || '', '', '', '', L(k), r[k] || '']));
-  A.push([], ['작성년', '월', '일', '합계금액', '공급가액', '세액', '현장명'], [Number(d[0]), Number(d[1]), Number(d[2]), T.t, T.sup, T.vat, Q.info.site || ''], []);
-  const head = A.length; A.push(['순번', '제품명', '규격', '단위', '수량', '단가', '공급가액', '부가세', '합계', '비고']);
-  Q.lines.forEach((l, i) => { const a = lineAmt(l); A.push([i + 1, l.n, l.s, l.u, l.q, l.p, a.sup, a.vat, a.t, l.note || '']); });
-  const tot = A.length; A.push(['총계', '', '', '', '', '', T.sup, T.vat, T.t, '']);
-  A.push(['비고', Q.info.memo || '']);
-  const ws = XLSX.utils.aoa_to_sheet(A), m = [];
-  m.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, { s: { r: 3, c: 0 }, e: { r: 3, c: 4 } }, { s: { r: 3, c: 5 }, e: { r: 3, c: 9 } });
-  for (let i = 0; i < PARTY.length; i++) m.push({ s: { r: 4 + i, c: 1 }, e: { r: 4 + i, c: 4 } }, { s: { r: 4 + i, c: 6 }, e: { r: 4 + i, c: 9 } });
-  const sr = 4 + PARTY.length + 1; m.push({ s: { r: sr, c: 6 }, e: { r: sr, c: 9 } }, { s: { r: sr + 1, c: 6 }, e: { r: sr + 1, c: 9 } });
-  m.push({ s: { r: tot, c: 0 }, e: { r: tot, c: 5 } }, { s: { r: tot + 1, c: 1 }, e: { r: tot + 1, c: 9 } });
-  ws['!merges'] = m;
-  ws['!cols'] = [6, 26, 18, 6, 7, 11, 13, 11, 13, 16].map(w => ({ wch: w }));
-  Object.keys(ws).forEach(k => { const c = ws[k]; if (k[0] !== '!' && c.t === 'n' && XLSX.utils.decode_cell(k).r >= sr + 1 && XLSX.utils.decode_cell(k).c >= 3) c.z = '#,##0'; });
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '견적서'); return wb;
+/* 📊 엑셀: 최종견적서 양식(quote_tpl.xlsx — 회사 · 고객 내용은 비운 틀, 테두리 · 색 · 로고 그대로)에 칸만 채움
+   품목 줄 수만큼 13행 모양을 복사 · 그 아래 총계 · 비고 줄을 내림 */
+async function qXlsx() {
+  const z = XLSX.CFB.read(new Uint8Array(await (await fetch('quote_tpl.xlsx?v=1', { cache: 'no-cache' })).arrayBuffer()), { type: 'array' });
+  const idx = z.FullPaths.findIndex(p => /xl\/worksheets\/sheet1\.xml$/.test(p)), F = z.FileIndex[idx];
+  let x = new TextDecoder().decode(F.content);
+  const T = qTot(), sup = S.cfg.sup || {}, rcv = Q.info.r || {}, n = Q.lines.length;
+  const xe = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const setIn = (row, ref, v) => row.replace(new RegExp('<c r="' + ref + '"( s="\\d+")?(?: t="[^"]*")?(?:/>|>[\\s\\S]*?</c>)'), (m, st) =>
+    v === '' || v == null ? '<c r="' + ref + '"' + (st || '') + '/>' : typeof v === 'number' ? '<c r="' + ref + '"' + (st || '') + '><v>' + v + '</v></c>' : '<c r="' + ref + '"' + (st || '') + ' t="inlineStr"><is><t xml:space="preserve">' + xe(v) + '</t></is></c>');
+  const set = (ref, v) => { x = setIn(x, ref, v); };
+  [['C3', 'name'], ['C4', 'bizno'], ['E4', 'ceo'], ['C5', 'addr'], ['C6', 'tel'], ['E6', 'fax'], ['C7', 'type'], ['E7', 'item']].forEach(([r, k]) => set(r, sup[k] || ''));
+  [['H3', 'name'], ['H4', 'bizno'], ['J4', 'ceo'], ['H5', 'addr'], ['H6', 'tel'], ['J6', 'fax'], ['H7', 'type'], ['J7', 'item']].forEach(([r, k]) => set(r, rcv[k] || ''));
+  set('A10', dateDot(Q.info.date || todayS())); set('C10', T.t); set('E10', T.sup); set('G10', T.vat); set('I10', Q.info.site || '');
+  const rowOf = r => { const m = new RegExp('<row [^>]*?r="' + r + '"[^>]*>[\\s\\S]*?</row>').exec(x); return m ? m[0] : ''; };
+  const R13 = rowOf(13), R14 = rowOf(14), R15 = rowOf(15), mv = (row, from, to) => row.replace(new RegExp('r="' + from + '"'), 'r="' + to + '"').replace(new RegExp('([A-J])' + from + '"', 'g'), '$1' + to + '"');
+  let rows = '';
+  Q.lines.forEach((l, i) => { const r = 13 + i, a = lineAmt(l); let w = mv(R13, 13, r);
+    [['A', i + 1], ['B', l.n], ['C', l.s], ['D', l.u], ['E', l.q], ['F', l.p], ['G', a.sup], ['H', a.vat], ['I', a.t], ['J', l.note || '']].forEach(([c, v]) => { w = setIn(w, c + r, v); }); rows += w; });
+  const tr = 13 + n, mr = 14 + n;
+  let t = mv(R14, 14, tr); t = setIn(t, 'G' + tr, T.sup); t = setIn(t, 'H' + tr, T.vat); t = setIn(t, 'I' + tr, T.t);
+  let m = mv(R15, 15, mr); m = setIn(m, 'B' + mr, Q.info.memo || '');
+  x = x.replace(R13 + R14 + R15, rows + t + m);
+  x = x.replace(/<dimension ref="[^"]*"\/>/, '<dimension ref="A1:J' + mr + '"/>');
+  x = x.replace(/<mergeCells count="(\d+)">/, (_, c) => '<mergeCells count="' + (Number(c) + 2) + '"><mergeCell ref="A' + tr + ':F' + tr + '"/><mergeCell ref="B' + mr + ':J' + mr + '"/>');
+  F.content = new TextEncoder().encode(x); F.size = F.content.length;
+  const junk = z.FullPaths.findIndex(p => /Sh33tJ5$/.test(p)); if (junk >= 0) try { XLSX.CFB.utils.cfb_del(z, z.FullPaths[junk].replace(/^Root Entry\//, '/')); } catch (e) { }
+  return new Blob([XLSX.CFB.write(z, { type: 'array', fileType: 'zip' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 function qCsv() {
   if (!Q.lines.length) { toast('담은 상품이 없어요'); return; }
