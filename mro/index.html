@@ -141,7 +141,7 @@ button.mro { display: block; margin: 2px 0 0 auto; border: 0; background: transp
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06f';
+const BUILD = '2026-12-06g';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -381,7 +381,10 @@ async function qCanvas() {
     const h2c = await loadH2C();
     return h2c($('QL'), { scale: Math.min(2, (window.devicePixelRatio || 1) * 1.5), backgroundColor: '#ffffff', logging: false,
       onclone: doc => { const st = doc.createElement('style'); st.textContent = '#toast{display:none!important}.paper{box-shadow:none!important}.noprint,.qtyb button{display:none!important}.qtyb{border:0!important}.pmemo{border:0!important;resize:none}'; doc.head.appendChild(st);
-        doc.querySelectorAll('#QL input').forEach(i => { const sp = doc.createElement('span'); sp.textContent = i.type === 'date' && i.value ? i.value.replace(/-/g, '. ') + '.' : i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px'; i.replaceWith(sp); });
+        const live = [...document.querySelectorAll('#QL input')];
+        [...doc.querySelectorAll('#QL input')].forEach((i, k) => { const v = live[k] ? live[k].value : i.value, sp = doc.createElement('span'); sp.textContent = i.type === 'date' && v ? v.replace(/-/g, '. ') + '.' : v;
+          sp.style.cssText = i.closest('.pinfo') ? 'flex:1;padding:0 8px;white-space:nowrap;font:inherit' : 'display:inline-block;min-width:1em;padding:2px 4px;font:inherit;font-weight:' + (i.dataset.f === 'q' ? '800' : 'inherit');
+          const box = i.closest('.qtyb'); (box || i).replaceWith(sp); });
         doc.querySelectorAll('#QL textarea').forEach(t => { if (!t.value.trim()) { t.remove(); return; } const d = doc.createElement('div'); d.textContent = '비고: ' + t.value; d.style.cssText = 'white-space:pre-wrap;margin-top:8px;font-size:.9em'; t.replaceWith(d); }); } });
 }
 function qCsv() {
