@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07a';
+const POS_BUILD = '2026-12-07b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6074,7 +6074,7 @@ function bpAdjSegHtml(P) {
   const seg = k => { const r = Rw[k]; if (!r) return null; const s2 = M12.map(m => t.s[m] ? A.s[m] * (r.s[m] || 0) / t.s[m] : 0); const g2 = M12.map(m => r.s[m] ? s2[m] * (r.g[m] || 0) / r.s[m] : 0); return { s2, g2, r }; };
   const keys = BP_KEYS.filter(([k]) => Rw[k]), S2 = bpSum(A.s);
   const rows = keys.map(([k, l]) => { const x = seg(k), s0 = bpSum(x.r.s), s2 = bpSum(x.s2), g2 = bpSum(x.g2);
-    return [k === 'tot' ? '<b>' + l + '</b>' : l, eok(s0), '<b>' + eok(s2) + '</b>', (s2 - s0 >= 0 ? '+' : '−') + eok(Math.abs(s2 - s0)), x.r.sP ? ((s2 / x.r.sP - 1) >= 0 ? '+' : '') + pct(s2 / x.r.sP - 1) : '-', pct(s2 / (S2 || 1), 0), pct(g2 / (s2 || 1)), eok(g2)]; });
+    return [k === 'tot' ? '<b>' + l + '</b>' : l, eok(s0), '<b>' + eok(s2) + '</b>', Math.abs(s2 - s0) < 5e5 ? '<span class="muted">같음</span>' : (s2 - s0 >= 0 ? '+' : '−') + eok(Math.abs(s2 - s0)), x.r.sP ? ((s2 / x.r.sP - 1) >= 0 ? '+' : '') + pct(s2 / x.r.sP - 1) : '-', pct(s2 / (S2 || 1), 0), pct(g2 / (s2 || 1)), eok(g2)]; });
   const line = (label, cells, tot, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + label + '</th>' + cells.map(c => '<td>' + c + '</td>').join('') + '<td class="sum">' + (tot === undefined ? '' : tot) + '</td></tr>';
   let tb = '<tr class="hd"><th>조정안</th>' + M12.map(k => '<td>' + (k + 1) + '월</td>').join('') + '<td class="sum">합계</td></tr>';
   keys.forEach(([k, l]) => { const x = seg(k); tb += line(k === 'tot' || k === 'n' || k === 'o' ? '<b>' + l + '</b>' : l, M12.map(m => k === 'tot' || k === 'n' || k === 'o' ? '<b>' + eok(x.s2[m]) + '</b>' : eok(x.s2[m])), eok(bpSum(x.s2)), k === 'tot' ? 'key' : (k === 'n' || k === 'o') ? 'gap' : 'sub'); });
