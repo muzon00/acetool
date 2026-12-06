@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07c';
+const POS_BUILD = '2026-12-07d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6943,12 +6943,11 @@ async function loadGuide(force) {
   el.innerHTML = '<div class="card"><div class="bk-h"><h2>📘 점장 실무 가이드 <small class="muted" style="font-weight:600">본사 교육자료 정리</small></h2>' +
     (GUIDE.html ? '<button class="btn" type="button" id="gdOpen">↗ 새 창으로 크게 보기</button>' : '') + '</div>' +
     '<p class="muted" style="margin-top:-4px">' + (M ? esc(M.file || '') + ' · ' + new Date(M.at).toLocaleDateString('ko-KR') + ' 올림 · ' : '') + '결재 권한 · 비용 계정 · 세금코드 · 거래처 등록 · 상품등록~매출 · 일회성 상품코드. 그림을 누르면 크게 보여요.</p>' +
-    (GUIDE.html ? '<iframe id="gdFrame" title="점장 실무 가이드" style="width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:70vh"></iframe>' : '<p class="muted">아직 올린 가이드가 없어요.</p>') +
+    (GUIDE.html ? '<iframe id="gdFrame" title="점장 실무 가이드" style="width:100%;height:calc(100vh - 150px);min-height:480px;border:1px solid var(--line);border-radius:12px;background:#fff;display:block"></iframe>' : '<p class="muted">아직 올린 가이드가 없어요.</p>') +
     guideUpHtml() + '</div>';
   if (GUIDE.html) {
-    const f = $('gdFrame'); f.srcdoc = GUIDE.html;
-    const fit = () => { try { f.style.height = Math.max(f.contentDocument.documentElement.scrollHeight, 600) + 'px'; } catch (e) { } };
-    f.addEventListener('load', () => { fit(); try { new ResizeObserver(fit).observe(f.contentDocument.body); f.contentDocument.querySelectorAll('img').forEach(i => i.addEventListener('load', fit)); } catch (e) { } });
+    const f = $('gdFrame'); f.srcdoc = GUIDE.html;   // 화면 높이로 고정 · 안에서 스크롤 (목차 링크 · 그림 크게 보기가 가이드 안에서 그대로 동작)
+    f.addEventListener('load', () => { try { f.contentDocument.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = f.contentDocument.getElementById(a.getAttribute('href').slice(1)); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); } catch (e) { } });
     $('gdOpen').onclick = () => { const u = URL.createObjectURL(new Blob([GUIDE.html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
   }
   bindGuideUp();
