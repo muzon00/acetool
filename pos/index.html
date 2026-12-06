@@ -419,6 +419,13 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 #acOut th:first-child, #acOut td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; max-width: 220px; white-space: normal; }
 #acOut th:first-child { z-index: 3; background: var(--surface2, var(--surface)); }
 .tr-seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.tr-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.tr-note h3 { margin: 0 0 8px; }
+.tr-note table { width: 100%; border-collapse: collapse; font-size: .92em; margin-bottom: 12px; }
+.tr-note th, .tr-note td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tr-note td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tr-note tr.g td { font-weight: 700; background: var(--bg); }
+.tr-note textarea { width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; line-height: 1.6; }
 .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
 @media (max-width: 1000px) { .tr-grid { grid-template-columns: 1fr; } }
 /* 그림은 화면 폭·높이에 맞춰 줄어들어 한눈에 보임 (잘리지 않음) */
@@ -1241,6 +1248,12 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
             </div>
           </aside>
         </div>
+        <div class="tr-note">
+          <h3>📝 구조 설명</h3>
+          <div id="trTable"></div>
+          <label for="trNote" class="muted">설명 · 근거 (아래 저장 버튼을 누르면 함께 저장)</label>
+          <textarea id="trNote" rows="8" maxlength="3000" placeholder="예: 항목별 금액을 잡은 근거, 변수, 부족할 때 대책"></textarea>
+        </div>
         <label id="trSyncRow" style="display:block;margin-top:14px"><input type="checkbox" id="trSync"> 목표·내판·외판 금액을 "월 목표"(홈 목표 진행)에도 똑같이 저장</label>
         <div class="row" style="margin-top:10px;align-items:center"><button class="btn primary" id="trSave">저장</button><span id="trMsg" class="muted"></span></div>
       </div>
@@ -1558,7 +1571,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-05j';
+const POS_BUILD = '2026-12-06a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -9909,6 +9922,7 @@ function openTree() {
   const saved = S.tree && S.tree[k];
   TR = saved ? trFromSaved(saved) : trBlank(k);
   trSel = '';
+  $('trNote').value = (saved && saved.note) || '';
   $('trTitle').textContent = trLabel(k) + ' 매출 구조';
   $('trMsg').textContent = saved ? '' : trLabel(k) + ' 구조는 아직 저장 전입니다. 기본 항목으로 시작해요.';
   $('trCopy').textContent = trMode === 'year' ? '작년 구조 가져오기' : '지난달 구조 가져오기';
@@ -9952,8 +9966,18 @@ function trCheckGoal() {
     drawTree(); drawEdit(); $('trMsg').textContent = '월 목표 금액으로 맞췄어요. 저장을 눌러야 남아요.';
   });
 }
+// 하단 구조 설명표: 항목 · 금액 · 구성비 · 메모(근거)
+function drawTrTable() {
+  const el = $('trTable'); if (!el) return;
+  const tot = TR.amt || 0, rows = [];
+  const walk = (n, d) => n.children.forEach(c => { rows.push({ c, d }); walk(c, d + 1); });
+  walk(TR, 0);
+  el.innerHTML = '<table><thead><tr><th>항목</th><th>금액</th><th>구성비</th><th>근거 · 메모</th></tr></thead><tbody>' +
+    rows.map(({ c, d }) => '<tr class="' + (d === 0 ? 'g' : '') + '"><td style="padding-left:' + (8 + d * 16) + 'px">' + esc(c.name || '(이름 없음)') + '</td><td class="n">' + esc(shortWon(c.amt)) + '</td><td class="n">' + (tot && c.amt ? (c.amt / tot * 100).toFixed(1) + '%' : '') + '</td><td>' + esc(c.memo || '') + '</td></tr>').join('') +
+    '<tr class="g"><td>합계(목표)</td><td class="n">' + esc(shortWon(TR.amt)) + '</td><td class="n">' + (tot ? '100%' : '') + '</td><td></td></tr></tbody></table>';
+}
 function drawTree() {
-  trCheckGoal();
+  trCheckGoal(); drawTrTable();
   const CW = 150, NW = 124, NH = 50, RH = 62, PAD = 8;
   let leaf = 0, depthMax = 0;
   const pos = [];
@@ -10080,10 +10104,10 @@ function trClean(n, isRoot) {
 $('trSave').addEventListener('click', async () => {
   const k = trKey();
   if (!k) { $('trMsg').textContent = '연월을 골라 주세요.'; return; }
-  const root = trClean(TR, true);
+  const root = trClean(TR, true), note = String($('trNote').value || '').trim().slice(0, 3000);
   try {
-    await setDoc(doc(db, C.config, 'tree'), { [k]: { root, updatedAt: Date.now() } }, { merge: true });
-    S.tree = Object.assign(S.tree || {}, { [k]: { root } });
+    await setDoc(doc(db, C.config, 'tree'), { [k]: { root, note, updatedAt: Date.now() } }, { merge: true });
+    S.tree = Object.assign(S.tree || {}, { [k]: { root, note } });
     let msg = trLabel(k) + ' 매출 구조를 저장했습니다.';
     if (trMode === 'month' && $('trSync').checked && root.amt) {
       const n = root.children.find(g => g.key === 'n'), o = root.children.find(g => g.key === 'o');
