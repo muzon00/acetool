@@ -164,12 +164,13 @@ table.hmemo textarea { border: 0; margin: 0; min-height: 110px; line-height: 2; 
 <div class="top"><h1>❄️ 유프로스 MRO 상품</h1><span class="meta" id="meta">불러오는 중…</span>
   <button class="btn" id="upBtn" hidden>📥 엑셀 올리기</button><input type="file" id="upFile" accept=".xlsx,.xls" hidden>
   <button class="btn" id="csvBtn">⬇️ 엑셀(CSV)</button>
+  <button class="btn" id="keyBtn" hidden title="아이디 · 비밀번호 없이 들어오는 개인 링크">🔑 링크로 들어오는 사람</button>
   <button class="btn" id="outBtn" hidden>로그아웃</button></div>
 <div class="wrap" id="app"></div>
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06j';
+const BUILD = '2026-12-06k';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -180,8 +181,12 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const won = v => v ? Number(v).toLocaleString('ko-KR') : '-';
 let toastT; function toast(m, ms) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2600); }
 const LSK = 'mro.ufr.v1';
+/* 🔑 개인 링크로 들어오기 (아이디 · 비밀번호 없이) — 관리자가 사람마다 만든 링크 …/mro/#k=열쇠
+   처음 한 번 링크로 열면 이 기기에 기억 → 다음부터는 주소만 열어도 들어옴. 관리자가 끊으면 못 들어옴 */
+(function () { const m = /[#&]k=([A-Za-z0-9_-]{16,64})/.exec(location.hash); if (m) { try { localStorage.setItem('mro.key', m[1]); } catch (e) { } history.replaceState(null, '', location.pathname + location.search); } })();
+const KEY = (() => { try { return localStorage.getItem('mro.key') || ''; } catch (e) { return ''; } })();
 /* 상품 한 줄: [품목코드, 품명, 규격, 단위, 구매단가, 자재그룹, 자재그룹명, MRO판매단가, 수수료율] */
-const S = { items: [], meta: null, cfg: { add: {}, rm: {} }, tab: 'w', q: '', cat: '', grp: '', sellOnly: false, show: 200, admin: false, user: null, err: '' };
+const S = { items: [], meta: null, cfg: { add: {}, rm: {} }, tab: 'w', q: '', cat: '', grp: '', sellOnly: false, show: 200, admin: false, user: null, err: '', guest: '', keysOpen: false };
 try { const c = JSON.parse(localStorage.getItem(LSK) || 'null'); if (c && c.items) { S.items = c.items; S.meta = c.meta; S.cfg = c.cfg || S.cfg; } } catch (e) { }
 
 /* ❄️ 동계 방한용품 분류 — 품명([동계용품] 표시는 빼고) + 규격 글자로 나눔. 관리자가 목록에서 넣기 · 빼기로 고칠 수 있음 */
@@ -219,12 +224,15 @@ function view() {
 }
 function render() {
   const A = $('app');
-  $('upBtn').hidden = !S.admin; $('outBtn').hidden = !S.user;
-  $('meta').textContent = S.meta ? (S.meta.file || '유프로스 연단가') + ' · ' + S.items.length.toLocaleString('ko-KR') + '개 · ' + new Date(S.meta.at).toLocaleDateString('ko-KR') + ' 올림' : (S.user ? '아직 올린 목록이 없어요' : '로그인하면 목록을 받아요');
-  if (!S.user && !S.items.length) { A.innerHTML = loginHtml(); bindLogin(); return; }
+  $('upBtn').hidden = !S.admin; $('outBtn').hidden = !S.user; $('keyBtn').hidden = !S.admin;
+  $('meta').textContent = S.meta ? (S.meta.file || '유프로스 연단가') + ' · ' + S.items.length.toLocaleString('ko-KR') + '개 · ' + new Date(S.meta.at).toLocaleDateString('ko-KR') + ' 올림' + (S.guest ? ' · 🔑 ' + S.guest + '님' : '') : (S.user ? '아직 올린 목록이 없어요' : KEY ? '불러오는 중…' : '로그인하면 목록을 받아요');
+  if (!S.user && !S.guest) {   // 로그인 안 함 · 링크 확인 전
+    if (KEY && !S.err) { if (!S.items.length) { A.innerHTML = '<div class="card muted">불러오는 중…</div>'; return; } }
+    else if (!S.items.length) { A.innerHTML = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + loginHtml(); bindLogin(); return; }
+  }
   const { L, pre, base } = view();
   const wN = S.items.filter(it => wCat(it)).length;
-  let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '');
+  let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user && !S.guest ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '') + (S.admin && S.keysOpen ? keysHtml() : '');
   h += '<div class="tabs"><button data-tab="w"' + (S.tab === 'w' ? ' class="on"' : '') + '>❄️ 동계 방한용품 (' + wN + ')</button><button data-tab="a"' + (S.tab === 'a' ? ' class="on"' : '') + '>📦 전체 상품 (' + S.items.length.toLocaleString('ko-KR') + ')</button><button data-tab="q" id="tabQ"' + (S.tab === 'q' ? ' class="on"' : '') + '>' + tabQTxt() + '</button></div>';
   A.className = S.tab === 'q' ? 'wrap wide' : 'wrap';
   if (S.tab === 'q') {
@@ -232,7 +240,7 @@ function render() {
     const tb = document.querySelector('.top'); if (tb) document.documentElement.style.setProperty('--topH', tb.offsetHeight + 'px');
     A.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.show = 200; render(); });
     if ($('goLogin')) $('goLogin').onclick = () => { $('app').innerHTML = loginHtml(); bindLogin(); };
-    bindQ(); renderQ(); fitSplit(); return;
+    bindKeys(); bindQ(); renderQ(); fitSplit(); return;
   }
   h += '<div class="bar"><input type="search" id="q" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(S.q) + '"><label><input type="checkbox" id="sellOnly"' + (S.sellOnly ? ' checked' : '') + '> MRO 판매단가 있는 것만</label></div>';
   const cnt = {}; pre.forEach(x => { const k = S.tab === 'w' ? x.w : x.it[6]; cnt[k] = (cnt[k] || 0) + 1; });
@@ -255,6 +263,7 @@ function render() {
   $('sellOnly').onchange = e => { S.sellOnly = e.target.checked; render(); };
   if ($('more')) $('more').onclick = () => { S.show += 400; render(); };
   if ($('goLogin')) $('goLogin').onclick = () => { $('app').innerHTML = loginHtml(); bindLogin(); };
+  bindKeys();
   A.querySelectorAll('[data-rm],[data-add]').forEach(b => b.onclick = () => setW(b.dataset.rm || b.dataset.add, !!b.dataset.add));
 }
 /* ===== 🧾 견적서 만들기 — 왼쪽 견적서(인테리어 상담 견적과 같은 양식) · 오른쪽 상품 고르기(담기 · 취소)
@@ -388,7 +397,7 @@ function bindQ() {
   QL.addEventListener('input', e => {
     const t = e.target; if (t.dataset.info) { Q.info[t.dataset.info] = t.value; saveQ(); return; }
     if (t.dataset.rcv) { Q.info.r = Q.info.r || {}; Q.info.r[t.dataset.rcv] = t.value; saveQ(); return; }
-    if (t.dataset.sup) { S.cfg.sup = Object.assign({}, S.cfg.sup || {}, { [t.dataset.sup]: t.value }); save(); clearTimeout(QL._st); QL._st = setTimeout(() => window.CLOUD.pushCfg(S.cfg).then(() => toast('공급자 정보를 저장했어요 (모든 기기)')).catch(er => toast('⚠️ 저장 실패: ' + (er.code || er.message), 4000)), 1200); return; }
+    if (t.dataset.sup) { S.cfg.sup = Object.assign({}, S.cfg.sup || {}, { [t.dataset.sup]: t.value }); save(); clearTimeout(QL._st); QL._st = setTimeout(() => window.CLOUD.pushCfg(S.cfg).then(() => pubAll()).then(() => toast('공급자 정보를 저장했어요 (모든 기기)')).catch(er => toast('⚠️ 저장 실패: ' + (er.code || er.message), 4000)), 1200); return; }
     const i = +t.dataset.i, f = t.dataset.f, l = Q.lines[i]; if (!l || !f) return;
     if (['n', 's', 'u', 'note'].includes(f)) { l[f] = t.value; saveQ(); return; }
     if (f === 'q') { const v = Math.round(numv(t.value)); if (v >= 1) l.q = v; else return; }
@@ -445,14 +454,39 @@ function qCsv() {
   const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '견적서_' + ((Q.info.r || {}).name || Q.info.site || '고객') + '_' + (Q.info.date || todayS()) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+/* 🔑 개인 링크 관리 (관리자) — S.cfg.keys = { 열쇠: { name, at } } · 공개본 mro_pub/{열쇠}(목록) · {열쇠}-c(동계 · 공급자) */
+function keysHtml() {
+  const K = Object.entries(S.cfg.keys || {});
+  return '<div class="card"><b>🔑 링크로 들어오는 사람</b> <span class="muted">— 아이디 · 비밀번호 없이 링크로 들어와요. 처음 한 번 링크를 열면 그 기기는 계속 들어와요. 링크가 다른 사람에게 가면 그 사람도 들어올 수 있으니 본인에게만 보내 주세요.</span>' +
+    (K.length ? '<table class="lt" style="margin-top:8px"><tbody>' + K.map(([k, v]) => '<tr><td><b>' + esc(v.name) + '</b> <span class="muted">' + new Date(v.at).toLocaleDateString('ko-KR') + ' 만듦</span></td><td style="text-align:right"><button class="btn sm" data-kcopy="' + k + '">🔗 링크 복사</button> <button class="btn sm" data-kdel="' + k + '">끊기</button></td></tr>').join('') + '</tbody></table>' : '<p class="muted">아직 없어요.</p>') +
+    '<div class="bar" style="margin-top:8px"><input id="kName" placeholder="이름 (예: 홍길동)" style="padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface)"><button class="btn pri" id="kAdd">링크 만들기</button></div></div>';
+}
+const keyUrl = k => location.origin + location.pathname + '#k=' + k;
+function copyTxt(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('🔗 링크를 복사했어요 — 카톡으로 본인에게 보내 주세요', 4000)).catch(() => { window.prompt('링크를 복사해 주세요', t); }); }
+async function pubAll() { if (!S.admin || !window.CLOUD) return; await window.CLOUD.pub(S.cfg.keys || {}, { meta: S.meta, items: S.items }, { add: S.cfg.add, rm: S.cfg.rm, sup: S.cfg.sup || {} }); }
+function bindKeys() {
+  if (!$('kAdd')) return;
+  $('kAdd').onclick = async () => {
+    const name = $('kName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); return; }
+    const b = new Uint8Array(18); crypto.getRandomValues(b); const k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const c = Object.assign({}, S.cfg, { keys: Object.assign({}, S.cfg.keys || {}, { [k]: { name: name.slice(0, 20), at: Date.now() } }) });
+    try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.pub({ [k]: c.keys[k] }, { meta: S.meta, items: S.items }, { add: c.add, rm: c.rm, sup: c.sup || {} }); render(); copyTxt(keyUrl(k)); }
+    catch (e) { toast('⚠️ 만들지 못했어요: ' + (/permission/i.test(e.code || e.message) ? '서버 규칙(mro_pub) 게시가 필요해요' : (e.code || e.message)), 5000); }
+  };
+  document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => copyTxt(keyUrl(b.dataset.kcopy)));
+  document.querySelectorAll('[data-kdel]').forEach(b => { let armed = 0; b.onclick = async () => {
+    if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = '한 번 더 누르면 끊어요'; setTimeout(() => { b.textContent = '끊기'; }, 3000); return; }
+    const k = b.dataset.kdel, nm = (S.cfg.keys[k] || {}).name, keys = Object.assign({}, S.cfg.keys); delete keys[k];
+    const c = Object.assign({}, S.cfg, { keys }); try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.unpub(k); render(); toast((nm || '') + ' 링크를 끊었어요 — 이제 못 들어와요'); } catch (e) { toast('⚠️ 실패: ' + (e.code || e.message), 4000); } }; });
+}
 function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">매출현황 · 인테리어 견적과 같은 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
 function bindLogin() { $('loginGo').onclick = async () => { $('lgMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('em').value.trim(), $('pw').value); } catch (e) { $('lgMsg').textContent = '로그인 실패: ' + (e.code || e.message); } }; }
 async function setW(code, add) {
-  const c = { add: Object.assign({}, S.cfg.add), rm: Object.assign({}, S.cfg.rm), sup: S.cfg.sup || {} };
+  const c = { add: Object.assign({}, S.cfg.add), rm: Object.assign({}, S.cfg.rm), sup: S.cfg.sup || {}, keys: S.cfg.keys || {} };
   if (add) { delete c.rm[code]; const it = S.items.find(x => x[0] === code); S.cfg = c; if (!it || !wCat(it)) c.add[code] = Date.now(); }
   else { delete c.add[code]; c.rm[code] = Date.now(); }
   S.cfg = c; save(); render();
-  try { await window.CLOUD.pushCfg(c); toast(add ? '❄️ 동계 방한용품에 넣었어요' : '동계 방한용품에서 뺐어요'); } catch (e) { toast('⚠️ 저장 실패: ' + (e.code || e.message), 4000); }
+  try { await window.CLOUD.pushCfg(c); pubAll().catch(() => { }); toast(add ? '❄️ 동계 방한용품에 넣었어요' : '동계 방한용품에서 뺐어요'); } catch (e) { toast('⚠️ 저장 실패: ' + (e.code || e.message), 4000); }
 }
 /* 엑셀 읽기: 머리글에 품목코드 · 품명이 있는 줄을 찾고, 그 아래 줄들을 상품으로 */
 // 유프로스 엑셀은 <si > 처럼 태그에 빈칸이 있어 글자 칸이 비어 읽힘 → xml 태그를 고쳐서 다시 묶음
@@ -486,7 +520,7 @@ $('upFile').onchange = async function () {
     const items = parseX(aoa), meta = { file: f.name.slice(0, 80), at: Date.now(), n: items.length };
     toast('올리는 중… ' + items.length.toLocaleString('ko-KR') + '개');
     await window.CLOUD.pushList(meta, items);
-    S.items = items; S.meta = meta; save(); render();
+    S.items = items; S.meta = meta; save(); render(); await pubAll().catch(() => { });
     toast('✅ ' + items.length.toLocaleString('ko-KR') + '개 상품을 올렸어요 — 모든 기기에 같이 보여요', 4000);
   } catch (e) { toast('⚠️ 올리지 못했어요: ' + (e.message || e), 5000); }
 };
@@ -498,11 +532,13 @@ $('csvBtn').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (S.tab === 'w' ? '유프로스_동계방한용품' : '유프로스_전체상품') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 $('outBtn').onclick = () => window.CLOUD && window.CLOUD.logout();
-window.cloudState = (st) => { S.user = st.user; S.admin = st.admin; S.err = st.err || ''; render(); };
+$('keyBtn').onclick = () => { S.keysOpen = !S.keysOpen; render(); window.scrollTo(0, 0); };
+window.cloudState = (st) => { S.user = st.user; S.admin = st.admin; S.err = st.err || ''; if (st.user) S.guest = ''; render(); };
+window.cloudGuest = (name, err) => { S.guest = err ? '' : name; S.err = err || ''; if (err) { try { localStorage.removeItem('mro.key'); localStorage.removeItem(LSK); } catch (e) { } S.items = []; S.meta = null; } render(); };
 window.cloudList = (meta, items) => { S.items = items; S.meta = meta; save(); render(); };
 window.cloudCfg = cfg => {
   const same = JSON.stringify([S.cfg.add, S.cfg.rm]) === JSON.stringify([cfg.add || {}, cfg.rm || {}]), ae = document.activeElement;
-  S.cfg = { add: cfg.add || {}, rm: cfg.rm || {}, sup: cfg.sup || {} }; save();
+  S.cfg = { add: cfg.add || {}, rm: cfg.rm || {}, sup: cfg.sup || {}, keys: cfg.keys || {} }; save();
   if (same && S.tab === 'q') { if (!(ae && ae.dataset && ae.dataset.sup)) renderQL(); } else render();
 };
 render();
@@ -513,7 +549,7 @@ render();
    mro_ufr/cfg  : 동계 방한용품 직접 넣기 · 빼기 (상품코드 → 시각) */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6' });
 const auth = getAuth(app), fs = getFirestore(app), D = id => doc(fs, 'mro_ufr', id);
 let user = null, unsubs = [];
@@ -521,11 +557,21 @@ window.CLOUD = {
   login: (e, p) => signInWithEmailAndPassword(auth, e, p),
   logout: () => signOut(auth),
   pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, n: items.length, ts: serverTimestamp() }),
-  pushCfg: c => setDoc(D('cfg'), { j: JSON.stringify(c), at: Date.now() })
+  pushCfg: c => setDoc(D('cfg'), { j: JSON.stringify(c), at: Date.now() }),
+  /* 🔑 공개본: mro_pub/{열쇠} — 규칙: 문서 이름(열쇠)을 아는 사람만 get, 목록 보기(list) 불가, 쓰기는 관리자 */
+  pub: async (keys, list, cfg) => { const lj = JSON.stringify(list), cj = JSON.stringify(cfg); for (const [k, v] of Object.entries(keys || {})) { await setDoc(P(k), { j: lj, name: v.name, at: Date.now() }); await setDoc(P(k + '-c'), { j: cj, at: Date.now() }); } },
+  unpub: async k => { await deleteDoc(P(k)); await deleteDoc(P(k + '-c')); }
 };
+const P = id => doc(fs, 'mro_pub', id);
+const KEY = (() => { try { return localStorage.getItem('mro.key') || ''; } catch (e) { return ''; } })();
+function guest() {
+  const bad = () => window.cloudGuest('', '링크가 끊겼거나 잘못된 링크예요. 점장님께 새 링크를 받아 주세요.');
+  unsubs.push(onSnapshot(P(KEY), s => { if (!s.exists()) { bad(); return; } try { const d = s.data(), b = JSON.parse(d.j); window.cloudGuest(d.name || ''); window.cloudList(b.meta, b.items); } catch (e) { } }, bad));
+  unsubs.push(onSnapshot(P(KEY + '-c'), s => { if (!s.exists()) return; try { window.cloudCfg(JSON.parse(s.data().j)); } catch (e) { } }, () => { }));
+}
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = []; user = u;
-  if (!u) { window.cloudState({ user: null, admin: false }); return; }
+  if (!u) { window.cloudState({ user: null, admin: false }); if (KEY) guest(); return; }
   let role = null; try { const s = await getDoc(doc(fs, 'pos_roles', u.uid)); role = s.exists() ? s.data().role : null; } catch (e) { }
   window.cloudState({ user: u.email, admin: role === 'admin', err: role ? '' : '이 계정은 아직 권한이 없어요 (점장님께 문의)' });
   if (!role) return;
