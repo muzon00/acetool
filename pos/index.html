@@ -658,10 +658,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .td-li button.t:hover { background: var(--surface2); text-decoration: underline dotted var(--ink3); }
 .td-li input.ed { flex: 1; min-width: 0; width: auto; height: auto; margin: -3px 0; padding: 3px 6px; font: inherit; border: 1.5px solid var(--s1); border-radius: 6px; cursor: text; }
 .td-li:first-of-type { border-top: 0; }
-.td-li .td-ics { flex: none; border: 0; background: transparent; cursor: pointer; padding: 0 2px; font-size: 1em; line-height: 1.3; opacity: .75; }
-.td-li .td-ics:hover { opacity: 1; }
-@media print { .td-li .td-ics { display: none; } }
-.td-li input { margin-top: 2px; width: 20px; height: 20px; flex: none; cursor: pointer; }
+@media print { .td-li input { margin-top: 2px; width: 20px; height: 20px; flex: none; cursor: pointer; }
 .td-new { padding: 11px 20px; font-size: 1em; font-weight: 700; }
 .td-h .td-nav { margin-left: auto; }
 /* TO DO 인쇄 양식 고르기 */
@@ -1604,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06l';
+const POS_BUILD = '2026-12-06m';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6716,21 +6713,6 @@ async function loadTodo(force) {
   } catch (e) { if ($('todoCard')) $('todoCard').innerHTML = '<h2>✅ TO DO</h2><div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
   renderTodo();
 }
-/* 📅 캘린더에 넣기: 하루 종일 일정(.ics) + 하루 전 오전 9시 알림. 맥은 캘린더 앱, 아이폰 사파리는 "캘린더에 추가"로 열림 (iCloud 캘린더면 서로 동기화) */
-function tdIcs(t) {
-  const ie = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  const end = addDaysInt(t.e > t.s ? t.e : t.s, 1), m = (TD.roster || []).find(x => x.id === t.who), who = t.who === 'all' ? '모두' : m ? tdNm(m) : '';
-  const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//acetool//todo//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    'UID:todo-' + t.id + '@acetool.site', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + t.s, 'DTEND;VALUE=DATE:' + end,
-    'SUMMARY:' + ie('✅ ' + t.t), 'DESCRIPTION:' + ie('TO DO' + (who ? ' · ' + who : '') + ' (acetool.site/pos)'),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ie('내일 할 일: ' + t.t), 'TRIGGER:-PT15H', 'END:VALARM',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ie('오늘 할 일: ' + t.t), 'TRIGGER:PT8H', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
-  a.href = url; a.download = 'todo-' + t.s + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast('📅 캘린더 파일을 열어 "추가"를 누르세요 · 하루 전 오전 9시 알림');
-}
 function renderTodo() {
   const box = $('todoCard'); if (!box) return;
   const d = TD.date, ds = tdDash(d), sc = TD.sched[ds] || {}, today = todayInt();
@@ -6746,7 +6728,7 @@ function renderTodo() {
     const ft = fut(t), k = tdKey(t, ft ? t.s : d), done = !!(t.done || {})[k], rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
     return '<div class="td-li' + (done ? ' done' : '') + '" draggable="true" data-task="' + t.id + '"><input type="checkbox" data-id="' + t.id + '" data-k="' + k + '"' + (done ? ' checked' : '') + ' aria-label="다 했음">' +
       '<button type="button" class="t" data-edit="' + t.id + '" title="눌러서 고치기 · 끌어서 다른 사람에게">' + esc(t.t) + '</button>' +
-      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (ft ? mdLabel(t.s) + (rng ? '~' + mdLabel(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button>' + (t.kind === 'day' && (t.e || t.s) >= today && !done ? '<button type="button" class="td-ics" data-ics="' + t.id + '" title="휴대폰 · 맥 캘린더에 넣기 (하루 전 오전 9시 알림)" aria-label="캘린더에 넣기">📅</button>' : '') + '<button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
+      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (ft ? mdLabel(t.s) + (rng ? '~' + mdLabel(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
   };
   const block = (who, title, sub, cls) => {
     const tsAll = list(who), ts = tsAll.filter(t => !fut(t)), n = ts.filter(t => (t.done || {})[tdKey(t, d)]).length;
@@ -6853,7 +6835,6 @@ function renderTodo() {
     sel.addEventListener('blur', finish);
     sel.addEventListener('keydown', e => { if (e.key === 'Escape') { fin = true; renderTodo(); } });
   }));
-  box.querySelectorAll('[data-ics]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const t = TD.tasks.find(x => x.id === b.dataset.ics); if (t) tdIcs(t); }));
   box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async e => {
     e.preventDefault();
     const t = TD.tasks.find(x => x.id === b.dataset.del); if (!t || !confirm('"' + t.t + '" 할 일을 지울까요?' + (t.kind === 'always' ? '\n(계속 할 일은 모든 날짜에서 사라집니다)' : ''))) return;
