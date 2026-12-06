@@ -426,6 +426,12 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 .qp-box input, .qp-box select, .qp-box textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 16px; }
 .qp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 @media print { .qp, .sn-qp { display: none !important; } }
+.rpt h3.ea-h { margin-top: 18px; }
+.rpt-tw { overflow-x: auto; margin: 6px 0 10px; }
+.rpt-t { width: 100%; border-collapse: collapse; font-size: .92em; }
+.rpt-t th, .rpt-t td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+.rpt-t th { background: var(--bg); white-space: nowrap; }
+.rpt-ul { margin: 4px 0 8px; padding-left: 20px; line-height: 1.7; }
 .tr-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .tr-note h3 { margin: 0 0 8px; }
 .tr-note table { width: 100%; border-collapse: collapse; font-size: .92em; margin-bottom: 12px; }
@@ -1092,6 +1098,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="acct">담당 거래처</button>
         <button class="pill" data-tab="top">🏆 고객 TOP3</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
+        <button class="pill" data-tab="p10">🔟 10대 상품</button>
         <span class="tgrp">🗓 회의</span>
         <button class="pill" data-tab="wk">📅 주간 회의(화)</button>
         <button class="pill" data-tab="next">📈 월 전망</button>
@@ -1248,6 +1255,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
       </div>
     </div>
 
+    <div id="a-p10" class="hide"></div>
     <div id="a-tree" class="hide">
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -1601,7 +1609,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06n';
+const POS_BUILD = '2026-12-06o';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3410,7 +3418,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3421,6 +3429,7 @@ function showAdminTab(t) {
   if (t === 'plans') loadPlansTab();
   if (t === 'settings') loadSettings();
   if (t === 'tree') loadTree();
+  if (t === 'p10') loadRpt('p10', 'rpt_top10_ilsan');
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
   if (t === 'next') loadNext();
@@ -6712,6 +6721,26 @@ async function loadTodo(force) {
     if (!TD.notices || force) { const ns = await getDocs(collection(db, C.notice)); TD.notices = []; ns.forEach(x => TD.notices.push(Object.assign({ id: x.id }, x.data()))); }
   } catch (e) { if ($('todoCard')) $('todoCard').innerHTML = '<h2>✅ TO DO</h2><div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
   renderTodo();
+}
+/* 📑 분석 보고서 (pos_ref/rpt_*, 관리자만): 내용(숫자 · 근거)은 Firestore에만 두고 코드는 그리기만 함
+   { title, asof, src, blocks: [{ type: 'h'|'p'|'ul'|'table'|'note', t, items, cols, rows }] } — 글의 **굵게** 지원 */
+async function loadRpt(tab, id) {
+  const el = $('a-' + tab); el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+  let R; try { const s = await getDoc(doc(db, C.ref, id)); R = s.exists() ? s.data() : null; } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  if (!R) { el.innerHTML = '<div class="card muted">아직 분석 자료가 없어요. 클로드에게 "10대 상품 분석해 줘"라고 하면 여기에 올려요.</div>'; return; }
+  const md = t => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  let h = '<div class="card rpt"><div class="bk-h"><h2>' + esc(R.title || '분석') + '</h2><button class="btn mt-np" type="button" id="rptPrint">🖨 인쇄 · PDF</button></div>' +
+    '<p class="muted" style="margin:-4px 0 10px">' + esc([R.asof ? R.asof + ' 기준' : '', R.src || ''].filter(Boolean).join(' · ')) + '</p>';
+  (R.blocks || []).forEach(b => {
+    if (b.type === 'h') h += '<h3 class="ea-h">' + md(b.t) + '</h3>';
+    else if (b.type === 'p') h += '<p>' + md(b.t) + '</p>';
+    else if (b.type === 'note') h += '<div class="banner">' + md(b.t) + '</div>';
+    else if (b.type === 'ul') h += '<ul class="rpt-ul">' + (b.items || []).map(x => '<li>' + md(x) + '</li>').join('') + '</ul>';
+    else if (b.type === 'table') h += '<div class="rpt-tw"><table class="rpt-t"><thead><tr>' + (b.cols || []).map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+      (b.rows || []).map(r => '<tr>' + (Array.isArray(r) ? r : (r.c || [])).map(c => '<td>' + md(String(c == null ? '' : c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  });
+  el.innerHTML = h + '</div>';
+  $('rptPrint').addEventListener('click', () => window.print());
 }
 function renderTodo() {
   const box = $('todoCard'); if (!box) return;
