@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06z';
+const POS_BUILD = '2026-12-07a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6003,7 +6003,7 @@ function renderBPlan() {
   h += '<h3 style="margin:14px 0 6px">월별 목표 <small class="muted" style="font-weight:400">' + (bMonths && bMonths < 12 ? '· 목표 성장률 합계는 ' + prevY + '년 ' + bMonths + '개월을 12개월로 환산' : '') + '</small></h3><div class="bp-h"><table>' + tb + '</table></div>';
   const allReg = t.s.every((_, k) => regOk(k));
   h += '<p style="margin:10px 0 0"><button class="btn ' + (allReg ? '' : 'primary') + '" type="button" id="bpApply">📌 ' + Y + '년 1~12월 목표에 넣기</button> <span class="muted" id="bpAMsg">' + (allReg ? '✅ 12개월 모두 목표 · 설정에 들어가 있어요.' : '목표 · 설정의 월 목표(합계 · 내판 · 외판 · 매총이익 · 매총율)에 이 계획을 넣어요. 그러면 홈 · 월 전망 · 회의 자료가 이 목표로 계산돼요.') + '</span></p></div>';
-  h += bpAdjHtml(P, B);
+  h += bpAdjHtml(P, B) + bpAdjSegHtml(P);
   /* 구분별 (내판 · 외판 NB/PB) */
   const segRows = BP_KEYS.filter(([k]) => R[k]).map(([k, l]) => {
     const r = R[k], s = bpSum(r.s), g = bpSum(r.g);
@@ -6066,6 +6066,23 @@ function bpAdjHtml(P, B) {
       : '<div class="banner warn">고른 달 중 연평균보다 높은 달이 없거나, 나눠 받을 달이 없어요.</div>') +
     '<div class="bp-h"><table>' + tb + '</table></div>' +
     (ok ? '<p style="margin:10px 0 0"><button class="btn" type="button" id="bpAdjCopy">📋 조정 요청 글 복사</button> <span class="muted">본사에 보낼 요청 글(달별 본사안 → 조정안)을 복사해요.</span></p>' : '') + '</div>';
+}
+/* 조정안의 내판 · 외판 · NB/PB: 달마다 본사안의 구분별 비중 · 매총율을 그대로 써서 조정안 매출을 나눔 */
+function bpAdjSegHtml(P) {
+  const Y = P.year, Rw = P.rows, t = Rw.tot, A = bpAdjCalc(P, bpAdjPick(Y)), M12 = [...Array(12).keys()];
+  if (!A.hv.length || !A.rc.length) return '';
+  const seg = k => { const r = Rw[k]; if (!r) return null; const s2 = M12.map(m => t.s[m] ? A.s[m] * (r.s[m] || 0) / t.s[m] : 0); const g2 = M12.map(m => r.s[m] ? s2[m] * (r.g[m] || 0) / r.s[m] : 0); return { s2, g2, r }; };
+  const keys = BP_KEYS.filter(([k]) => Rw[k]), S2 = bpSum(A.s);
+  const rows = keys.map(([k, l]) => { const x = seg(k), s0 = bpSum(x.r.s), s2 = bpSum(x.s2), g2 = bpSum(x.g2);
+    return [k === 'tot' ? '<b>' + l + '</b>' : l, eok(s0), '<b>' + eok(s2) + '</b>', (s2 - s0 >= 0 ? '+' : '−') + eok(Math.abs(s2 - s0)), x.r.sP ? ((s2 / x.r.sP - 1) >= 0 ? '+' : '') + pct(s2 / x.r.sP - 1) : '-', pct(s2 / (S2 || 1), 0), pct(g2 / (s2 || 1)), eok(g2)]; });
+  const line = (label, cells, tot, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + label + '</th>' + cells.map(c => '<td>' + c + '</td>').join('') + '<td class="sum">' + (tot === undefined ? '' : tot) + '</td></tr>';
+  let tb = '<tr class="hd"><th>조정안</th>' + M12.map(k => '<td>' + (k + 1) + '월</td>').join('') + '<td class="sum">합계</td></tr>';
+  keys.forEach(([k, l]) => { const x = seg(k); tb += line(k === 'tot' || k === 'n' || k === 'o' ? '<b>' + l + '</b>' : l, M12.map(m => k === 'tot' || k === 'n' || k === 'o' ? '<b>' + eok(x.s2[m]) + '</b>' : eok(x.s2[m])), eok(bpSum(x.s2)), k === 'tot' ? 'key' : (k === 'n' || k === 'o') ? 'gap' : 'sub'); });
+  tb += line('매총이익', M12.map(m => eok(seg('tot').g2[m])), eok(bpSum(seg('tot').g2)), 'gap');
+  return '<div class="card"><h2>📐 조정안 · 내판 · 외판 · NB/PB</h2>' +
+    '<p class="muted" style="margin-top:0">위 조정안 매출을 달마다 <b>본사안의 구분별 비중과 매총율 그대로</b> 나눈 값이에요. 그래서 연간 구분별 금액은 본사안과 거의 같고, 달별로만 옮겨 가요.</p>' +
+    table(['구분', Y + '년 본사안', Y + '년 조정안', '차이', (Y - 1) + '년 ' + (P.prevLabel || '예상') + ' 대비', '비중', '매총율', '매총이익'], rows) +
+    '<h3 style="margin:14px 0 6px">월별 (조정안)</h3><div class="bp-h"><table>' + tb + '</table></div></div>';
 }
 function bpAdjText(P) {
   const Y = P.year, t = P.rows.tot, A = bpAdjCalc(P, bpAdjPick(Y)), w = v => (v / 1e8).toFixed(2) + '억';
