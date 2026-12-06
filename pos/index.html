@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06w';
+const POS_BUILD = '2026-12-06x';
 (function () {
   let shown = false;
   const check = async () => {
@@ -9859,7 +9859,7 @@ function stockLine() {
 }
 function renderStockPreview(p, name) {
   const top = Object.entries(p.cats).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8);
-  $('preview').innerHTML = '<div class="banner ok">🔎 <b>' + esc(name) + '</b> → <b>📦 재고 · 일별수불현황</b>(으)로 알아봤어요. 일산점 줄만 더해 기말재고 금액 · 수량을 저장해요.</div>' +
+  $('preview').innerHTML = '<div class="banner ok">🔎 <b>' + esc(name) + '</b> → <b>📦 재고 · 수불현황</b>(으)로 알아봤어요. 일산점 줄만 더해 기말재고 금액 · 수량을 저장해요.</div>' +
     '<div class="card"><h2>미리보기 · 일산점 재고 (' + yymmdd(p.d) + ' 기준)</h2><div class="kpis">' + kpi('총 재고금액', won(p.amt), '기말재고 · 원가 기준', true) + kpi('총 재고수량', Number(p.qty).toLocaleString('ko-KR') + '개', '상품 줄 ' + p.rows.toLocaleString('ko-KR') + '개') + '</div>' +
     table(['대분류', '재고금액', '수량'], top.map(([k, v]) => [esc(k), won(v[0]), Number(v[1]).toLocaleString('ko-KR')])) +
     (p.dates.length > 1 ? '<p class="muted">파일에 여러 날짜가 있어 가장 최근 ' + dLabel(p.d) + ' 것만 저장해요.</p>' : '') +
