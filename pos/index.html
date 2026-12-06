@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07d';
+const POS_BUILD = '2026-12-07e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6947,7 +6947,7 @@ async function loadGuide(force) {
     guideUpHtml() + '</div>';
   if (GUIDE.html) {
     const f = $('gdFrame'); f.srcdoc = GUIDE.html;   // 화면 높이로 고정 · 안에서 스크롤 (목차 링크 · 그림 크게 보기가 가이드 안에서 그대로 동작)
-    f.addEventListener('load', () => { try { f.contentDocument.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = f.contentDocument.getElementById(a.getAttribute('href').slice(1)); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); } catch (e) { } });
+    f.addEventListener('load', () => { try { f.contentDocument.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = f.contentDocument.getElementById(a.getAttribute('href').slice(1)); if (t) { e.preventDefault(); const go = () => t.scrollIntoView({ block: 'start' }); go(); setTimeout(go, 350); setTimeout(go, 900); } }); } catch (e) { } });
     $('gdOpen').onclick = () => { const u = URL.createObjectURL(new Blob([GUIDE.html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
   }
   bindGuideUp();
