@@ -658,7 +658,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .td-li button.t:hover { background: var(--surface2); text-decoration: underline dotted var(--ink3); }
 .td-li input.ed { flex: 1; min-width: 0; width: auto; height: auto; margin: -3px 0; padding: 3px 6px; font: inherit; border: 1.5px solid var(--s1); border-radius: 6px; cursor: text; }
 .td-li:first-of-type { border-top: 0; }
-@media print { .td-li input { margin-top: 2px; width: 20px; height: 20px; flex: none; cursor: pointer; }
+.td-li input { margin-top: 2px; width: 20px; height: 20px; flex: none; cursor: pointer; }
 .td-new { padding: 11px 20px; font-size: 1em; font-weight: 700; }
 .td-h .td-nav { margin-left: auto; }
 /* TO DO 인쇄 양식 고르기 */
@@ -1601,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06m';
+const POS_BUILD = '2026-12-06n';
 (function () {
   let shown = false;
   const check = async () => {
