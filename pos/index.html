@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06v';
+const POS_BUILD = '2026-12-06w';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4007,7 +4007,7 @@ const UP_KINDS = {
   mix: { icon: '📚', name: '본사 참고자료 · 매출 유형별 비중 및 추이', desc: '관계사 · 일반 B2B · 일반 내판의 월별 실매출·매총이익을 저장합니다. 같은 지점·연도를 다시 올리면 교체됩니다.' },
   members: { icon: '👑', name: 'Master 이상 회원 명단', desc: '일산점 VIP MASTER · MASTER 고객의 고객번호·이름·등급·거래건·실매출만 저장해 관리자 › 회원 명단에서 봅니다. 새로 올리면 명단 전체가 교체됩니다.' },
   elr: { icon: '📊', name: '본사 일레포트 · 매출 대조', desc: '전 지점 원자료에서 일산점(P936) 줄만 날짜별로 더해 매출현황 자료와 1원까지 맞춰 봅니다.' },
-  stock: { icon: '📦', name: '재고 · 일별수불현황', desc: '일산점 줄만 더해 기말재고 금액 · 수량을 저장하고 홈 목표 진행 칸에 보여 줍니다.' },
+  stock: { icon: '📦', name: '재고 · 수불현황(일별 · 월별)', desc: '일산점 줄만 더해 기말재고 금액 · 수량을 저장하고 홈 목표 진행 칸에 보여 줍니다.' },
   plan: { icon: '🎯', name: '본사 사업계획 (연간 목표)', desc: '일산점 줄만 읽어 월별 매출 · 매총이익 · 판관비 · 영업이익 목표를 저장하고 관리자 › 🎯 사업계획 탭에서 봅니다.' },
   pb: { icon: '🏷️', name: '본사 참고자료 · 점포별 PB 실적', desc: '전체·PB 월별 실적, PB 카테고리별 매출, 잘 팔리는 PB 상품 상위 50개를 저장합니다. 같은 지점·연도를 다시 올리면 교체됩니다.' }
 };
@@ -4030,7 +4030,7 @@ function detectKind(aoa) {
      판매 파일(과세결제금액 칸)은 시공으로 보지 않음 — 2026-11-06 판매 파일이 시공으로 잘못 들어간 일 */
   const hdr = top.find(l => l.includes('영업일자') && l.includes('판매번호'));
   if (hdr && !hdr.includes('과세결제금액') && hdr.some(c => ['시공일자', '시공상태', '시공PKG'].concat(CONS_CATS).includes(c))) return 'cons';
-  if (has('기말재고-재고금액', '기말재고-재고수량')) return 'stock';  /* 전산 일별수불현황 */
+  if (has('기말재고-재고금액', '기말재고-재고수량')) return 'stock';  /* 전산 일별 · 월별수불현황 */
   if (has('거래처명', '잔액')) return 'ar';
   if (has('영업일자', '구분') || has('일자', '구분', '순매출')) return 'sales';
   return '';
@@ -9814,11 +9814,14 @@ function stockParse(aoa) {
   for (let i = 0; i < Math.min(aoa.length, 15); i++) { const z = (aoa[i] || []).map(hnorm); if (z.includes('기말재고-재고금액') && z.includes('기말재고-재고수량')) { hi = i; break; } }
   if (hi < 0) return { error: '머리글(기말재고-재고금액 · 기말재고-재고수량)을 찾지 못했습니다' };
   const z = aoa[hi].map(hnorm), c = n => z.indexOf(n);
-  const K = { d: c('일자'), br: c('지점'), brn: c('지점명'), amt: c('기말재고-재고금액'), qty: c('기말재고-재고수량'), cat: c('분류-대분류') };
+  const K = { d: c('일자'), ym: c('년월'), br: c('지점'), brn: c('지점명'), amt: c('기말재고-재고금액'), qty: c('기말재고-재고수량'), cat: c('분류-대분류') };
   const byD = {}; let rows = 0, other = 0, bad = 0; const badS = [];
   for (let i = hi + 1; i < aoa.length; i++) {
     const r = aoa[i]; if (!r || !r.length) continue;
-    const d = toDateInt(K.d >= 0 ? r[K.d] : ''); if (!d) continue;
+    /* 월별수불현황은 일자 대신 년월 → 이번 달이면 오늘(조회한 날) 기준, 지난달이면 그달 말일 기준 */
+    let d = toDateInt(K.d >= 0 ? r[K.d] : '');
+    if (!d && K.ym >= 0) { const ym = Number(String(r[K.ym] == null ? '' : r[K.ym]).replace(/\D/g, '').slice(0, 6)); if (ym > 200000 && ym % 100 >= 1 && ym % 100 <= 12) { const t = todayInt(); d = ym === ymOf(t) ? t : ym * 100 + dimOf(ym); } }
+    if (!d) continue;
     const br = K.br >= 0 ? String(r[K.br] || '').trim() : '', brn = K.brn >= 0 ? String(r[K.brn] || '') : '';
     if ((br && br !== 'P936') || (!br && brn && !/일산/.test(brn))) { other++; continue; }
     const a = numStrict(r[K.amt]), q = numStrict(r[K.qty]);
