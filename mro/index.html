@@ -32,9 +32,9 @@ button, input, select { font: inherit; color: inherit; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
 .muted { color: var(--ink3); }
 .cnt { font-size: .88em; color: var(--ink2); margin: 0 0 6px; }
-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: .92em; }
-th { background: var(--surface2); font-size: .82em; color: var(--ink2); position: sticky; top: 52px; z-index: 1; }
+th { background: var(--surface2); font-size: .82em; color: var(--ink2); position: sticky; top: var(--topH, 56px); z-index: 1; }
 td.n, th.n { text-align: right; white-space: nowrap; }
 td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: var(--ink2); white-space: nowrap; }
 .tag { display: inline-block; font-size: .78em; padding: 1px 7px; border-radius: 999px; background: var(--acc-bg); color: var(--acc); white-space: nowrap; }
@@ -67,7 +67,7 @@ td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: 
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06b';
+const BUILD = '2026-12-06c';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -138,6 +138,7 @@ function render() {
   if (L.length > show.length) h += '<div class="more"><button class="btn" id="more">더 보기 (' + (L.length - show.length).toLocaleString('ko-KR') + '개 남음)</button></div>';
   if (!S.items.length) h += '<div class="card muted">' + (S.admin ? '위 <b>📥 엑셀 올리기</b>로 「유프로스 연단가」 엑셀을 올려 주세요.' : '아직 올린 목록이 없어요. 점장님이 엑셀을 올리면 보여요.') + '</div>';
   A.innerHTML = h;
+  const tb = document.querySelector('.top'); if (tb) document.documentElement.style.setProperty('--topH', tb.offsetHeight + 'px');
   A.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.show = 200; render(); });
   A.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (S.tab === 'w') S.cat = b.dataset.c; else S.grp = b.dataset.c; S.show = 200; render(); });
   const qi = $('q'); qi.oninput = () => { S.q = qi.value; S.show = 200; clearTimeout(qi._t); qi._t = setTimeout(() => { const p = qi.selectionStart; render(); const n = $('q'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) { } }, 200); };
