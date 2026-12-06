@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06s';
+const POS_BUILD = '2026-12-06t';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3503,9 +3503,14 @@ async function goHomeSec(ym, sec) {
 /* 예상 마감 매출 (홈 목표 진행 칸과 같은 방식 — 모든 화면이 이 값을 씀):
    남은 날짜에 예정 매출 건이 있으면 외판 = 누적 외판 + 예정 매출 (외판 추세 대신), 내판 = 추세 예상.
    예정 건이 없으면 추세 예상(내판 · 외판 모두) 그대로. planAmt를 주면 그 금액을 예정 매출로 씀 */
+/* 남은 날의 예정 매출 (확정 아님 뺌) — 예정 목록을 불러왔으면 목록에서, 아니면 요약에서 (주간 회의 ②와 같은 값) */
+function planOpenAmt(ym, afterDay) {
+  if (S.plans) return S.plans.filter(p => p.st === 'open' && !p.unc && ymOf(p.d) === ym && dayOf(p.d) > (afterDay || 0)).reduce((a, p) => a + (Number(p.amt) || 0), 0);
+  return planAgg(ym, afterDay).amt || 0;
+}
 function closeEst(d, k, planAmt) {
   const f = d.forecast && d.forecast[k]; if (!f) return null;
-  const pa = planAmt !== undefined ? planAmt : (d.ended ? 0 : (planAgg(d.ym, d.lastDay).amt || 0));
+  const pa = planAmt !== undefined ? planAmt : (d.ended ? 0 : planOpenAmt(d.ym, d.lastDay));
   if (!pa) return { n: f.n, o: f.o, total: f.total, plan: 0, rate: d.target ? f.total / d.target : null };
   const n = Math.max(f.n, d.cum.n), o = d.cum.o + pa;
   return { n, o, total: n + o, plan: pa, rate: d.target ? (n + o) / d.target : null };
@@ -7914,7 +7919,7 @@ function eaWhyHtml(ym) {
 async function loadEval() {
   const el = $('a-eval');
   if (!S.daily || !S.detail) el.innerHTML = '<div class="card muted">불러오는 중…</div>';
-  try { await loadBase(); await loadDetail(); }
+  try { await loadBase(); await loadDetail(); try { await loadPlans(); } catch (e) { } }
   catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
   /* 원인 분석(외부 · 내부)용: 마감 문자(객수 · 지점별) · 예정 매출 · 시공 · 회의 메모 */
   try { await Promise.all(eaMonths().map(m => loadSms(m).catch(() => []))); } catch (e) { }
