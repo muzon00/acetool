@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06t';
+const POS_BUILD = '2026-12-06u';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3508,7 +3508,12 @@ function planOpenAmt(ym, afterDay) {
   if (S.plans) return S.plans.filter(p => p.st === 'open' && !p.unc && ymOf(p.d) === ym && dayOf(p.d) > (afterDay || 0)).reduce((a, p) => a + (Number(p.amt) || 0), 0);
   return planAgg(ym, afterDay).amt || 0;
 }
+/* 보수 · 낙관은 세 가지 계산(6개월 · 6개월 튀는 값 뺌 · 최근 3개월) 중 가장 낮은 값 · 가장 높은 값 — 낙관이 기본보다 낮게 나오지 않게 */
 function closeEst(d, k, planAmt) {
+  if (k === '보수' || k === '낙관') { const xs = ['보수', '기본', '낙관'].map(q => closeEst1(d, q, planAmt)).filter(Boolean); if (!xs.length) return null; return xs.reduce((a, b) => (k === '보수' ? b.total < a.total : b.total > a.total) ? b : a); }
+  return closeEst1(d, k, planAmt);
+}
+function closeEst1(d, k, planAmt) {
   const f = d.forecast && d.forecast[k]; if (!f) return null;
   const pa = planAmt !== undefined ? planAmt : (d.ended ? 0 : planOpenAmt(d.ym, d.lastDay));
   if (!pa) return { n: f.n, o: f.o, total: f.total, plan: 0, rate: d.target ? f.total / d.target : null };
