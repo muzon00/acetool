@@ -1601,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06f';
+const POS_BUILD = '2026-12-06g';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4835,7 +4835,7 @@ async function renderPlanReq() {
     '<details style="margin-top:10px"><summary class="muted">👥 입력 화면 담당자 이름 목록 (' + names.length + '명)</summary><p class="muted" style="margin:6px 0">쉼표로 나눠 적으세요. 이 이름들만 고를 수 있고, 주소를 아는 누구나 볼 수 있으니 이름만 적으세요.</p>' +
     '<div class="row" style="align-items:center"><input type="text" id="rqNames" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
   $('rqNamesSave').addEventListener('click', async () => {
-    const v = [...new Set($('rqNames').value.split(/[,\n]/).map(x => cleanText(x, 30)).filter(Boolean))].slice(0, 40);
+    const v = [...new Set($('rqNames').value.split(/[,\n]/).map(x => cleanText(x, 30)).filter(Boolean))].slice(0, 40).sort((x, y) => x.localeCompare(y, 'ko'));
     try { await setDoc(doc(db, 'pos_pub', 'staff'), { names: v, updatedAt: serverTimestamp() }); toast('담당자 이름 ' + v.length + '명 저장'); renderPlanReq(); }
     catch (e) { toast('저장 실패: ' + errMsg(e) + (/permission|권한/i.test(errMsg(e)) ? ' (Firestore 규칙에 pos_pub 추가 필요)' : '')); }
   });
@@ -10243,6 +10243,7 @@ async function loadMembers() {
     $('qp').classList.remove('hide'); $('qpMsg').textContent = '';
     if (!$('qpD').value) $('qpD').value = dLabel(todayInt());
     let names = []; try { const r = await getDoc(doc(db, 'pos_pub', 'staff')); names = r.exists() ? (r.data().names || []) : []; } catch (e) { }
+    names = names.slice().sort((x, y) => x.localeCompare(y, 'ko'));   /* 가나다 순 */
     let last = ''; try { last = localStorage.getItem('plan.mgr') || ''; } catch (e) { }
     $('qpMgr').innerHTML = names.length ? '<option value="">— 이름을 고르세요 —</option>' + names.map(n => '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>').join('') : '<option value="">이름 목록이 아직 없어요 (점장님께 문의)</option>';
   }
