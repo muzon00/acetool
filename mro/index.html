@@ -175,7 +175,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06p';
+const BUILD = '2026-12-06q';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -230,7 +230,7 @@ function view() {
 function render() {
   const A = $('app');
   document.body.classList.toggle('nocost', !FULL());
-  $('upBtn').hidden = !S.admin; $('outBtn').hidden = !S.user; $('keyBtn').hidden = !S.admin;
+  $('upBtn').hidden = !S.admin; $('outBtn').hidden = !S.user; $('keyBtn').hidden = !FULL();
   $('meta').textContent = S.meta ? (S.meta.file || '유프로스 연단가') + ' · ' + S.items.length.toLocaleString('ko-KR') + '개 · ' + new Date(S.meta.at).toLocaleDateString('ko-KR') + ' 올림' + (S.guest ? ' · 🔑 ' + S.guest + '님' : '') : (S.user ? '아직 올린 목록이 없어요' : KEY ? '불러오는 중…' : '로그인하면 목록을 받아요');
   if (!S.user && !S.guest) {   // 로그인 안 함 · 링크 확인 전
     if (KEY && !S.err) { if (!S.items.length) { A.innerHTML = '<div class="card muted">불러오는 중…</div>'; return; } }
@@ -238,7 +238,7 @@ function render() {
   }
   const { L, pre, base } = view();
   const wN = S.items.filter(it => wCat(it)).length;
-  let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user && !S.guest ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '') + (S.admin && S.keysOpen ? keysHtml() : '');
+  let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user && !S.guest ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '') + (FULL() && S.keysOpen ? keysHtml() : '');
   h += '<div class="tabs"><button data-tab="w"' + (S.tab === 'w' ? ' class="on"' : '') + '>❄️ 동계 방한용품 (' + wN + ')</button><button data-tab="a"' + (S.tab === 'a' ? ' class="on"' : '') + '>📦 전체 상품 (' + S.items.length.toLocaleString('ko-KR') + ')</button><button data-tab="q" id="tabQ"' + (S.tab === 'q' ? ' class="on"' : '') + '>' + tabQTxt() + '</button></div>';
   A.className = S.tab === 'q' ? 'wrap wide' : 'wrap';
   if (S.tab === 'q') {
@@ -253,12 +253,12 @@ function render() {
   const cur = S.tab === 'w' ? S.cat : S.grp;
   const keys = S.tab === 'w' ? W_CATS.map(c => c[0]).concat('man').filter(k => cnt[k]) : Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
   h += '<div class="chips"><button data-c=""' + (!cur ? ' class="on"' : '') + '>전체<small>' + pre.length + '</small></button>' + keys.map(k => '<button data-c="' + esc(k) + '"' + (cur === k ? ' class="on"' : '') + '>' + esc(S.tab === 'w' ? W_LABEL[k] : k || '(없음)') + '<small>' + cnt[k] + '</small></button>').join('') + '</div>';
-  if (S.tab === 'w') h += '<p class="cnt muted">품명 · 규격 글자로 동계 방한용품을 골라요 (방한 · 동절기 · 핫팩 · 난로 · 염화칼슘 등).' + (S.admin ? ' 잘못 들어간 상품은 <b>빼기</b>, 빠진 상품은 전체 상품 탭에서 <b>❄️ 넣기</b>를 눌러 주세요 — 모든 기기에 같이 바뀌어요.' : '') + '</p>';
+  if (S.tab === 'w') h += '<p class="cnt muted">품명 · 규격 글자로 동계 방한용품을 골라요 (방한 · 동절기 · 핫팩 · 난로 · 염화칼슘 등).' + (FULL() ? ' 잘못 들어간 상품은 <b>빼기</b>, 빠진 상품은 전체 상품 탭에서 <b>❄️ 넣기</b>를 눌러 주세요 — 모든 기기에 같이 바뀌어요.' : '') + '</p>';
   const show = L.slice(0, S.show);
   h += '<p class="cnt"><b>' + L.length.toLocaleString('ko-KR') + '개</b>' + (L.length > show.length ? ' 중 ' + show.length + '개 보기' : '') + '</p>';
-  h += '<table class="lt"><thead><tr><th>품목코드</th><th>품명 · 규격</th><th>단위</th><th class="n ccol">연단가(구매단가)</th><th class="n">MRO 판매단가</th><th>분류</th>' + (S.admin ? '<th></th>' : '') + '</tr></thead><tbody>' +
+  h += '<table class="lt"><thead><tr><th>품목코드</th><th>품명 · 규격</th><th>단위</th><th class="n ccol">연단가(구매단가)</th><th class="n">MRO 판매단가</th><th>분류</th>' + (FULL() ? '<th></th>' : '') + '</tr></thead><tbody>' +
     show.map(({ it, w }) => '<tr><td class="code">' + esc(it[0]) + '</td><td><b>' + esc(it[1]) + '</b>' + (it[2] ? '<div class="spec">' + esc(it[2]) + '</div>' : '') + '</td><td>' + esc(it[3]) + '</td><td class="n ccol" data-l="연단가">' + won(it[4]) + '</td><td class="n" data-l="MRO 판매">' + won(it[7]) + '</td><td>' + (w ? '<span class="tag">' + esc(W_LABEL[w]) + '</span> ' : '') + '<span class="tag g">' + esc(it[6]) + '</span></td>' +
-      (S.admin ? '<td>' + (w ? '<button class="btn sm" data-rm="' + esc(it[0]) + '">빼기</button>' : '<button class="btn sm" data-add="' + esc(it[0]) + '">❄️ 넣기</button>') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
+      (FULL() ? '<td>' + (w ? '<button class="btn sm" data-rm="' + esc(it[0]) + '">빼기</button>' : '<button class="btn sm" data-add="' + esc(it[0]) + '">❄️ 넣기</button>') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
   if (L.length > show.length) h += '<div class="more"><button class="btn" id="more">더 보기 (' + (L.length - show.length).toLocaleString('ko-KR') + '개 남음)</button></div>';
   if (!S.items.length) h += '<div class="card muted">' + (S.admin ? '위 <b>📥 엑셀 올리기</b>로 「유프로스 연단가」 엑셀을 올려 주세요.' : '아직 올린 목록이 없어요. 점장님이 엑셀을 올리면 보여요.') + '</div>';
   A.innerHTML = h;
@@ -273,7 +273,7 @@ function render() {
   A.querySelectorAll('[data-rm],[data-add]').forEach(b => b.onclick = () => setW(b.dataset.rm || b.dataset.add, !!b.dataset.add));
 }
 /* ===== 🧾 견적서 만들기 — 왼쪽 견적서(인테리어 상담 견적과 같은 양식) · 오른쪽 상품 고르기(담기 · 취소)
-   단가: 기본은 연단가(구매단가)로 제안. 원가(우리 매입가, 직접 넣음) · 마진% · 단가 모두 직접 고칠 수 있음. 마진% = (단가 − 원가) ÷ 단가
+   단가: 연단가(구매단가) = 우리 매입가 → 원가 칸에 자동. 원가 · 마진% · 단가 모두 직접 고칠 수 있음. 마진% = (단가 − 원가) ÷ 단가
    - 마진%를 고치면 단가가 바뀜 (10원 단위) · 단가를 고치면 마진%가 바뀜 · 원가를 고치면 마진%는 그대로 두고 단가가 바뀜
    - 새로 담는 상품 단가: 연단가 / MRO 판매단가 / 원가+기본 마진 → [전체 품목에 적용]으로 이미 담은 것도 바꿈
    - 🔑 링크(직원)도 관리자와 똑같이 연단가 · 원가 · 마진이 보임
@@ -282,8 +282,8 @@ const QK = 'mro.quote.v1';
 const todayS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const MEMO0 = '제품명, 규격 수량 확인 필수 부탁드립니다.\n위 견적은 견적일로부터, 7일간 유효합니다.\n위 상품은 반품이 불가하오니, 참고부탁드립니다.';
 function nextNo() { const d = todayS().slice(2).replace(/-/g, ''); let c = {}; try { c = JSON.parse(localStorage.getItem('mro.qno') || '{}'); } catch (e) { } const n = c.d === d ? (c.n || 0) + 1 : 1; try { localStorage.setItem('mro.qno', JSON.stringify({ d, n })); } catch (e) { } return d + '-' + String(n).padStart(2, '0'); }
-const freshQ = (noNo) => ({ info: { date: todayS(), no: noNo ? '' : nextNo(), memo: MEMO0, r: {} }, lines: [], mode: 'yd', dm: 15, vat: 'ex', v: 2 });
-let Q = (() => { try { const q = JSON.parse(localStorage.getItem(QK) || 'null'); if (q && q.lines) { const f = freshQ(true); q.info = Object.assign(f.info, q.info || {}); if (!q.info.r) q.info.r = {}; if (!q.info.no) q.info.no = nextNo(); if (!q.v) { q.v = 2; if (q.mode === 'mro') q.mode = 'yd'; q.lines.forEach(l => { if (l.yd == null) { l.yd = l.cost || 0; if (l.c) l.cost = 0; } }); } return Object.assign(f, q); } } catch (e) { } return freshQ(); })();
+const freshQ = (noNo) => ({ info: { date: todayS(), no: noNo ? '' : nextNo(), memo: MEMO0, r: {} }, lines: [], mode: 'yd', dm: 15, vat: 'ex', v: 3 });
+let Q = (() => { try { const q = JSON.parse(localStorage.getItem(QK) || 'null'); if (q && q.lines) { const f = freshQ(true); q.info = Object.assign(f.info, q.info || {}); if (!q.info.r) q.info.r = {}; if (!q.info.no) q.info.no = nextNo(); if (!q.v) { q.v = 2; if (q.mode === 'mro') q.mode = 'yd'; q.lines.forEach(l => { if (l.yd == null) l.yd = l.cost || 0; }); } if (q.v < 3) { q.v = 3; q.lines.forEach(l => { if (l.c && !l.cost && l.yd) l.cost = l.yd; }); } return Object.assign(f, q); } } catch (e) { } return freshQ(); })();
 const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch (e) { } };
 const PK = { tab: 'w', q: '', cat: '', show: 120 };
 const numv = v => { const x = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(x) ? x : 0; };
@@ -306,7 +306,7 @@ function qTot() {
 function qAdd(code) {
   const i = Q.lines.findIndex(l => l.c === code);
   if (i >= 0) Q.lines[i].q++;
-  else { const it = S.items.find(x => x[0] === code); if (!it) return; const l = { c: it[0], n: it[1], s: it[2], u: it[3], cost: 0, yd: it[4] || 0, mro: it[7] || 0, p: 0, q: 1 }; l.p = linePrice(l); Q.lines.push(l); }
+  else { const it = S.items.find(x => x[0] === code); if (!it) return; const l = { c: it[0], n: it[1], s: it[2], u: it[3], cost: it[4] || 0, yd: it[4] || 0, mro: it[7] || 0, p: 0, q: 1 }; l.p = linePrice(l); Q.lines.push(l); }
   saveQ(); renderQ();
 }
 function qDel(code) { Q.lines = Q.lines.filter(l => l.c !== code); saveQ(); renderQ(); }
@@ -328,7 +328,7 @@ window.addEventListener('resize', () => { if (S.tab === 'q') fitSplit(); });
 function renderQ() { renderQL(); renderPL(); const t = $('tabQ'); if (t) t.innerHTML = tabQTxt(); }
 const PARTY = [['name', '사업자명'], ['bizno', '사업자번호'], ['ceo', '대표자'], ['addr', '주소'], ['tel', '전화번호'], ['fax', '팩 스'], ['type', '업 태'], ['item', '업 종']];
 function partiesHtml(sup, rcv) {   // 최종견적서 엑셀 3~7행과 같은 모양: 공급자(A~E) | 공급받는자(F~J)
-  const fs = k => S.admin ? '<input data-sup="' + k + '" value="' + esc(sup[k] || '') + '">' : esc(sup[k] || ''), fr = k => '<input data-rcv="' + k + '" value="' + esc(rcv[k] || '') + '">';
+  const fs = k => FULL() ? '<input data-sup="' + k + '" value="' + esc(sup[k] || '') + '">' : esc(sup[k] || ''), fr = k => '<input data-rcv="' + k + '" value="' + esc(rcv[k] || '') + '">';
   const L = k => PARTY.find(x => x[0] === k)[1], vt = t => t.split('').join('<br>');
   return '<table class="party">' + XCOLS +
     '<tr><th rowspan="5" class="vt">' + vt('공급자') + '</th><th>' + L('name') + '</th><td colspan="3" class="b">' + fs('name') + '</td><th rowspan="5" class="vt">' + vt('공급받는자') + '</th><th>' + L('name') + '</th><td colspan="3" class="b">' + fr('name') + '</td></tr>' +
@@ -345,7 +345,7 @@ function qRow(l, i) {
   const m = mOf(l.p, l.cost), A = lineAmt(l);
   return '<tr data-li="' + i + '"><td class="c">' + (i + 1) + '</td><td class="nm">' + tx('n', i, l.n, '제품명') + (l.c ? '<small class="noprint">' + esc(l.c) + '</small>' : '') + '</td><td>' + tx('s', i, l.s) + '</td><td class="c">' + tx('u', i, l.u) + '</td>' +
     '<td class="c"><span class="qtyb"><button type="button" data-qd="' + i + '" data-d="-1" aria-label="빼기">−</button><input data-f="q" data-i="' + i + '" inputmode="numeric" value="' + l.q + '" aria-label="수량"><button type="button" data-qd="' + i + '" data-d="1" aria-label="더하기">＋</button></span></td>' +
-    '<td class="r noprint cm"><input class="pr-in" data-f="cost" data-i="' + i + '" inputmode="numeric" value="' + won0(l.cost) + '" title="원가(우리 매입가) — 직접 넣으면 마진%가 나와요"></td>' +
+    '<td class="r noprint cm"><input class="pr-in" data-f="cost" data-i="' + i + '" inputmode="numeric" value="' + won0(l.cost) + '" title="원가 = 연단가(우리 매입가) — 직접 고칠 수 있어요"></td>' +
     '<td class="r noprint cm"><input class="pr-in mi' + (m != null && m < 0 ? ' neg' : '') + '" data-f="m" data-i="' + i + '" inputmode="decimal" value="' + fmtM(m) + '" title="마진% — 넣으면 단가가 바뀌어요"></td>' +
     '<td class="r"><input class="pr-in' + (refP(l) && l.p !== refP(l) ? ' chg' : '') + '" data-f="p" data-i="' + i + '" inputmode="numeric" value="' + won0(l.p) + '" title="단가 — 직접 고치면 마진%가 바뀌어요">' + (refP(l) ? '<button type="button" class="mro noprint" data-mro="' + i + '" title="' + (FULL() ? '연단가' : 'MRO 판매단가') + '로 되돌리기">' + (FULL() ? '연단가 ' : 'MRO ') + won0(refP(l)) + '</button>' : '') + '</td>' +
     '<td class="r" data-ls="' + i + '">' + won0(A.sup) + '</td><td class="r" data-lv="' + i + '">' + won0(A.vat) + '</td><td class="r" data-lt="' + i + '">' + won0(A.t) + '</td>' +
@@ -356,7 +356,7 @@ function renderQL() {
   const L = $('QL'); if (!L) return; const T = qTot(), sup = S.cfg.sup || {};
   $('qcnt').textContent = Q.lines.length ? Q.lines.length + '개 품목 · ' + T.n + '개' : '';
   L.innerHTML = '<div class="hs-head"><h2>견 적 서</h2><div class="logo"><img src="logo.png?v=1" alt="EUGENE ACE Hardware"></div></div>' +
-    (S.admin && !sup.name ? '<div class="msum noprint" style="margin-bottom:8px">공급자(우리 가게) 칸을 한 번 채워 주세요 — 관리자만 고칠 수 있고 모든 기기에 같이 나와요.</div>' : '') +
+    (FULL() && !sup.name ? '<div class="msum noprint" style="margin-bottom:8px">공급자(우리 가게) 칸을 한 번 채워 주세요 — 점장님 · 링크 직원이 고칠 수 있고 모든 기기에 같이 나와요.</div>' : '') +
     partiesHtml(sup, Q.info.r || {}) +
     '<table class="hsum">' + XCOLS + '<tr><th colspan="2">작성일</th><th colspan="2">합계금액</th><th colspan="2">공급가액</th><th colspan="2">세액</th><th colspan="2">현장명</th></tr>' +
     '<tr><td colspan="2">' + dateDot(Q.info.date || todayS()) + '</td><td colspan="2" class="r" id="tT">' + won0(T.t) + '</td><td colspan="2" class="r" id="tSup">' + won0(T.sup) + '</td><td colspan="2" class="r" id="tVat">' + won0(T.vat) + '</td><td colspan="2"><input data-info="site" value="' + esc(Q.info.site || '') + '" placeholder="현장명 · 주소 · 연락처"></td></tr></table>' +
@@ -541,30 +541,32 @@ function qCsv() {
   const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '견적서_' + ((Q.info.r || {}).name || Q.info.site || '고객') + '_' + (Q.info.date || todayS()) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-/* 🔑 개인 링크 관리 (관리자) — S.cfg.keys = { 열쇠: { name, at } } · 공개본 mro_pub/{열쇠}(목록) · {열쇠}-c(동계 · 공급자) */
+/* 🔑 개인 링크 관리 (관리자 · 링크 직원) — S.cfg.keys = { 열쇠: { name, at } } · 공개본 mro_pub/{열쇠}(목록) · {열쇠}-c(동계 · 공급자 · 링크 목록)
+   링크 직원은 엑셀 올리기만 빼고 다 함 — 쓸 때 자기 열쇠(by)를 같이 보내고, 규칙이 그 열쇠가 살아 있는지 확인 */
+const MYKEY = () => S.guest ? KEY : '';
 function keysHtml() {
   const K = Object.entries(S.cfg.keys || {});
   return '<div class="card"><b>🔑 링크로 들어오는 사람</b> <span class="muted">— 아이디 · 비밀번호 없이 링크로 들어와요. 처음 한 번 링크를 열면 그 기기는 계속 들어와요. 링크가 다른 사람에게 가면 그 사람도 들어올 수 있으니 본인에게만 보내 주세요.</span>' +
-    (K.length ? '<table class="lt" style="margin-top:8px"><tbody>' + K.map(([k, v]) => '<tr><td><b>' + esc(v.name) + '</b> <span class="muted">' + new Date(v.at).toLocaleDateString('ko-KR') + ' 만듦</span></td><td style="text-align:right"><button class="btn sm" data-kcopy="' + k + '">🔗 링크 복사</button> <button class="btn sm" data-kdel="' + k + '">끊기</button></td></tr>').join('') + '</tbody></table>' : '<p class="muted">아직 없어요.</p>') +
+    (K.length ? '<table class="lt" style="margin-top:8px"><tbody>' + K.map(([k, v]) => '<tr><td><b>' + esc(v.name) + '</b> <span class="muted">' + new Date(v.at).toLocaleDateString('ko-KR') + ' 만듦</span>' + (k === MYKEY() ? ' <span class="tag">나</span>' : '') + '</td><td style="text-align:right"><button class="btn sm" data-kcopy="' + k + '">🔗 링크 복사</button>' + (k === MYKEY() ? '' : ' <button class="btn sm" data-kdel="' + k + '">끊기</button>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">아직 없어요.</p>') +
     '<div class="bar" style="margin-top:8px"><input id="kName" placeholder="이름 (예: 홍길동)" style="padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface)"><button class="btn pri" id="kAdd">링크 만들기</button></div></div>';
 }
 const keyUrl = k => location.origin + location.pathname + '#k=' + k;
 function copyTxt(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('🔗 링크를 복사했어요 — 카톡으로 본인에게 보내 주세요', 4000)).catch(() => { window.prompt('링크를 복사해 주세요', t); }); }
-async function pubAll() { if (!S.admin || !window.CLOUD) return; await window.CLOUD.pub(S.cfg.keys || {}, { meta: S.meta, items: S.items }, { add: S.cfg.add, rm: S.cfg.rm, sup: S.cfg.sup || {} }); }
+async function pubAll() { if (!FULL() || !window.CLOUD || !S.items.length) return; await window.CLOUD.pub(S.cfg.keys || {}, { meta: S.meta, items: S.items }, S.cfg); }
 function bindKeys() {
   if (!$('kAdd')) return;
   $('kAdd').onclick = async () => {
     const name = $('kName').value.trim(); if (!name) { toast('이름을 넣어 주세요'); return; }
     const b = new Uint8Array(18); crypto.getRandomValues(b); const k = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const c = Object.assign({}, S.cfg, { keys: Object.assign({}, S.cfg.keys || {}, { [k]: { name: name.slice(0, 20), at: Date.now() } }) });
-    try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.pub({ [k]: c.keys[k] }, { meta: S.meta, items: S.items }, { add: c.add, rm: c.rm, sup: c.sup || {} }); render(); copyTxt(keyUrl(k)); }
+    try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await pubAll(); render(); copyTxt(keyUrl(k)); }
     catch (e) { toast('⚠️ 만들지 못했어요: ' + (/permission/i.test(e.code || e.message) ? '서버 규칙(mro_pub) 게시가 필요해요' : (e.code || e.message)), 5000); }
   };
   document.querySelectorAll('[data-kcopy]').forEach(b => b.onclick = () => copyTxt(keyUrl(b.dataset.kcopy)));
   document.querySelectorAll('[data-kdel]').forEach(b => { let armed = 0; b.onclick = async () => {
     if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = '한 번 더 누르면 끊어요'; setTimeout(() => { b.textContent = '끊기'; }, 3000); return; }
     const k = b.dataset.kdel, nm = (S.cfg.keys[k] || {}).name, keys = Object.assign({}, S.cfg.keys); delete keys[k];
-    const c = Object.assign({}, S.cfg, { keys }); try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.unpub(k); render(); toast((nm || '') + ' 링크를 끊었어요 — 이제 못 들어와요'); } catch (e) { toast('⚠️ 실패: ' + (e.code || e.message), 4000); } }; });
+    const c = Object.assign({}, S.cfg, { keys }); try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.unpub(k); await pubAll(); render(); toast((nm || '') + ' 링크를 끊었어요 — 이제 못 들어와요'); } catch (e) { toast('⚠️ 실패: ' + (e.code || e.message), 4000); } }; });
 }
 function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">매출현황 · 인테리어 견적과 같은 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
 function bindLogin() { $('loginGo').onclick = async () => { $('lgMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('em').value.trim(), $('pw').value); } catch (e) { $('lgMsg').textContent = '로그인 실패: ' + (e.code || e.message); } }; }
@@ -645,17 +647,19 @@ window.CLOUD = {
   login: (e, p) => signInWithEmailAndPassword(auth, e, p),
   logout: () => signOut(auth),
   pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, n: items.length, ts: serverTimestamp() }),
-  pushCfg: c => setDoc(D('cfg'), { j: JSON.stringify(c), at: Date.now() }),
-  /* 🔑 공개본: mro_pub/{열쇠} — 규칙: 문서 이름(열쇠)을 아는 사람만 get, 목록 보기(list) 불가, 쓰기는 관리자 */
-  pub: async (keys, list, cfg) => { const lj = JSON.stringify({ meta: list.meta, items: list.items || [] }), cj = JSON.stringify(cfg); for (const [k, v] of Object.entries(keys || {})) { await setDoc(P(k), { j: lj, name: v.name, at: Date.now() }); await setDoc(P(k + '-c'), { j: cj, at: Date.now() }); } },
-  unpub: async k => { await deleteDoc(P(k)); await deleteDoc(P(k + '-c')); }
+  pushCfg: c => setDoc(D('cfg'), Object.assign({ j: JSON.stringify(c), at: Date.now() }, BY())),
+  /* 🔑 공개본: mro_pub/{열쇠} — 규칙: 문서 이름(열쇠)을 아는 사람만 get, 목록 보기(list) 불가, 쓰기는 관리자 또는 살아 있는 열쇠(by)를 가진 링크 직원 */
+  pub: async (keys, list, cfg) => { const lj = JSON.stringify({ meta: list.meta, items: list.items || [] }), cj = JSON.stringify(cfg); for (const [k, v] of Object.entries(keys || {})) { await setDoc(P(k), Object.assign({ j: lj, name: v.name, at: Date.now() }, BY())); await setDoc(P(k + '-c'), Object.assign({ j: cj, at: Date.now() }, BY())); } },
+  /* 링크 직원은 지울 수 없어서 dead 표시로 끊음 */
+  unpub: async k => { if (BY().by) { const x = { dead: true, j: '', at: Date.now(), by: KEY }; await setDoc(P(k), x); await setDoc(P(k + '-c'), x); return; } await deleteDoc(P(k)); await deleteDoc(P(k + '-c')); }
 };
 const P = id => doc(fs, 'mro_pub', id);
 const KEY = (() => { try { return localStorage.getItem('mro.key') || ''; } catch (e) { return ''; } })();
+const BY = () => KEY && !user ? { by: KEY } : {};
 function guest() {
   const bad = () => window.cloudGuest('', '링크가 끊겼거나 잘못된 링크예요. 점장님께 새 링크를 받아 주세요.');
-  unsubs.push(onSnapshot(P(KEY), s => { if (!s.exists()) { bad(); return; } try { const d = s.data(), b = JSON.parse(d.j); window.cloudGuest(d.name || ''); window.cloudList(b.meta, b.items); } catch (e) { } }, bad));
-  unsubs.push(onSnapshot(P(KEY + '-c'), s => { if (!s.exists()) return; try { window.cloudCfg(JSON.parse(s.data().j)); } catch (e) { } }, () => { }));
+  unsubs.push(onSnapshot(P(KEY), s => { if (!s.exists() || s.data().dead) { bad(); return; } try { const d = s.data(), b = JSON.parse(d.j); window.cloudGuest(d.name || ''); window.cloudList(b.meta, b.items); } catch (e) { } }, bad));
+  unsubs.push(onSnapshot(P(KEY + '-c'), s => { if (!s.exists() || s.data().dead) return; try { window.cloudCfg(JSON.parse(s.data().j)); } catch (e) { } }, () => { }));
 }
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = []; user = u;
