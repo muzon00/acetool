@@ -67,7 +67,7 @@ td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: 
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06a';
+const BUILD = '2026-12-06b';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -156,6 +156,14 @@ async function setW(code, add) {
   try { await window.CLOUD.pushCfg(c); toast(add ? '❄️ 동계 방한용품에 넣었어요' : '동계 방한용품에서 뺐어요'); } catch (e) { toast('⚠️ 저장 실패: ' + (e.code || e.message), 4000); }
 }
 /* 엑셀 읽기: 머리글에 품목코드 · 품명이 있는 줄을 찾고, 그 아래 줄들을 상품으로 */
+// 유프로스 엑셀은 <si > 처럼 태그에 빈칸이 있어 글자 칸이 비어 읽힘 → xml 태그를 고쳐서 다시 묶음
+function fixZip(buf) {
+  try {
+    const z = XLSX.CFB.read(new Uint8Array(buf), { type: 'array' }); let n = 0;
+    z.FileIndex.forEach((f, i) => { if (!/\.xml$/i.test(z.FullPaths[i]) || !f.content || !f.content.length) return; const t0 = new TextDecoder().decode(f.content), t = t0.replace(/<([A-Za-z:]+) >/g, '<$1>'); if (t !== t0) { f.content = new TextEncoder().encode(t); n++; } });
+    return n ? XLSX.CFB.write(z, { type: 'array', fileType: 'zip' }) : buf;
+  } catch (e) { return buf; }
+}
 function parseX(aoa) {
   const norm = v => String(v == null ? '' : v).replace(/\s+/g, '');
   let hi = -1; for (let i = 0; i < Math.min(aoa.length, 10); i++) { const z = (aoa[i] || []).map(norm); if (z.includes('품목코드') && z.includes('품명')) { hi = i; break; } }
@@ -175,7 +183,7 @@ $('upBtn').onclick = () => $('upFile').click();
 $('upFile').onchange = async function () {
   const f = this.files[0]; this.value = ''; if (!f) return;
   try {
-    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    const wb = XLSX.read(fixZip(await f.arrayBuffer()), { type: 'array' }), aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     const items = parseX(aoa), meta = { file: f.name.slice(0, 80), at: Date.now(), n: items.length };
     toast('올리는 중… ' + items.length.toLocaleString('ko-KR') + '개');
     await window.CLOUD.pushList(meta, items);
