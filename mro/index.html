@@ -141,7 +141,7 @@ button.mro { display: block; margin: 2px 0 0 auto; border: 0; background: transp
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06e';
+const BUILD = '2026-12-06f';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -370,16 +370,19 @@ async function shareQ() {
   const name = ('견적서_' + (Q.info.name || '고객') + '_' + (Q.info.date || todayS())).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 50);
   toast('견적서 그림을 만드는 중…');
   try {
-    const h2c = await loadH2C();
-    const canvas = await h2c($('QL'), { scale: Math.min(2, (window.devicePixelRatio || 1) * 1.5), backgroundColor: '#ffffff', logging: false,
-      onclone: doc => { const st = doc.createElement('style'); st.textContent = '.noprint,.qtyb button{display:none!important}.qtyb{border:0!important}.pmemo{border:0!important;resize:none}'; doc.head.appendChild(st);
-        doc.querySelectorAll('#QL input').forEach(i => { const sp = doc.createElement('span'); sp.textContent = i.type === 'date' && i.value ? i.value.replace(/-/g, '. ') + '.' : i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px'; i.replaceWith(sp); });
-        doc.querySelectorAll('#QL textarea').forEach(t => { if (!t.value.trim()) { t.remove(); return; } const d = doc.createElement('div'); d.textContent = '비고: ' + t.value; d.style.cssText = 'white-space:pre-wrap;margin-top:8px;font-size:.9em'; t.replaceWith(d); }); } });
+    const canvas = await qCanvas();
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9)), file = new File([blob], name + '.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); toast('📤 공유 창을 열었어요 — 카톡을 고르면 돼요'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('💾 견적서 그림을 저장했어요 — 카톡에 사진으로 보내면 돼요', 4000);
   } catch (e) { toast('⚠️ 그림을 만들지 못했어요: ' + (e.message || e), 4000); }
+}
+async function qCanvas() {
+    const h2c = await loadH2C();
+    return h2c($('QL'), { scale: Math.min(2, (window.devicePixelRatio || 1) * 1.5), backgroundColor: '#ffffff', logging: false,
+      onclone: doc => { const st = doc.createElement('style'); st.textContent = '#toast{display:none!important}.paper{box-shadow:none!important}.noprint,.qtyb button{display:none!important}.qtyb{border:0!important}.pmemo{border:0!important;resize:none}'; doc.head.appendChild(st);
+        doc.querySelectorAll('#QL input').forEach(i => { const sp = doc.createElement('span'); sp.textContent = i.type === 'date' && i.value ? i.value.replace(/-/g, '. ') + '.' : i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px'; i.replaceWith(sp); });
+        doc.querySelectorAll('#QL textarea').forEach(t => { if (!t.value.trim()) { t.remove(); return; } const d = doc.createElement('div'); d.textContent = '비고: ' + t.value; d.style.cssText = 'white-space:pre-wrap;margin-top:8px;font-size:.9em'; t.replaceWith(d); }); } });
 }
 function qCsv() {
   if (!Q.lines.length) { toast('담은 상품이 없어요'); return; }
