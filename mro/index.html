@@ -126,6 +126,7 @@ button.mro { display: block; margin: 2px 0 0 auto; border: 0; background: transp
 .hs-head h2 { font-size: 2.7em; letter-spacing: .6em; padding-left: .6em; margin: 0; text-align: center; }
 .hs-head .no { font-weight: 700; font-size: 1.15em; } .hs-head .no input { width: 110px; border: 0; border-bottom: 1px dashed #c8ced8; font: inherit; font-weight: 700; background: transparent; color: #111; }
 .hs-head .logo { text-align: right; line-height: 1; white-space: nowrap; }
+.hs-head .logo img { height: 60px; width: auto; display: inline-block; }
 .hs-head .logo small { display: block; font-weight: 900; letter-spacing: .18em; color: #1e3a8a; font-size: .95em; margin-bottom: 2px; }
 .hs-head .logo b { font-size: 2.3em; font-style: italic; font-weight: 900; color: #c8102e; letter-spacing: -.05em; } .hs-head .logo i { font-weight: 900; font-size: 1.3em; color: #c8102e; margin-left: 1px; }
 .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; margin-bottom: 12px; }
@@ -168,7 +169,7 @@ table.hmemo textarea { border: 0; margin: 0; min-height: 110px; line-height: 2; 
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06i';
+const BUILD = '2026-12-06j';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -329,7 +330,7 @@ function msumTxt(T) { return '원가 합계 ' + won0(T.cost) + '원 · 마진 ' 
 function renderQL() {
   const L = $('QL'); if (!L) return; const T = qTot(), d = (Q.info.date || todayS()).split('-'), sup = S.cfg.sup || {};
   $('qcnt').textContent = Q.lines.length ? Q.lines.length + '개 품목 · ' + T.n + '개' : '';
-  L.innerHTML = '<div class="hs-head"><div class="no">No. <input data-info="no" value="' + esc(Q.info.no || '') + '"></div><h2>견 적 서</h2><div class="logo"><small>EUGENE</small><b>ACE</b><i>Hardware</i></div></div>' +
+  L.innerHTML = '<div class="hs-head"><div class="no">No. <input data-info="no" value="' + esc(Q.info.no || '') + '"></div><h2>견 적 서</h2><div class="logo"><img src="logo.png?v=1" alt="EUGENE ACE Hardware"></div></div>' +
     (S.admin && !sup.name ? '<div class="msum noprint" style="margin-bottom:8px">공급자(우리 가게) 칸을 한 번 채워 주세요 — 관리자만 고칠 수 있고 모든 기기에 같이 나와요.</div>' : '') +
     '<div class="parties">' + partyBox('공급자', sup, S.admin, 'sup') + partyBox('공급받는자', Q.info.r || {}, true, 'rcv') + '</div>' +
     '<table class="hsum"><tr><th>작성년</th><th>월</th><th>일</th><th>합계금액</th><th>공급가액</th><th>세액</th><th class="site">현 장 명</th></tr>' +
