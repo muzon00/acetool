@@ -1603,7 +1603,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06d';
+const POS_BUILD = '2026-12-06e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -10235,13 +10235,6 @@ async function loadMembers() {
     try { await deleteDoc(doc(db, C.roles, r.uid)); loadMembers(); } catch (e) { toast('실패: ' + errMsg(e)); }
   }));
 }
-</script>
-<script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
-(function () { try { if (!sessionStorage.getItem('app.updated')) return; sessionStorage.removeItem('app.updated');
-  var show = function () { var d = document.createElement('div'); d.textContent = '✅ 새 버전으로 업데이트되었어요'; d.setAttribute('role', 'status');
-    d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1f7a4d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
-    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
-  if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 
 /* 📨 예정 매출 빠른 입력: 로그인 없이 이름(pos_pub/staff)만 고르고 pos_plan_req로 보냄 → 관리자 예정 매출 탭 📨 칸에서 반영 · 반려 */
 (() => {
@@ -10279,6 +10272,13 @@ async function loadMembers() {
     $('qpGo').disabled = false;
   });
 })();
+</script>
+<script>/* 새 버전으로 새로고침된 뒤 한 번: "업데이트되었어요" 알림 (모든 웹앱 공통) */
+(function () { try { if (!sessionStorage.getItem('app.updated')) return; sessionStorage.removeItem('app.updated');
+  var show = function () { var d = document.createElement('div'); d.textContent = '✅ 새 버전으로 업데이트되었어요'; d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1f7a4d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 </body>
 </html>
