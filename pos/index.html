@@ -419,6 +419,7 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 #acOut th:first-child, #acOut td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; max-width: 220px; white-space: normal; }
 #acOut th:first-child { z-index: 3; background: var(--surface2, var(--surface)); }
 .tr-seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.wk-tnote { white-space: pre-wrap; line-height: 1.65; background: var(--bg); border-radius: 10px; padding: 12px 14px; font-size: .95em; }
 .tr-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .tr-note h3 { margin: 0 0 8px; }
 .tr-note table { width: 100%; border-collapse: collapse; font-size: .92em; margin-bottom: 12px; }
@@ -1571,7 +1572,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06a';
+const POS_BUILD = '2026-12-06b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8148,7 +8149,28 @@ async function loadWk() {
   try { await loadSgaAll(); } catch (e) { S.sga = S.sga || {}; }
   try { const a = await getDoc(doc(db, C.config, 'erp')); S.erp = a.exists() ? a.data().last || null : null; } catch (e) { S.erp = S.erp || null; }
   try { await MN.load(); } catch (e) { MN.list = MN.list || []; }
+  try { const a = await getDoc(doc(db, C.config, 'tree')); S.tree = a.exists() ? a.data() : {}; } catch (e) { S.tree = S.tree || {}; }
   renderWk();
+}
+function wkTreeHtml(ym, Mm, d, E) {
+  const sv = (S.tree || {})[String(ym)], W = mtWon;
+  const head = '<div class="card wk-tree"><div class="bk-h"><h2>🌳 ' + Mm + ' 매출 구조</h2><button type="button" class="btn sm mt-np" data-wkgo="tree">구조 고치기 →</button></div>';
+  if (!sv) return head + '<p class="muted">' + Mm + ' 매출 구조가 아직 없어요. 「🌳 매출 구조」 탭에서 항목별 목표와 근거를 잡아 두면 여기에 나와요.</p></div>';
+  const R = trFromSaved(sv), tot = R.amt || 0, rows = [];
+  const cum = { n: d.cum.n, o: d.cum.o }, ex = { n: E ? E.n : null, o: E ? E.o : null };
+  const walk = (n, dp) => (n.children || []).forEach(c => {
+    const g = dp === 0 && (c.key === 'n' || c.key === 'o');
+    rows.push(['<span style="padding-left:' + dp * 14 + 'px">' + (dp === 0 ? '<b>' + esc(c.name || '') + '</b>' : esc(c.name || '')) + '</span>', c.amt ? (dp === 0 ? '<b>' + W(c.amt) + '</b>' : W(c.amt)) : '-',
+      tot && c.amt ? pct(c.amt / tot, 1) : '', g ? W(cum[c.key]) + (c.amt ? ' <small class="muted">(' + pct(cum[c.key] / c.amt, 0) + ')</small>' : '') : '',
+      g && ex[c.key] != null ? W(ex[c.key]) + (c.amt ? ' <small class="' + (ex[c.key] >= c.amt ? 'up' : 'down') + '">' + (ex[c.key] >= c.amt ? '+' : '−') + W(Math.abs(ex[c.key] - c.amt)) + '</small>' : '') : '',
+      '<small>' + esc(c.memo || '') + '</small>']);
+    walk(c, dp + 1);
+  });
+  walk(R, 0);
+  rows.push(['<b>합계</b>', '<b>' + W(tot) + '</b>', tot ? '100%' : '', W(d.cum.total), E ? W(E.total) : '', '']);
+  return head + table(['항목', '목표', '구성비', '누적', '마감 예상', '근거 · 메모'], rows) +
+    '<p class="muted" style="margin:6px 0 0">누적 · 마감 예상은 내판 · 외판 단위만 나와요.</p>' +
+    (sv.note ? '<h3 class="ea-h" style="margin-top:12px">📝 구조 설명</h3><div class="wk-tnote">' + esc(sv.note) + '</div>' : '') + '</div>';
 }
 function renderWk() {
   const el = $('a-wk'), today = todayInt(), md = wkMeetDay(today), key = 'w' + md, memo = (MT.memo || {})[key] || {};
@@ -8199,6 +8221,9 @@ function renderWk() {
     big('전년 같은 기간', d.ly.has && d.ly.same ? ch(d.cum.total, d.ly.same) : '-', d.ly.has ? '전년 1~' + (d.lastDay || 0) + '일 ' + W(d.ly.same) : '전년 자료 없음') + '</div>' +
     table(['구분', '목표', '누적', '진도율', '마감 예상'], [r('내판', tg.n, d.cum.n, E ? E.n : null), r('외판', tg.o, d.cum.o, E ? E.o : null), r('합계', T, d.cum.total, expT)]) +
     '<p class="muted" style="margin:6px 0 0">마감 예상 = 홈 「목표 진행」과 같은 계산 (내판은 요일별 추세, 외판은 누적 + 남은 예정 매출).</p></div>';
+
+  /* 이번 달 매출 구조 (🌳 매출 구조 탭에서 잡은 목표 · 근거) */
+  h += wkTreeHtml(ym, Mm, d, E);
 
   /* ③ 지난주 (월~일) */
   const dayRows = LW.rows.map(x => [wd(x.d), x.has ? W(x.n) : '<span class="muted">-</span>', x.has ? W(x.o) : '<span class="muted">-</span>', x.has ? '<b>' + W(x.n + x.o) + '</b>' : '<span class="muted">자료 없음</span>']);
