@@ -158,6 +158,9 @@ table.hmemo textarea { border: 0; margin: 0; min-height: 110px; line-height: 2; 
   .qtyb { border: 0; } .pr-in, .qtyb input { border: 0 !important; background: transparent !important; }
   .pmemo { border: 0; resize: none; } .tx { border: 0 !important; } .hs-head .no input { border: 0; } .msum { display: none; }
 }
+details.dl { position: relative; } details.dl > summary { list-style: none; } details.dl > summary::-webkit-details-marker { display: none; }
+.dlm { position: absolute; right: 0; top: calc(100% + 4px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 30; min-width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.dlm button { border: 0; background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; } .dlm button:hover { background: var(--surface2); }
 body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { display: none !important; }
 </style>
 </head>
@@ -171,7 +174,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06l';
+const BUILD = '2026-12-06m';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -310,6 +313,7 @@ function qShell() {
     '<button class="btn" id="qApply" title="이미 담은 품목 단가도 위 기준으로 바꿔요 (직접 고친 단가도 바뀜)">전체 품목에 적용</button></span>' +
     '<label class="opt"><select id="qVat"><option value="ex">단가 = 부가세 별도</option><option value="in">단가 = 부가세 포함</option></select></label>' +
     '<label class="opt">작성일 <input type="date" id="qDate" value="' + esc(Q.info.date || '') + '"></label><button class="btn" id="qLine" title="운임비 · 시공비처럼 상품 목록에 없는 줄">＋ 직접 입력 줄</button>' +
+    '<details class="dl" id="qDl"><summary class="btn">⬇️ 다운로드</summary><div class="dlm"><button type="button" data-dl="pdf">📄 PDF</button><button type="button" data-dl="xlsx">📊 엑셀 (고쳐 쓰기)</button><button type="button" data-dl="jpg">🖼 그림 (JPG)</button></div></details>' +
     '<button class="btn pri" id="qShare" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn" id="qPrint">🖨 인쇄</button><button class="btn" id="qClear">🗑 비우기</button></div>' +
     '<div class="split" id="split"><section class="pane"><div class="paperwrap"><div class="paper hs" id="QL"></div></div></section>' +
     '<section class="pane right"><div class="pbar"><input type="search" id="pq" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(PK.q) + '"><span class="seg"><button data-pt="w">❄️ 동계 방한용품</button><button data-pt="a">📦 전체</button></span></div><div class="chips" id="pchips"></div><div id="PL"></div></section></div>';
@@ -392,6 +396,7 @@ function bindQ() {
   $('qVat').onchange = e => { Q.vat = e.target.value; saveQ(); renderQL(); };
   $('qDate').onchange = e => { Q.info.date = e.target.value || todayS(); saveQ(); renderQL(); };
   $('qLine').onclick = () => { Q.lines.push({ c: '', n: '', s: '', u: '식', cost: 0, mro: 0, p: 0, q: 1, note: '' }); saveQ(); renderQ(); const r = $('QL').querySelector('[data-f="n"][data-i="' + (Q.lines.length - 1) + '"]'); if (r) r.focus(); };
+  $('qDl').onclick = e => { const b = e.target.closest('[data-dl]'); if (!b) return; $('qDl').open = false; if (!Q.lines.length) { toast('담은 상품이 없어요'); return; } downloadQ(b.dataset.dl); };
   $('qShare').onclick = () => { if (!Q.lines.length) { toast('담은 상품이 없어요'); return; } shareQ(); };
   $('qPrint').onclick = () => { if (!Q.lines.length) { toast('담은 상품이 없어요'); return; } window.print(); };
   let armed = 0; $('qClear').onclick = e => { if (!Q.lines.length && !(Q.info.r || {}).name && !Q.info.site) return; if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = '한 번 더 누르면 비워요'; setTimeout(() => { if ($('qClear')) $('qClear').textContent = '🗑 비우기'; }, 3000); return; } Q = Object.assign(freshQ(), { mode: Q.mode, dm: Q.dm, vat: Q.vat }); saveQ(); renderQ(); if ($('qDate')) $('qDate').value = Q.info.date; e.target.textContent = '🗑 비우기'; toast('견적서를 비웠어요'); };
@@ -448,6 +453,67 @@ async function qCanvas() {
           sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;white-space:pre-wrap;font-weight:' + (i.dataset.f === 'q' || i.closest('.hsum') ? '800' : 'inherit');
           const box = i.closest('.qtyb'); (box || i).replaceWith(sp); });
         doc.querySelectorAll('#QL textarea').forEach(t => { const d = doc.createElement('div'); d.textContent = t.value; d.style.cssText = 'white-space:pre-wrap;line-height:2'; t.replaceWith(d); }); } });
+}
+/* ⬇️ 다운로드: PDF(A4, 길면 여러 장) · 엑셀(값 그대로 · 고쳐 쓰기용) · 그림(JPG) */
+const qFileName = () => ('견적서_' + ((Q.info.r || {}).name || Q.info.site || '고객') + '_' + (Q.info.date || todayS())).replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
+function pdfFromJpegs(pages) {   // pages: [{ bytes(Uint8Array JPEG), w, h }] → A4 세로 PDF (그림 한 장 = 한 쪽)
+  const enc = new TextEncoder(), chunks = [], offs = []; let len = 0;
+  const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); len += b.length; };
+  const PW = 595.28, PH = 841.89, M = 22, n = pages.length, objs = 2 + n * 3;
+  const obj = (id, body) => { offs[id] = len; put(id + ' 0 obj\n'); (Array.isArray(body) ? body : [body]).forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + n + ' >>');
+  pages.forEach((pg, i) => {
+    const P = 3 + i * 3, I = P + 1, C = P + 2;
+    let dw = PW - 2 * M, dh = dw * pg.h / pg.w; if (dh > PH - 2 * M) { dh = PH - 2 * M; dw = dh * pg.w / pg.h; }
+    const cs = 'q ' + dw.toFixed(2) + ' 0 0 ' + dh.toFixed(2) + ' ' + ((PW - dw) / 2).toFixed(2) + ' ' + (PH - M - dh).toFixed(2) + ' cm /Im0 Do Q';
+    obj(P, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + I + ' 0 R >> >> /Contents ' + C + ' 0 R >>');
+    obj(I, ['<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>\nstream\n', pg.bytes, '\nendstream']);
+    obj(C, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
+  });
+  const xref = len; let x = 'xref\n0 ' + (objs + 1) + '\n0000000000 65535 f \n'; for (let i = 1; i <= objs; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  put(x + 'trailer\n<< /Size ' + (objs + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+const jpgBytes = c => Uint8Array.from(atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]), ch => ch.charCodeAt(0));
+async function downloadQ(kind) {
+  const name = qFileName();
+  try {
+    if (kind === 'xlsx') { saveBlob(new Blob([XLSX.write(qWorkbook(), { bookType: 'xlsx', type: 'array' })], { type: 'application/octet-stream' }), name + '.xlsx'); toast('📊 엑셀로 받았어요'); return; }
+    toast('견적서 파일을 만드는 중…');
+    const cv = await qCanvas();
+    if (kind === 'jpg') { saveBlob(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), name + '.jpg'); toast('🖼 그림으로 받았어요'); return; }
+    // PDF: A4 비율로 잘라 여러 쪽 (한 쪽 높이 = 폭 × 297/210)
+    const ph = Math.round(cv.width * (841.89 - 44) / (595.28 - 44)), pages = [];
+    for (let y = 0; y < cv.height; y += ph) {
+      const h = Math.min(ph, cv.height - y), c = document.createElement('canvas'); c.width = cv.width; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, h); g.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+      pages.push({ bytes: jpgBytes(c), w: c.width, h });
+    }
+    saveBlob(pdfFromJpegs(pages), name + '.pdf'); toast('📄 PDF로 받았어요' + (pages.length > 1 ? ' (' + pages.length + '쪽)' : ''));
+  } catch (e) { toast('⚠️ 만들지 못했어요: ' + (e.message || e), 4000); }
+}
+function qWorkbook() {   // 홈센터 견적서 모양 그대로 칸만 (글자 · 숫자) — 엑셀에서 고쳐 쓰기
+  const T = qTot(), sup = S.cfg.sup || {}, r = Q.info.r || {}, d = (Q.info.date || todayS()).split('-');
+  const L = k => (PARTY.find(x => x[0] === k) || [, k])[1].replace(/\s/g, '');
+  const A = [['견 적 서'], ['No. ' + (Q.info.no || '')], [], ['공급자', '', '', '', '', '공급받는자']];
+  PARTY.forEach(([k]) => A.push([L(k), sup[k] || '', '', '', '', L(k), r[k] || '']));
+  A.push([], ['작성년', '월', '일', '합계금액', '공급가액', '세액', '현장명'], [Number(d[0]), Number(d[1]), Number(d[2]), T.t, T.sup, T.vat, Q.info.site || ''], []);
+  const head = A.length; A.push(['순번', '제품명', '규격', '단위', '수량', '단가', '공급가액', '부가세', '합계', '비고']);
+  Q.lines.forEach((l, i) => { const a = lineAmt(l); A.push([i + 1, l.n, l.s, l.u, l.q, l.p, a.sup, a.vat, a.t, l.note || '']); });
+  const tot = A.length; A.push(['총계', '', '', '', '', '', T.sup, T.vat, T.t, '']);
+  A.push(['비고', Q.info.memo || '']);
+  const ws = XLSX.utils.aoa_to_sheet(A), m = [];
+  m.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, { s: { r: 3, c: 0 }, e: { r: 3, c: 4 } }, { s: { r: 3, c: 5 }, e: { r: 3, c: 9 } });
+  for (let i = 0; i < PARTY.length; i++) m.push({ s: { r: 4 + i, c: 1 }, e: { r: 4 + i, c: 4 } }, { s: { r: 4 + i, c: 6 }, e: { r: 4 + i, c: 9 } });
+  const sr = 4 + PARTY.length + 1; m.push({ s: { r: sr, c: 6 }, e: { r: sr, c: 9 } }, { s: { r: sr + 1, c: 6 }, e: { r: sr + 1, c: 9 } });
+  m.push({ s: { r: tot, c: 0 }, e: { r: tot, c: 5 } }, { s: { r: tot + 1, c: 1 }, e: { r: tot + 1, c: 9 } });
+  ws['!merges'] = m;
+  ws['!cols'] = [6, 26, 18, 6, 7, 11, 13, 11, 13, 16].map(w => ({ wch: w }));
+  Object.keys(ws).forEach(k => { const c = ws[k]; if (k[0] !== '!' && c.t === 'n' && XLSX.utils.decode_cell(k).r >= sr + 1 && XLSX.utils.decode_cell(k).c >= 3) c.z = '#,##0'; });
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '견적서'); return wb;
 }
 function qCsv() {
   if (!Q.lines.length) { toast('담은 상품이 없어요'); return; }
