@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06r';
+const POS_BUILD = '2026-12-06s';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3025,7 +3025,7 @@ function alerts(d) {
   }
   if (d.missing.length) a.push('등록되지 않은 날짜: ' + d.missing.slice(0, 6).map(x => dLabel(x).slice(5)).join(', ') + (d.missing.length > 6 ? ' 외 ' + (d.missing.length - 6) + '일' : ''));
   if (d.months.length && !d.target) a.push('이 달의 목표가 등록되지 않았습니다.');
-  if (d.target && d.forecast && d.forecast['기본'] && d.forecast['기본'].rate !== null && d.forecast['기본'].rate < 1) a.push('현재 추세라면 목표의 ' + pct(d.forecast['기본'].rate) + '로 마감할 것으로 예상됩니다.');
+  { const c = d.target ? closeEst(d, '기본') : null; if (c && c.rate !== null && c.rate < 1) a.push('지금 추세' + (c.plan ? '와 예정 매출' : '') + '로 보면 목표의 ' + pct(c.rate) + '로 마감할 것으로 예상됩니다.'); }
   return a.map(x => '<div>⚠️ [알림] ' + esc(x) + '</div>').join('');
 }
 
@@ -3526,7 +3526,7 @@ function expMarHtml(d, det) {
   const fb = closeEst(d, '기본'), fl = closeEst(d, '보수'), fh = closeEst(d, '낙관');
   return '<br>예상 마감 매출(VAT 별도) <b>' + won(fb.total) + '</b> → 예상 마진 <b>' + won(b.mar) + '</b> · 예상 마진율 <b>' + pct(b.rate) + '</b>' +
     (lo && hi && fl && fh ? '<br><small class="muted">보수: 매출 ' + eok(fl.total) + ' · 마진 ' + eok(lo.mar) + ' (' + pct(lo.rate) + ') ~ 낙관: 매출 ' + eok(fh.total) + ' · 마진 ' + eok(hi.mar) + ' (' + pct(hi.rate) + ')</small>' : '') +
-    '<br><small class="muted">' + (fb.plan ? '내판은 지금 추세, 외판은 남은 예정 매출 ' + eok(fb.plan) + '로 잡은 예상 마감(위 목표 진행의 예상 마감과 같음)에' : '지금 추세의 예상 마감 매출에') + ' 이번 달 내판 · 외판 마진율을 그대로 적용한 값</small>';
+    '<br><small class="muted">' + (fb.plan ? '내판은 지금 추세, 외판은 남은 예정 매출 ' + eok(fb.plan) + '으로 잡은 예상 마감(위 목표 진행의 예상 마감과 같음)에' : '지금 추세의 예상 마감 매출에') + ' 이번 달 내판 · 외판 마진율을 그대로 적용한 값</small>';
 }
 /* 홈 화면의 관리자 전용 칸: 상세 분석 · 시공 분석 (보기 권한 계정에는 아예 그리지 않음, 서버 규칙으로도 막힘) */
 async function homeAdminParts(d) {
@@ -3649,8 +3649,8 @@ function briefBase(sum, date) {
     const gap = sum.target - sum.cum.total;
     if (gap > 0) pts.push({ t: 'warn', s: '목표까지 ' + won(gap) + ' 부족 · 남은 영업일 ' + sum.remainDays + '일 · 하루 ' + (sum.needPerDay ? won(sum.needPerDay) : '-') + ' 필요 (지금 일평균 ' + eokW(sum.avgPerDay) + ')' });
     else pts.push({ t: 'up', s: '이번 달 목표 달성! 목표보다 ' + won(-gap) + ' 더 팔았습니다' });
-    const fb = sum.forecast && sum.forecast['기본'];
-    if (fb && fb.rate !== null) pts.push({ t: fb.rate >= 1 ? 'up' : 'warn', s: '지금 흐름이면 ' + eokW(fb.total) + '로 마감 예상 (목표의 ' + pct(fb.rate) + ')' });
+    const fb = closeEst(sum, '기본');
+    if (fb && fb.rate !== null) pts.push({ t: fb.rate >= 1 ? 'up' : 'warn', s: (fb.plan ? '지금 흐름 + 예정 매출이면 ' : '지금 흐름이면 ') + '' + eokW(fb.total) + '로 마감 예상 (목표의 ' + pct(fb.rate) + ')' });
   }
   return { date, n, o, tot, pts };
 }
@@ -3730,8 +3730,8 @@ function briefMonth(sum) {
     const gap = d.target - d.cum.total;
     pts.push({ t: gap > 0 ? 'warn' : 'up', s: gap > 0 ? '목표까지 ' + eokW(gap) + ' · 남은 영업일 ' + d.remainDays + '일 · 하루 ' + (d.needPerDay ? eokW(d.needPerDay) : '-') + ' 필요' : '목표 달성 (+' + eokW(-gap) + ')' });
   }
-  const fb = d.forecast && d.forecast['기본'];
-  if (fb) pts.push({ t: fb.rate === null || fb.rate >= 1 ? 'up' : 'warn', s: '예상 마감 ' + eokW(fb.total) + (fb.rate !== null ? ' (목표의 ' + pct(fb.rate) + ')' : '') + ' · 보수 ' + (d.forecast['보수'] ? eokW(d.forecast['보수'].total) : '-') + ' / 낙관 ' + (d.forecast['낙관'] ? eokW(d.forecast['낙관'].total) : '-') });
+  const fb = closeEst(d, '기본'), fL = closeEst(d, '보수'), fH = closeEst(d, '낙관');
+  if (fb) pts.push({ t: fb.rate === null || fb.rate >= 1 ? 'up' : 'warn', s: '예상 마감 ' + eokW(fb.total) + (fb.rate !== null ? ' (목표의 ' + pct(fb.rate) + ')' : '') + ' · 보수 ' + (fL ? eokW(fL.total) : '-') + ' / 낙관 ' + (fH ? eokW(fH.total) : '-') });
   const has = d.daily.filter(x => x.has);
   if (has.length) {
     const hi = has.reduce((a, b) => (b.n + b.o) > (a.n + a.o) ? b : a);
@@ -4881,10 +4881,10 @@ async function renderPlanReq() {
   const PROB = { fix: '확정', high: '거의 확실', mid: '반반 (확정 아님으로 들어가요)' };
   L.sort((a, b) => a.d - b.d);
   let names = []; try { const r = await getDoc(doc(db, 'pos_pub', 'staff')); names = r.exists() ? (r.data().names || []) : []; } catch (e) { }
-  box.innerHTML = '<div class="card"><div class="bk-h"><h2>📨 담당자가 보낸 예정 매출 ' + (L.length ? '<span class="tag admin">' + L.length + '건 확인 전</span>' : '') + '</h2><span class="muted" style="font-size:.85em">담당자는 메인 화면 위 <b>📨 예정 매출 입력</b> 버튼 (로그인 없이)</span></div>' +
+  box.innerHTML = '<div class="card"><div class="bk-h"><h2>📨 담당자가 보낸 예정 매출 ' + (L.length ? '<span class="tag admin">' + L.length + '건 확인 전</span>' : '') + '</h2><span class="muted" style="font-size:.85em">담당자는 왼쪽 메뉴 <b>📨 예정 매출 입력</b> (로그인 없이)</span></div>' +
     (L.length ? table(['예정일', '거래처', '담당', '금액', '확실도 · 메모', ''], L.map(x => [mdLabel(x.d), esc(x.cust), esc(x.mgr), '<b>' + krw(x.amt) + '</b>', esc(PROB[x.prob] || '') + (x.memo ? '<br><small class="muted">' + esc(x.memo) + '</small>' : '') + (x.uid === 'open' ? '<br><small class="muted">로그인 없이 보냄</small>' : ''),
       '<button class="btn primary sm" type="button" data-rq-ok="' + x.id + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + x.id + '">반려</button>']))
-      : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 메인 화면 📨 버튼에서 이름을 고르고 보내면 여기에 모여요 (로그인 필요 없음).</p>') +
+      : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 왼쪽 메뉴 📨 예정 매출 입력에서 이름을 고르고 보내면 여기에 모여요 (로그인 필요 없음).</p>') +
     '<details style="margin-top:10px"><summary class="muted">👥 입력 화면 담당자 이름 목록 (' + names.length + '명)</summary><p class="muted" style="margin:6px 0">쉼표로 나눠 적으세요. 이 이름들만 고를 수 있고, 주소를 아는 누구나 볼 수 있으니 이름만 적으세요.</p>' +
     '<div class="row" style="align-items:center"><input type="text" id="rqNames" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
   $('rqNamesSave').addEventListener('click', async () => {
@@ -7469,7 +7469,7 @@ function sgaCalc(ym) {
   const r = { ym, live, up, sales: a.tot, mar: a.det ? M : null, rate, F, has: !!S.sga[ym] };
   if (rate !== null && F) { r.op = M - F; r.bep = rate > 0 ? F / rate : null; r.short = r.bep === null ? null : r.bep - a.tot; }
   if (live && rate !== null && F) {
-    const f = buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), [], S.settings.smsVat).forecast, fb = f && f['기본'];
+    const fb = closeEst(buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), [], S.settings.smsVat), '기본');
     if (fb) { r.fSales = fb.total; r.fOp = fb.total * rate - F; }
   }
   return r;
@@ -7675,7 +7675,7 @@ function eaScore(ym) {
   if (target) {
     let r = cur.tot / target, note = '';
     if (live) {
-      const f = buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), [], S.settings.smsVat).forecast, fb = f && f['기본'];
+      const fb = closeEst(buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), [], S.settings.smsVat), '기본');
       if (fb && fb.rate !== null) { r = fb.rate; note = '예상 마감 기준'; } else { r = cur.tot / target * dimOf(ym) / (up || 1); note = '지금 속도 기준'; }
     }
     goal = r;
@@ -7692,7 +7692,7 @@ function eaScore(ym) {
   const rate = eaRate(cur), recDet = recent.filter(a => a.det);
   if (rate !== null && recDet.length) {
     const r0 = eaRate(eaMix(recDet));
-    if (r0 !== null) parts.push({ k: 'mar', l: '마진율', v: pct(rate) + ' (직전 평균 ' + pct(r0) + ' · ' + eaPP(rate - r0) + ')', s: eaClamp(60 + (rate - r0) * 2000) });
+    if (r0 !== null) parts.push({ k: 'mar', l: '마진율', v: pct(rate) + ' (직전 ' + recDet.length + '개월 평균 ' + pct(r0) + ' · ' + eaPP(rate - r0) + ')', s: eaClamp(60 + (rate - r0) * 2000) });
   }
   const w = parts.reduce((s, p) => s + EA_W[p.k], 0), score = w ? parts.reduce((s, p) => s + p.s * EA_W[p.k], 0) / w : null;
   return { ym, up, live, cur, parts, score, grade: score === null ? null : eaGrade(score), goal, target, prevChg, lyChg, rate };
@@ -7901,9 +7901,9 @@ function eaWhyHtml(ym) {
   const top = ext.concat(int).filter(x => !x.money && x.amt < -1e6).sort((a, b) => a.amt - b.amt).slice(0, 3);
   const row = x => '<div class="why-i"><div class="why-h"><span>' + x.k + ' <b>' + x.t + '</b></span><span class="why-a ' + (x.amt < 0 ? 'm' : 'p') + '">' + (x.money ? '매총 ' : '') + sw(x.amt) + (x.est ? ' <small>추정</small>' : '') + '</span></div><div class="why-d">' + x.why + '</div><div class="why-e">💬 ' + x.easy + '</div>' + (x.act ? '<div class="why-x">👉 ' + x.act + '</div>' : '') + '</div>';
   const gap = T ? cur.tot - T : null;
-  let h = '<div class="card"><h2>🧭 ' + ymLabel(ym) + ' ' + (gap === null ? '' : gap >= 0 ? '목표를 달성한 이유' : '목표를 못 한 이유') + ' — 외부 요인 · 내부 요인</h2>' +
+  let h = '<div class="card"><h2>🧭 ' + ymLabel(ym) + ' ' + (gap === null ? '' : live ? '지금까지 흐름의 이유 (진행 중 · 1~' + up + '일)' : gap >= 0 ? '목표를 달성한 이유' : '목표를 못 한 이유') + ' — 외부 요인 · 내부 요인</h2>' +
     '<p class="muted" style="margin-top:-4px">비교 기준: <b>' + bl + '</b>' + (live ? ' (1~' + up + '일 같은 기간)' : '') + '. 금액은 각 원인이 매출(💰는 매총이익)에 준 <b>추정 영향</b>이라 모두 더해도 전체 차이와 딱 맞지는 않아요.</p>' +
-    '<div class="brief-tot"><b>' + won(cur.tot) + '</b><span class="muted">' + (T ? '목표 ' + won(T) + ' 대비 ' + sw(gap) + ' (' + pct(cur.tot / T, 0) + ')' + (tg.n && tg.o ? ' · 내판 ' + sw(cur.n - tg.n) + ' · 외판 ' + sw(cur.o - tg.o) : '') + ' · ' : '') + bl + ' 대비 ' + sw(cur.tot - base.tot) + ' (' + chgTxt(chg(cur.tot, base.tot)) + ')</span></div>' +
+    '<div class="brief-tot"><b>' + won(cur.tot) + '</b><span class="muted">' + (T ? (live ? '월 목표 ' + won(T) + '의 ' + pct(cur.tot / T, 0) + ' (기간은 ' + pct(up / dimOf(ym), 0) + ' 지남)' : '목표 ' + won(T) + ' 대비 ' + sw(gap) + ' (' + pct(cur.tot / T, 0) + ')' + (tg.n && tg.o ? ' · 내판 ' + sw(cur.n - tg.n) + ' · 외판 ' + sw(cur.o - tg.o) : '')) + ' · ' : '') + bl + ' 대비 ' + sw(cur.tot - base.tot) + ' (' + chgTxt(chg(cur.tot, base.tot)) + ')</span></div>' +
     (top.length ? '<p class="mt-easy" style="margin-top:8px">💬 <b>쉽게 말하면</b> · 가장 크게 영향을 준 것은 ' + top.map((x, i) => (i + 1) + ') <b>' + x.t + '</b> ' + sw(x.amt)).join(', ') + '예요.</p>' : '') +
     '<div class="why-g"><div><h3 class="why-t">🌦 외부 요인 <small>우리가 바꾸기 어려운 것</small></h3>' + (ext.length ? ext.map(row).join('') : '<p class="muted">자료가 부족해요</p>') + '</div>' +
     '<div><h3 class="why-t">🏪 내부 요인 <small>우리가 바꿀 수 있는 것</small></h3>' + int.map(row).join('') + '</div></div>' +
@@ -8364,7 +8364,7 @@ function renderWk() {
   /* 💬 그대로 읽을 문장 */
   const say = [];
   say.push(Mm + ' <b>' + (d.lastDay || 0) + '일까지 ' + W(d.cum.total) + '</b>' + (T ? ', 목표 ' + W(T) + '의 <b>' + pct(d.cum.total / T, 0) + '</b>입니다 (기간은 ' + pct(d.elapsed, 0) + ' 지남)' : '입니다') + '.');
-  if (expT != null) say.push('지금 추세' + (pO ? '와 남은 예정 매출 ' + W(pO) : '') + '로 보면 마감 예상은 <b>' + W(expT) + '</b>' + (gap != null ? ', 목표 대비 <b>' + (gap >= 0 ? '+' + W(gap) + ' 달성 예상' : '−' + W(-gap) + ' 부족') + '</b>' : '') + '입니다.');
+  if (expT != null) say.push('지금 추세' + (pO ? '와 남은 예정 매출 ' + W(pO) + '으' : '') + '로 보면 마감 예상은 <b>' + W(expT) + '</b>' + (gap != null ? ', 목표 대비 <b>' + (gap >= 0 ? '+' + W(gap) + ' 달성 예상' : '−' + W(-gap) + ' 부족') + '</b>' : '') + '입니다.');
   if (LW.days) say.push('지난주(' + wd(lastMon) + '~' + wd(lastSun) + ')는 <b>' + W(LW.total) + '</b>' + (LT ? ', 주간 목표 ' + W(LT) + '의 ' + pct(LW.total / LT, 0) : '') + (PW.total ? ' · 전주 대비 ' + ch(LW.total, PW.total) : '') + ' — 내판 ' + W(LW.n) + ', 외판 ' + W(LW.o) + '.');
   if (T && d.needPerDay != null && d.remainDays) say.push('목표를 채우려면 남은 ' + d.remainDays + '영업일 동안 하루 <b>' + W(d.needPerDay) + '</b>씩 필요합니다 (지금까지 하루 평균 ' + W(d.avgPerDay) + ').');
   const wkPl = openM.filter(p => p.d >= thisMon && p.d <= thisSun);
@@ -9094,6 +9094,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   }
   if (x.lastDay) say.push(Nm + ' ' + x.lastDay + '일까지 매출은 <b>' + mtWon(x.aN + x.aO) + '</b>' + (x.T ? '(목표의 ' + pct((x.aN + x.aO) / x.T, 0) + ')' : '') + ', 마진 ' + mtWon(x.aM) + '입니다.');
   say.push(Nm + ' 예상 매출은 <b>' + mtWon(m.tot) + '</b>' + (x.T ? '(목표 ' + mtWon(x.T) + '의 ' + pct(m.tot / x.T, 0) + ')' : '') + '입니다. 예정 매출 ' + x.open.length + '건 ' + mtWon(x.P) + ((x.carry.length + x.late.length) ? '과 지난달에서 넘어온 ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) : '') + '이 포함됐습니다.' + (x.T && m.tot < x.T ? ' 목표까지 <b>' + mtWon(x.T - m.tot) + '</b>이 남았습니다.' : ''));
+  if (x.lastDay) { try { const cE = closeEst(buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], N, todayInt(), [], (S.settings || {}).smsVat), '기본'); if (cE && Math.abs(cE.total - m.tot) > 1e6) say.push('<small class="muted">※ 홈 · 주간 회의 · 마감 회의의 마감 예상은 ' + mtWon(cE.total) + '예요. 거기는 외판을 적어 둔 예정 매출만으로 잡고, 여기 전망은 예정에 없는 평소 관계사 · 점B2B 매출까지 더해서 ' + (m.tot > cE.total ? '더 커요' : '달라요') + '.</small>'); } catch (e) {} }
   if (x.GP && m.mar !== null) say.push(Nm + ' 마진 목표 ' + mtWon(x.GP) + (x.GR !== null ? '(' + pct(x.GR) + ')' : '') + ' 대비 예상 마진은 <b>' + mtWon(m.mar) + '(' + pct(m.rate) + ')</b>입니다.');
   /* 할 일 */
   if (needDay !== null && needDay > 0) acts.push('<b>하루 ' + mtWon(needDay) + '</b> — 남은 ' + x.remBd + '일 동안 하루 목표. 매일 마감 때 확인');
@@ -9587,8 +9588,8 @@ function renderMeet() {
   if (N > curYm || !Object.keys((S.daily || {})[N] || {}).length) { nx = mtNextHtml(N, cfg, cLabel); nx.say.forEach(v => say.push(v)); }
   else {
     d = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], N, today, [], (S.settings || {}).smsVat);
-    const fb = d.forecast && d.forecast['기본'];
-    if (d.lastDay) say.push(Nm + '은 ' + d.lastDay + '일까지 <b>' + mtWon(d.cum.total) + '</b>' + (d.target ? ' (목표의 ' + pct(d.cum.total / d.target, 0) + ')' : '') + (fb ? ', 지금 흐름이면 <b>' + mtWon(fb.total) + '</b>' + (fb.rate !== null ? '(목표의 ' + pct(fb.rate, 0) + ')' : '') + '로 마감할 것으로 봅니다.' : '입니다.'));
+    const fb = closeEst(d, '기본');
+    if (d.lastDay) say.push(Nm + '은 ' + d.lastDay + '일까지 <b>' + mtWon(d.cum.total) + '</b>' + (d.target ? ' (목표의 ' + pct(d.cum.total / d.target, 0) + ')' : '') + (fb ? ', 지금 흐름' + (fb.plan ? '과 예정 매출' : '') + '이면 <b>' + mtWon(fb.total) + '</b>' + (fb.rate !== null ? '(목표의 ' + pct(fb.rate, 0) + ')' : '') + '로 마감할 것으로 봅니다.' : '입니다.'));
   }
   h += '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + say.map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
 
@@ -9665,7 +9666,7 @@ function renderMeet() {
 
   /* 5. 이번 달 전망 · 6. 목표 달성 방법 */
   if (d) {
-    const fb = d.forecast && d.forecast['기본'], tN = (S.targets || {})[N] || {}, NT = d.target;
+    const fb = closeEst(d, '기본'), fL = closeEst(d, '보수'), fH = closeEst(d, '낙관'), tN = (S.targets || {})[N] || {}, NT = d.target;
     const last = N * 100 + d.lastDay, opens = (S.plans || []).filter(p => (p.st === 'open' || p.st === 'hold') && !p.unc && ymOf(p.d) === N);
     const ahead = opens.filter(p => p.d > last).sort((a, b) => a.d - b.d), late = opens.filter(p => p.d <= last);
     const planAmt = ahead.reduce((s, p) => s + (Number(p.amt) || 0), 0), lateAmt = late.reduce((s, p) => s + (Number(p.amt) || 0), 0);
@@ -9674,7 +9675,7 @@ function renderMeet() {
     k = kpi(Nm + ' 지금까지', mtWon(d.cum.total), (d.lastDay ? '1~' + d.lastDay + '일' : '아직 자료 없음') + (NT ? ' · 목표의 ' + pct(d.cum.total / NT, 0) : ''), true) +
       kpi('목표', NT ? mtWon(NT) : '-', NT ? (d.cum.total >= NT ? '달성!' : '남은 금액 ' + mtWon(NT - d.cum.total)) : '목표·설정에서 넣어 주세요') +
       kpi('남은 영업일 · 하루 필요', d.remainDays + '일', d.needPerDay !== null ? '하루 ' + mtWon(d.needPerDay) + ' (지금 하루 평균 ' + mtWon(d.avgPerDay) + ')' : '') +
-      kpi('예상 마감', fb ? mtWon(fb.total) : '-', fb ? (fb.rate !== null ? '목표의 ' + pct(fb.rate, 0) + ' · ' : '') + '보수 ' + (d.forecast['보수'] ? mtWon(d.forecast['보수'].total) : '-') + ' ~ 낙관 ' + (d.forecast['낙관'] ? mtWon(d.forecast['낙관'].total) : '-') : '');
+      kpi('예상 마감', fb ? mtWon(fb.total) : '-', fb ? (fb.rate !== null ? '목표의 ' + pct(fb.rate, 0) + ' · ' : '') + '보수 ' + (fL ? mtWon(fL.total) : '-') + ' ~ 낙관 ' + (fH ? mtWon(fH.total) : '-') : '');
     const nxf = mtNextFc(N), nxm = nxf.F.mid;
     k += kpi('예정 매출 반영 예상 (📈 월 전망과 같음)', mtWon(nxm.tot), (NT ? '목표의 ' + pct(nxm.tot / NT, 0) + ' · ' : '') + '마진 ' + (nxm.mar !== null ? mtWon(nxm.mar) + ' (' + pct(nxm.rate) + ')' : '-'), true);
     k += kpi('예정 매출 (외판 견적)', mtWon(planAmt), ahead.length + '건' + (planAmt ? ' · 다 받으면 ' + mtWon(withPlan) + (NT ? ' (' + pct(withPlan / NT, 0) + ')' : '') : '')) +
@@ -9686,7 +9687,7 @@ function renderMeet() {
       const more = d.needPerDay - d.avgPerDay;
       e5 = '남은 ' + d.remainDays + '일 동안 <b>하루 ' + mtWon(d.needPerDay) + '</b>씩 팔면 목표를 채워요. 지금은 하루 평균 ' + mtWon(d.avgPerDay) + '이라 ' + (more > 0 ? '<b>하루 ' + mtWon(more) + '을 더</b> 팔아야 해요.' : '지금 속도면 충분해요.');
     } else if (NT && d.cum.total >= NT) e5 = '이미 목표를 넘었어요! 남은 기간은 더 버는 만큼 플러스예요.';
-    if (fb && NT) e5 += ' 지금 흐름 그대로면 목표의 <b>' + pct(fb.rate, 0) + '</b>로 끝날 것 같아요' + (planAmt ? ', 예정 매출을 다 받으면 ' + pct(withPlan / NT, 0) + '까지 갈 수 있어요.' : '.');
+    if (fb && NT) e5 += ' 지금 흐름' + (fb.plan ? '에 예정 매출을 더하면' : ' 그대로면') + ' 목표의 <b>' + pct(fb.rate, 0) + '</b>로 끝날 것 같아요.';
     h += '<div class="card"><h2>⑤ ' + Nm + ' 현재 · 예상 매출</h2><div class="kpis">' + k + '</div>' +
       (e5 ? '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + e5 + '</p>' : '') +
       (ahead.length ? '<h3 class="ea-h">앞으로 들어올 예정 매출</h3>' + table(['예정일', '거래처', '담당', '금액'], ahead.slice(0, 10).map(p => [mdLabel(p.d), sjTag(p) + esc(p.cust) + (p.memo ? '<br><small class="muted">' + esc(p.memo) + '</small>' : ''), esc(p.mgr || '-'), won(p.amt)])) + (ahead.length > 10 ? '<p class="muted">…외 ' + (ahead.length - 10) + '건</p>' : '') : '') +
