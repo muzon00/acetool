@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>유프로스 MRO 상품 · 동계 방한용품</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#1e3a8a">
+<style>
+:root { --bg: #eef2f7; --surface: #fff; --surface2: #f6f8fb; --ink: #111827; --ink2: #4b5563; --ink3: #8a94a3; --line: #dfe3e8; --pri: #1e3a8a; --pri-ink: #fff; --acc: #0369a1; --acc-bg: #e0f2fe; --ok: #15803d; --bad: #b91c1c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --surface: #161b22; --surface2: #1c222b; --ink: #e6edf3; --ink2: #aab3bf; --ink3: #6f7987; --line: #2a313b; --pri: #60a5fa; --pri-ink: #0b1220; --acc: #7dd3fc; --acc-bg: #0c2a3a; --ok: #4ade80; --bad: #f87171; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", Pretendard, "Malgun Gothic", sans-serif; font-size: 15px; }
+button, input, select { font: inherit; color: inherit; }
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #1e3a8a; color: #fff; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+.top h1 { font-size: 1.1em; margin: 0; }
+.top .meta { font-size: .8em; opacity: .85; flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 12px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+.btn.pri { background: var(--pri); border-color: var(--pri); color: var(--pri-ink); }
+.btn.sm { padding: 3px 8px; font-size: .82em; border-radius: 7px; }
+.top .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 12px; }
+.tabs { display: flex; gap: 6px; margin: 4px 0 10px; }
+.tabs button { flex: 1; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px; font-weight: 800; cursor: pointer; }
+.tabs button.on { background: var(--pri); color: var(--pri-ink); border-color: var(--pri); }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.bar input[type=search] { flex: 1 1 240px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.chips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: .9em; }
+.chips button.on { background: var(--acc-bg); border-color: var(--acc); color: var(--acc); font-weight: 800; }
+.chips button small { opacity: .7; margin-left: 3px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.muted { color: var(--ink3); }
+.cnt { font-size: .88em; color: var(--ink2); margin: 0 0 6px; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: .92em; }
+th { background: var(--surface2); font-size: .82em; color: var(--ink2); position: sticky; top: 52px; z-index: 1; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: var(--ink2); white-space: nowrap; }
+.tag { display: inline-block; font-size: .78em; padding: 1px 7px; border-radius: 999px; background: var(--acc-bg); color: var(--acc); white-space: nowrap; }
+.tag.g { background: var(--surface2); color: var(--ink2); }
+.spec { color: var(--ink2); font-size: .9em; }
+.banner { padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; background: var(--acc-bg); color: var(--ink); }
+.banner.bad { background: #fdecec; color: #7f1d1d; }
+.login { max-width: 360px; margin: 40px auto; }
+.login input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 9px; margin: 4px 0 10px; background: var(--surface); }
+.more { text-align: center; margin: 10px 0 30px; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9em; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 92vw; }
+#toast.on { opacity: 1; }
+@media (max-width: 720px) {
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  td { border: 0; padding: 2px 0; }
+  td.n { text-align: left; display: inline-block; width: auto; margin-right: 12px; }
+  td.n::before { content: attr(data-l) ' '; color: var(--ink3); font-size: .85em; }
+  td.code { display: inline-block; width: auto; margin-right: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="top"><h1>❄️ 유프로스 MRO 상품</h1><span class="meta" id="meta">불러오는 중…</span>
+  <button class="btn" id="upBtn" hidden>📥 엑셀 올리기</button><input type="file" id="upFile" accept=".xlsx,.xls" hidden>
+  <button class="btn" id="csvBtn">⬇️ 엑셀(CSV)</button>
+  <button class="btn" id="outBtn" hidden>로그아웃</button></div>
+<div class="wrap" id="app"></div>
+<div id="toast"></div>
+<script src="../interior/vendor/xlsx.full.min.js"></script>
+<script>
+const BUILD = '2026-12-06a';
+(function () {
+  const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
+  setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  if (sessionStorage.getItem('app.updated')) { sessionStorage.removeItem('app.updated'); setTimeout(() => toast('✅ 새 버전으로 업데이트되었어요'), 300); }
+})();
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = v => v ? Number(v).toLocaleString('ko-KR') : '-';
+let toastT; function toast(m, ms) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2600); }
+const LSK = 'mro.ufr.v1';
+/* 상품 한 줄: [품목코드, 품명, 규격, 단위, 구매단가, 자재그룹, 자재그룹명, MRO판매단가, 수수료율] */
+const S = { items: [], meta: null, cfg: { add: {}, rm: {} }, tab: 'w', q: '', cat: '', grp: '', sellOnly: false, show: 200, admin: false, user: null, err: '' };
+try { const c = JSON.parse(localStorage.getItem(LSK) || 'null'); if (c && c.items) { S.items = c.items; S.meta = c.meta; S.cfg = c.cfg || S.cfg; } } catch (e) { }
+
+/* ❄️ 동계 방한용품 분류 — 품명([동계용품] 표시는 빼고) + 규격 글자로 나눔. 관리자가 목록에서 넣기 · 빼기로 고칠 수 있음 */
+const W_CATS = [
+  ['boots', '🥾 방한화·장화', t => /방한화|방한장화|방한\s*부츠|털장화/.test(t)],
+  ['glove', '🧤 방한장갑', (t, n) => /장갑/.test(n) && /방한|윈터|winter|동절기|써머|기모|보온|발열|털/i.test(t)],
+  ['hat', '🧣 방한모·귀덮개·넥워머', t => /방한모|귀덮개|넥워머|넥게이트|목토시|목도리|바라클라바|방한\s*두건|안전모\s*내피/.test(t)],
+  ['wear', '🧥 방한복·동절기 작업복', t => /방한복|방한조끼|방한\s*(바지|자켓|재킷|점퍼)|패딩|동절기|기모|발열조끼|내복|보온내의/.test(t)],
+  ['pack', '🔥 핫팩·손난로', t => /핫팩|손난로/.test(t)],
+  ['heater', '♨️ 난방기', t => /난로|열풍기|온풍기|히터|라디에이터|컨벡터|고체연료|동계연료|돼지꼬리/.test(t) && !/히터봉|핸드열풍기|열풍건/.test(t)],
+  ['snow', '❄️ 제설·동파방지', t => /염화칼슘|제설|넉가래|눈삽|살포기|보온덮개|동파방지|열선|정온전선|융설|보온테이프|보온재/.test(t)],
+  ['etc', '🚗 기타 동계용품', (t, n, raw) => /부동액|워셔액/.test(t) || /동계용품/.test(raw)]
+];
+const W_EX = /쿨토시|차음|땀받이|동파이프|자수|체인블럭/;
+const W_LABEL = Object.fromEntries(W_CATS.map(([k, l]) => [k, l]).concat([['man', '✋ 직접 넣음']]));
+function wCat(it) {
+  const raw = String(it[1] || ''), n = raw.replace(/\[\s*동계용품\s*\]/g, '').trim(), t = n + ' ' + (it[2] || '');
+  if (S.cfg.rm[it[0]]) return null;
+  if (!W_EX.test(t)) for (const [k, , f] of W_CATS) if (f(t, n, raw)) return k;
+  return S.cfg.add[it[0]] ? 'man' : null;
+}
+function save() { try { localStorage.setItem(LSK, JSON.stringify({ items: S.items, meta: S.meta, cfg: S.cfg })); } catch (e) { } }
+
+function view() {
+  const q = S.q.trim().toLowerCase().replace(/\s+/g, '');
+  let L = S.items.map(it => ({ it, w: wCat(it) }));
+  if (S.tab === 'w') L = L.filter(x => x.w);
+  const base = L;
+  if (q) L = L.filter(x => (x.it[0] + x.it[1] + x.it[2]).toLowerCase().replace(/\s+/g, '').includes(q));
+  if (S.sellOnly) L = L.filter(x => x.it[7] > 0);
+  const pre = L;
+  if (S.tab === 'w' && S.cat) L = L.filter(x => x.w === S.cat);
+  if (S.tab === 'a' && S.grp) L = L.filter(x => x.it[6] === S.grp);
+  return { L, pre, base };
+}
+function render() {
+  const A = $('app');
+  $('upBtn').hidden = !S.admin; $('outBtn').hidden = !S.user;
+  $('meta').textContent = S.meta ? (S.meta.file || '유프로스 연단가') + ' · ' + S.items.length.toLocaleString('ko-KR') + '개 · ' + new Date(S.meta.at).toLocaleDateString('ko-KR') + ' 올림' : (S.user ? '아직 올린 목록이 없어요' : '로그인하면 목록을 받아요');
+  if (!S.user && !S.items.length) { A.innerHTML = loginHtml(); bindLogin(); return; }
+  const { L, pre, base } = view();
+  const wN = S.items.filter(it => wCat(it)).length;
+  let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '');
+  h += '<div class="tabs"><button data-tab="w"' + (S.tab === 'w' ? ' class="on"' : '') + '>❄️ 동계 방한용품 (' + wN + ')</button><button data-tab="a"' + (S.tab === 'a' ? ' class="on"' : '') + '>📦 전체 상품 (' + S.items.length.toLocaleString('ko-KR') + ')</button></div>';
+  h += '<div class="bar"><input type="search" id="q" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(S.q) + '"><label><input type="checkbox" id="sellOnly"' + (S.sellOnly ? ' checked' : '') + '> MRO 판매단가 있는 것만</label></div>';
+  const cnt = {}; pre.forEach(x => { const k = S.tab === 'w' ? x.w : x.it[6]; cnt[k] = (cnt[k] || 0) + 1; });
+  const cur = S.tab === 'w' ? S.cat : S.grp;
+  const keys = S.tab === 'w' ? W_CATS.map(c => c[0]).concat('man').filter(k => cnt[k]) : Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  h += '<div class="chips"><button data-c=""' + (!cur ? ' class="on"' : '') + '>전체<small>' + pre.length + '</small></button>' + keys.map(k => '<button data-c="' + esc(k) + '"' + (cur === k ? ' class="on"' : '') + '>' + esc(S.tab === 'w' ? W_LABEL[k] : k || '(없음)') + '<small>' + cnt[k] + '</small></button>').join('') + '</div>';
+  if (S.tab === 'w') h += '<p class="cnt muted">품명 · 규격 글자로 동계 방한용품을 골라요 (방한 · 동절기 · 핫팩 · 난로 · 염화칼슘 등).' + (S.admin ? ' 잘못 들어간 상품은 <b>빼기</b>, 빠진 상품은 전체 상품 탭에서 <b>❄️ 넣기</b>를 눌러 주세요 — 모든 기기에 같이 바뀌어요.' : '') + '</p>';
+  const show = L.slice(0, S.show);
+  h += '<p class="cnt"><b>' + L.length.toLocaleString('ko-KR') + '개</b>' + (L.length > show.length ? ' 중 ' + show.length + '개 보기' : '') + '</p>';
+  h += '<table><thead><tr><th>품목코드</th><th>품명 · 규격</th><th>단위</th><th class="n">연단가(구매단가)</th><th class="n">MRO 판매단가</th><th>분류</th>' + (S.admin ? '<th></th>' : '') + '</tr></thead><tbody>' +
+    show.map(({ it, w }) => '<tr><td class="code">' + esc(it[0]) + '</td><td><b>' + esc(it[1]) + '</b>' + (it[2] ? '<div class="spec">' + esc(it[2]) + '</div>' : '') + '</td><td>' + esc(it[3]) + '</td><td class="n" data-l="연단가">' + won(it[4]) + '</td><td class="n" data-l="MRO 판매">' + won(it[7]) + '</td><td>' + (w ? '<span class="tag">' + esc(W_LABEL[w]) + '</span> ' : '') + '<span class="tag g">' + esc(it[6]) + '</span></td>' +
+      (S.admin ? '<td>' + (w ? '<button class="btn sm" data-rm="' + esc(it[0]) + '">빼기</button>' : '<button class="btn sm" data-add="' + esc(it[0]) + '">❄️ 넣기</button>') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
+  if (L.length > show.length) h += '<div class="more"><button class="btn" id="more">더 보기 (' + (L.length - show.length).toLocaleString('ko-KR') + '개 남음)</button></div>';
+  if (!S.items.length) h += '<div class="card muted">' + (S.admin ? '위 <b>📥 엑셀 올리기</b>로 「유프로스 연단가」 엑셀을 올려 주세요.' : '아직 올린 목록이 없어요. 점장님이 엑셀을 올리면 보여요.') + '</div>';
+  A.innerHTML = h;
+  A.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.show = 200; render(); });
+  A.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (S.tab === 'w') S.cat = b.dataset.c; else S.grp = b.dataset.c; S.show = 200; render(); });
+  const qi = $('q'); qi.oninput = () => { S.q = qi.value; S.show = 200; clearTimeout(qi._t); qi._t = setTimeout(() => { const p = qi.selectionStart; render(); const n = $('q'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) { } }, 200); };
+  $('sellOnly').onchange = e => { S.sellOnly = e.target.checked; render(); };
+  if ($('more')) $('more').onclick = () => { S.show += 400; render(); };
+  if ($('goLogin')) $('goLogin').onclick = () => { $('app').innerHTML = loginHtml(); bindLogin(); };
+  A.querySelectorAll('[data-rm],[data-add]').forEach(b => b.onclick = () => setW(b.dataset.rm || b.dataset.add, !!b.dataset.add));
+}
+function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">매출현황 · 인테리어 견적과 같은 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
+function bindLogin() { $('loginGo').onclick = async () => { $('lgMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('em').value.trim(), $('pw').value); } catch (e) { $('lgMsg').textContent = '로그인 실패: ' + (e.code || e.message); } }; }
+async function setW(code, add) {
+  const c = { add: Object.assign({}, S.cfg.add), rm: Object.assign({}, S.cfg.rm) };
+  if (add) { delete c.rm[code]; const it = S.items.find(x => x[0] === code); S.cfg = c; if (!it || !wCat(it)) c.add[code] = Date.now(); }
+  else { delete c.add[code]; c.rm[code] = Date.now(); }
+  S.cfg = c; save(); render();
+  try { await window.CLOUD.pushCfg(c); toast(add ? '❄️ 동계 방한용품에 넣었어요' : '동계 방한용품에서 뺐어요'); } catch (e) { toast('⚠️ 저장 실패: ' + (e.code || e.message), 4000); }
+}
+/* 엑셀 읽기: 머리글에 품목코드 · 품명이 있는 줄을 찾고, 그 아래 줄들을 상품으로 */
+function parseX(aoa) {
+  const norm = v => String(v == null ? '' : v).replace(/\s+/g, '');
+  let hi = -1; for (let i = 0; i < Math.min(aoa.length, 10); i++) { const z = (aoa[i] || []).map(norm); if (z.includes('품목코드') && z.includes('품명')) { hi = i; break; } }
+  if (hi < 0) throw new Error('머리글(품목코드 · 품명)을 찾지 못했어요');
+  const z = aoa[hi].map(norm), z2 = (aoa[hi + 1] || []).map(norm), c = n => { let k = z.indexOf(n); if (k < 0) k = z2.indexOf(n); return k; };
+  const K = { c: c('품목코드'), n: c('품명'), s: c('규격'), u: c('단위'), b: c('구매단가'), g: c('자재그룹'), gn: c('자재그룹명'), m: c('MRO판매단가'), f: c('수수료율(%)') };
+  const num = v => { const x = Number(String(v == null ? '' : v).replace(/[,\s원]/g, '')); return Number.isFinite(x) ? x : 0; };
+  const out = [], seen = new Set();
+  for (let i = hi + 1; i < aoa.length; i++) {
+    const r = aoa[i] || [], code = String(r[K.c] == null ? '' : r[K.c]).trim(); if (!code || !/\d/.test(code) || seen.has(code)) continue; seen.add(code);
+    out.push([code, String(r[K.n] || '').trim(), K.s >= 0 ? String(r[K.s] || '').trim() : '', K.u >= 0 ? String(r[K.u] || '').trim() : '', K.b >= 0 ? num(r[K.b]) : 0, K.g >= 0 ? String(r[K.g] || '').trim() : '', K.gn >= 0 ? String(r[K.gn] || '').trim() : '', K.m >= 0 ? num(r[K.m]) : 0, K.f >= 0 ? num(r[K.f]) : 0]);
+  }
+  if (!out.length) throw new Error('상품 줄이 없어요');
+  return out;
+}
+$('upBtn').onclick = () => $('upFile').click();
+$('upFile').onchange = async function () {
+  const f = this.files[0]; this.value = ''; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }), aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    const items = parseX(aoa), meta = { file: f.name.slice(0, 80), at: Date.now(), n: items.length };
+    toast('올리는 중… ' + items.length.toLocaleString('ko-KR') + '개');
+    await window.CLOUD.pushList(meta, items);
+    S.items = items; S.meta = meta; save(); render();
+    toast('✅ ' + items.length.toLocaleString('ko-KR') + '개 상품을 올렸어요 — 모든 기기에 같이 보여요', 4000);
+  } catch (e) { toast('⚠️ 올리지 못했어요: ' + (e.message || e), 5000); }
+};
+$('csvBtn').onclick = () => {
+  const { L } = view(), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['품목코드', '품명', '규격', '단위', '연단가(구매단가)', 'MRO판매단가', '자재그룹명', '동계 분류']].concat(L.map(({ it, w }) => [it[0], it[1], it[2], it[3], it[4], it[7], it[6], w ? W_LABEL[w].replace(/^\S+\s/, '') : '']));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (S.tab === 'w' ? '유프로스_동계방한용품' : '유프로스_전체상품') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('outBtn').onclick = () => window.CLOUD && window.CLOUD.logout();
+window.cloudState = (st) => { S.user = st.user; S.admin = st.admin; S.err = st.err || ''; render(); };
+window.cloudList = (meta, items) => { S.items = items; S.meta = meta; save(); render(); };
+window.cloudCfg = cfg => { S.cfg = { add: cfg.add || {}, rm: cfg.rm || {} }; save(); render(); };
+render();
+</script>
+<script type="module">
+/* ☁️ Firebase (매출현황과 같은 프로젝트 · 같은 계정)
+   mro_ufr/list : 상품 목록 (JSON 글자 j · meta) — 관리자만 올림, 로그인한 직원은 읽기
+   mro_ufr/cfg  : 동계 방한용품 직접 넣기 · 빼기 (상품코드 → 시각) */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6' });
+const auth = getAuth(app), fs = getFirestore(app), D = id => doc(fs, 'mro_ufr', id);
+let user = null, unsubs = [];
+window.CLOUD = {
+  login: (e, p) => signInWithEmailAndPassword(auth, e, p),
+  logout: () => signOut(auth),
+  pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, n: items.length, ts: serverTimestamp() }),
+  pushCfg: c => setDoc(D('cfg'), { j: JSON.stringify(c), at: Date.now() })
+};
+onAuthStateChanged(auth, async u => {
+  unsubs.forEach(f => f()); unsubs = []; user = u;
+  if (!u) { window.cloudState({ user: null, admin: false }); return; }
+  let role = null; try { const s = await getDoc(doc(fs, 'pos_roles', u.uid)); role = s.exists() ? s.data().role : null; } catch (e) { }
+  window.cloudState({ user: u.email, admin: role === 'admin', err: role ? '' : '이 계정은 아직 권한이 없어요 (점장님께 문의)' });
+  if (!role) return;
+  const fail = e => window.cloudState({ user: u.email, admin: role === 'admin', err: /permission/i.test(e.code || e.message) ? '서버 규칙에 MRO 상품 자리가 아직 없어요 (Firestore 규칙 게시 필요)' : (e.message || String(e)) });
+  unsubs.push(onSnapshot(D('list'), s => { if (!s.exists()) return; try { const b = JSON.parse(s.data().j); window.cloudList(b.meta, b.items); } catch (e) { } }, fail));
+  unsubs.push(onSnapshot(D('cfg'), s => { if (!s.exists()) return; try { window.cloudCfg(JSON.parse(s.data().j)); } catch (e) { } }, () => { }));
+});
+</script>
+</body>
+</html>
