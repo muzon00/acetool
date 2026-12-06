@@ -426,11 +426,6 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 .qp-box input, .qp-box select, .qp-box textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 16px; }
 .qp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 @media print { .qp, .sn-qp { display: none !important; } }
-.td-up { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.td-up h3 { margin: 0 0 6px; font-size: 1em; }
-.td-up-d { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px dashed var(--line); }
-.td-up-d .btn { flex: 0 0 auto; min-width: 84px; }
-.td-up-d ul { margin: 0; padding-left: 16px; font-size: .92em; line-height: 1.6; }
 .tr-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .tr-note h3 { margin: 0 0 8px; }
 .tr-note table { width: 100%; border-collapse: collapse; font-size: .92em; margin-bottom: 12px; }
@@ -1606,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06j';
+const POS_BUILD = '2026-12-06k';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6697,6 +6692,7 @@ const TD_OFF = ['휴무', '연차', '경조', '예비군', '시험', '교육', '
 const TD = { date: 0, roster: null, sched: {}, tasks: null, notices: null };
 const tdNm = m => m.name + (m.title ? ' ' + m.title : '');  // 이름 + 직책 (김종현 과장)
 const tdDash = dLabel;  // 근무표 문서 이름 (YYYY-MM-DD)
+const daysBetween = (a, b) => Math.round((Date.UTC(Math.floor(b / 10000), Math.floor(b / 100) % 100 - 1, b % 100) - Date.UTC(Math.floor(a / 10000), Math.floor(a / 100) % 100 - 1, a % 100)) / 86400000);
 const tdMon = d => addDaysInt(d, -((dowOf(d) + 6) % 7));  // 그 주 월요일
 const tdKey = (t, d) => t.kind === 'week' ? 'w' + tdMon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
 function tdShow(t, d) {
@@ -6725,20 +6721,22 @@ function renderTodo() {
   const on = staff.filter(m => !TD_OFF.includes(st(m))), off = staff.filter(m => TD_OFF.includes(st(m)));
   const hrs = s => s === '조출' ? '조출 07~17' : s === '조출반차' ? '조출+반차' : s === '마감' || !s ? '10~20' : s;
   const tasks = TD.tasks.filter(t => tdShow(t, d));
-  const list = who => tasks.filter(t => t.who === who).sort((a, b) => (Object.keys(TD_KINDS).indexOf(a.kind) - Object.keys(TD_KINDS).indexOf(b.kind)) || (a.s - b.s));
+  const fut = t => t.s > d && !tdShow(t, d);   // 앞으로 날짜로 잡은 일: 각자 칸에 같이 보임 (개수에는 안 셈)
+  const shown = tasks.concat(TD.tasks.filter(fut));
+  const list = who => shown.filter(t => t.who === who).sort((a, b) => (fut(a) - fut(b)) || (fut(a) ? a.s - b.s : 0) || (Object.keys(TD_KINDS).indexOf(a.kind) - Object.keys(TD_KINDS).indexOf(b.kind)) || (a.s - b.s));
   const item = t => {
-    const k = tdKey(t, d), done = !!(t.done || {})[k], rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
+    const ft = fut(t), k = tdKey(t, ft ? t.s : d), done = !!(t.done || {})[k], rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
     return '<div class="td-li' + (done ? ' done' : '') + '" draggable="true" data-task="' + t.id + '"><input type="checkbox" data-id="' + t.id + '" data-k="' + k + '"' + (done ? ' checked' : '') + ' aria-label="다 했음">' +
       '<button type="button" class="t" data-edit="' + t.id + '" title="눌러서 고치기 · 끌어서 다른 사람에게">' + esc(t.t) + '</button>' +
-      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
+      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (ft ? mdLabel(t.s) + (rng ? '~' + mdLabel(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
   };
   const block = (who, title, sub, cls) => {
-    const ts = list(who), n = ts.filter(t => (t.done || {})[tdKey(t, d)]).length;
+    const tsAll = list(who), ts = tsAll.filter(t => !fut(t)), n = ts.filter(t => (t.done || {})[tdKey(t, d)]).length;
     return '<div class="td-p' + (cls ? ' ' + cls : '') + '" data-who="' + esc(who) + '"><h3>' + title + (sub ? ' <span class="tag">' + esc(sub) + '</span>' : '') + '<span class="muted">' + (ts.length ? n + '/' + ts.length : '') + '</span></h3>' +
-      (ts.length ? ts.map(item).join('') : '<p class="muted" style="margin:0;font-size:.88em">할 일이 없습니다</p>') + '</div>';
+      (tsAll.length ? tsAll.map(item).join('') : '<p class="muted" style="margin:0;font-size:.88em">할 일이 없습니다</p>') + '</div>';
   };
   const known = new Set(['all'].concat(staff.map(m => m.id)));
-  const lost = tasks.filter(t => !known.has(t.who));
+  const lost = shown.filter(t => !known.has(t.who));
   TD.people = on.concat(off).map(m => ({ id: m.id, name: tdNm(m), off: TD_OFF.includes(st(m)) ? st(m) : '' }));
   TD.view = { d, tasks, on: on.map(m => ({ id: m.id, name: tdNm(m), group: m.group || '', hrs: hrs(st(m)) })), off: off.map(m => ({ name: tdNm(m), st: st(m) })) };
   let h = '<div class="td-h"><h2>✅ TO DO · ' + (Math.floor(d / 100) % 100) + '월 ' + (d % 100) + '일 (' + DOWK[dowOf(d)] + ')' + (d === today ? ' <span class="tag">오늘</span>' : '') + '</h2>' +
@@ -6755,18 +6753,9 @@ function renderTodo() {
     (!TD.roster.length ? '<br><span class="muted">근무표 직원 명단을 읽지 못했습니다.</span>' : '') + '</p>';
   h += '<div class="td-grid">' + block('all', '📌 모두 (공통)', '') + on.map(m => block(m.id, esc(tdNm(m)), hrs(st(m)))).join('') + off.map(m => block(m.id, esc(tdNm(m)), st(m), 'off')).join('') +
     (lost.length ? '<div class="td-p off"><h3>명단에 없는 직원</h3>' + lost.map(item).join('') + '</div>' : '') + '</div>';
-  // 📅 다가오는 할 일: 지금 보는 날 다음부터 앞으로 잡힌 일 전부 (날짜별 · 누구) — 전체 일정을 미리 보기
-  const wName = id => id === 'all' ? '모두' : (() => { const m = (TD.roster || []).find(x => x.id === id); return m ? tdNm(m) : '명단 밖'; })();
-  const up = (TD.tasks || []).filter(t => t.s > d && !tdShow(t, d) && !(t.done || {})[tdKey(t, t.s)]).sort((a, b) => a.s - b.s || String(a.who).localeCompare(String(b.who)));
-  const upDays = [...new Set(up.map(t => t.s))];
-  h += '<div class="td-up"><h3>📅 다가오는 할 일 <span class="muted" style="font-weight:600">' + mdLabel(addDaysInt(d, 1)) + ' 이후 전부 · ' + up.length + '건</span></h3>' +
-    (up.length ? upDays.map(x => '<div class="td-up-d"><button type="button" class="btn ghost sm" data-upgo="' + x + '">' + mdLabel(x) + ' (' + DOWK[dowOf(x)] + ')</button><ul>' +
-      up.filter(t => t.s === x).map(t => '<li><b>' + esc(wName(t.who)) + '</b> · ' + esc(t.t) + (t.kind !== 'day' ? ' <span class="tag">' + esc(TD_KINDS[t.kind] || '') + '</span>' : t.e > t.s ? ' <span class="tag">~' + mdLabel(t.e) + '</span>' : '') + '</li>').join('') + '</ul></div>').join('')
-      : '<p class="muted" style="margin:4px 0 0;font-size:.88em">앞으로 잡힌 할 일이 없어요.</p>') + '</div>';
   h += '<p class="muted" style="margin:10px 0 0;font-size:.85em">기간: <b>그날</b> 그 날짜에만 (못 하면 2주까지 오늘로 넘어옴) · <b>이번 주</b> 월~일 한 번 · <b>이번 달</b> 그달 한 번 · <b>계속</b> 날마다 체크 (지울 때까지)</p>';
   box.innerHTML = h;
   box.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const g = Number(b.dataset.go); TD.date = g ? addDaysInt(TD.date, g) : todayInt(); loadTodo(); }));
-  box.querySelectorAll('[data-upgo]').forEach(b => b.addEventListener('click', () => { TD.date = Number(b.dataset.upgo); loadTodo(); }));
   $('tdNew').addEventListener('click', openTodoDlg);
   const ntAdd = async () => {
     const t = cleanText($('ntT').value, 120), byDate = $('ntK').value === 'date', dv = $('ntD').value, d2 = byDate && dv ? Number(dv.replace(/-/g, '')) : 0;

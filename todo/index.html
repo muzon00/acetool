@@ -84,12 +84,6 @@ button, input, select { font: inherit; color: var(--ink); }
 .rng-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: .88em; flex-wrap: wrap; } .rng-row label { display: flex; gap: 4px; align-items: center; color: var(--ink2, #555); font-weight: 700; }
 .rng-row input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font: inherit; } .rng-row.hide { display: none; }
 .tag.rng { background: #e8f0ff; color: #1d4ed8; }
-.up-d { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-top: 1px dashed var(--bg); }
-.up-d:first-of-type { border-top: 0; }
-.up-d .dd { flex: 0 0 auto; min-width: 78px; font-weight: 700; background: var(--bg); border: 0; border-radius: 10px; padding: 4px 8px; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.up-d .dd small { display: block; font-weight: 600; color: var(--ink2); font-size: .8em; }
-.up-d ul { margin: 0; padding-left: 16px; line-height: 1.6; }
-.up-d li.mine b { color: var(--accent, #1d4ed8); }
 .add button { padding: 0 14px; border: 0; border-radius: 12px; background: var(--s1); color: #fff; font-weight: 700; cursor: pointer; min-height: 44px; }
 .muted { color: var(--ink3); font-size: .88em; }
 .sec { margin: 18px 4px 8px; font-weight: 800; color: var(--ink2); font-size: .95em; }
@@ -103,7 +97,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-06a';
+const BUILD = '2026-12-06b';
 (function () {
   let busy = false;
   async function check() {
@@ -149,7 +143,6 @@ const BUILD = '2026-12-06a';
 
   <p class="sec">✅ 할 일 <span class="muted" style="font-weight:500">· 내 칸에서 직접 추가·수정할 수 있어요</span></p>
   <div id="people"></div>
-  <div id="upcoming"></div>
   <p class="muted" style="margin:12px 4px 0">매니저가 배정한 할 일은 체크만 할 수 있어요. 내가 쓴 할 일은 글자를 눌러 고치고 ✕로 지울 수 있어요. 매출 같은 숫자는 이 페이지에 나오지 않아요.</p>
 </div>
 <div class="fab-bar"><a class="fab" href="../sch/">📅 근무표</a></div>
@@ -190,6 +183,7 @@ const daysBetween = (a, b) => Math.round((Date.UTC(Math.floor(b / 10000), Math.f
 const mon = d => addDays(d, -((dowOf(d) + 6) % 7));
 // 매출 현황 TO DO와 같은 규칙: 보이는 날 · 체크 기간 키
 const keyOf = (t, d) => t.kind === 'week' ? 'w' + mon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
+const isFut = (t, d) => t.s > d && !shows(t, d);   // 앞으로 날짜로 잡은 일
 function shows(t, d) {
   /* 📅 기간 지정 = kind 'day' + 끝날(e): 시작일~끝날 동안 보이고, 한 번 체크하면 끝 (못 하면 끝난 뒤 2주까지 오늘로 넘어옴) */
   if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDays(d, -14) && !(t.done || {})['d' + t.s]);
@@ -244,11 +238,14 @@ function render(force) {
   const staff = S.roster.filter(m => m.group !== '캐셔' && m.name && (!m.start || m.start <= ds) && (!m.end || m.end >= ds));
   const st = m => sc[m.id] || '', hrs = s => s === '조출' ? '조출 07~17' : s === '조출반차' ? '조출+반차' : (s === '마감' || !s) ? '10~20' : s;
   const on = staff.filter(m => !OFF.includes(st(m))), off = staff.filter(m => OFF.includes(st(m)));
-  const vis = S.tasks.filter(t => shows(t, d));
-  const list = who => vis.filter(t => t.who === who).sort((a, b) => ['day', 'week', 'month', 'always'].indexOf(a.kind) - ['day', 'week', 'month', 'always'].indexOf(b.kind) || (a.s - b.s));
-  const doneOf = t => !!(t.done || {})[keyOf(t, d)];
+  // 앞으로 날짜로 잡은 일(fut)도 각자 칸에 같이 보임 (진행률 · 개수에는 안 셈)
+  const fut = t => isFut(t, d);
+  const vis = S.tasks.filter(t => shows(t, d) || fut(t));
+  const KO = ['day', 'week', 'month', 'always'];
+  const list = who => vis.filter(t => t.who === who).sort((a, b) => (fut(a) - fut(b)) || (fut(a) ? a.s - b.s : 0) || KO.indexOf(a.kind) - KO.indexOf(b.kind) || (a.s - b.s));
+  const doneOf = t => !!(t.done || {})[keyOf(t, fut(t) ? t.s : d)];
   // 위쪽 인사
-  const me = S.roster.find(m => m.id === S.me), mine = me ? list(me.id).concat(list('all')) : vis, md2 = mine.filter(doneOf).length;
+  const me = S.roster.find(m => m.id === S.me), mine = (me ? list(me.id).concat(list('all')) : vis).filter(t => !fut(t)), md2 = mine.filter(doneOf).length;
   $('dateTxt').textContent = md(d) + ' (' + DOW[dowOf(d)] + ')' + (d === today ? ' · 오늘' : '');
   const left = mine.length - md2, ratio = mine.length ? md2 / mine.length : 0;
   $('hello').innerHTML = !mine.length ? '오늘은 할 일이 없어요' : left ? '정상까지 <em>' + left + '개</em> 남았어요' : '정상 도착! <em>다 했어요</em>';
@@ -269,28 +266,19 @@ function render(force) {
   on.filter(m => !me || m.id !== me.id).forEach(m => add(m));
   off.filter(m => !me || m.id !== me.id).forEach(m => add(m, st(m)));
   $('people').innerHTML = '<div class="people">' + order.map(p => {
-    const ts = list(p.id), n = ts.filter(doneOf).length, isMe = me && p.id === me.id;
+    const tsAll = list(p.id), ts = tsAll.filter(t => !fut(t)), n = ts.filter(doneOf).length, isMe = me && p.id === me.id;
     return '<div class="card' + (isMe ? ' me' : '') + (p.off ? ' off' : '') + '" data-who="' + esc(p.id) + '"><h2>' + esc(p.title) + (p.sub ? ' <span class="tag' + (p.off ? ' gray' : '') + '">' + esc(p.sub) + '</span>' : '') + (isMe ? ' <span class="tag">나</span>' : '') + '<span class="cnt">' + (ts.length ? n + ' / ' + ts.length : '') + '</span></h2>' +
       (ts.length ? '<div class="pbar"><i style="width:' + (n / ts.length * 100).toFixed(1) + '%"></i></div>' : '') +
-      (ts.length ? ts.map(t => {
-        const dn = doneOf(t), mineT = t.src === 'staff', rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
+      (tsAll.length ? tsAll.map(t => {
+        const dn = doneOf(t), ft = fut(t), mineT = t.src === 'staff', rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
         return '<div class="li' + (dn ? ' done' : '') + '" data-id="' + esc(t.id) + '"><input type="checkbox"' + (dn ? ' checked' : '') + ' aria-label="다 했음">' +
           (mineT ? '<button type="button" class="t" data-edit title="눌러서 고치기">' + esc(t.t) + '</button>' : '<span class="t">' + esc(t.t) + '</span>') +
-          '<span class="tag ' + (late ? 'late' : rng ? 'rng' : 'gray') + '">' + (rng ? md(t.s) + '~' + md(t.e) + (late ? ' 지남' : d <= t.e ? ' · D-' + daysBetween(d, t.e) : '') : late ? md(t.s) + '부터' : KINDS[t.kind]) + '</span>' +
+          '<span class="tag ' + (ft ? 'rng' : late ? 'late' : rng ? 'rng' : 'gray') + '">' + (ft ? md(t.s) + (rng ? '~' + md(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? md(t.s) + '~' + md(t.e) + (late ? ' 지남' : d <= t.e ? ' · D-' + daysBetween(d, t.e) : '') : late ? md(t.s) + '부터' : KINDS[t.kind]) + '</span>' +
           (mineT ? '<button type="button" class="x" data-del aria-label="지우기">✕</button>' : '') + '</div>';
       }).join('') : '<p class="muted" style="margin:2px 0">할 일이 없어요</p>') +
       '<div class="add"><input type="text" maxlength="60" placeholder="+ ' + (p.id === 'all' ? '모두 함께 할 일' : esc(p.title.split(' ')[0]) + ' 할 일') + ' 추가" aria-label="할 일 추가"><select aria-label="기간">' + Object.keys(KINDS).map(k => '<option value="' + k + '">' + KINDS[k] + '</option>').join('') + '<option value="range">📅 기간 지정</option></select><button type="button">추가</button></div>' +
         '<div class="rng-row hide"><label>시작<input type="date" class="rs" value="' + dash(d) + '"></label><span>~</span><label>끝<input type="date" class="re" value="' + dash(addDays(d, 6)) + '"></label></div></div>';
   }).join('') + '</div>';
-  // 📅 다가오는 할 일: 보는 날 다음부터 앞으로 잡힌 일 전부 (모든 직원)
-  const nm = id => id === 'all' ? '모두 함께' : (() => { const m = S.roster.find(x => x.id === id); return m ? tName(m) : '명단 밖'; })();
-  const up = S.tasks.filter(t => t.s > d && !shows(t, d) && !(t.done || {})[keyOf(t, t.s)]).sort((a, b) => a.s - b.s || String(a.who).localeCompare(String(b.who)));
-  const ups = [...new Set(up.map(t => t.s))];
-  $('upcoming').innerHTML = '<div class="card"><h2>📅 다가오는 할 일 <span class="tag gray">' + md(addDays(d, 1)) + ' 이후 · ' + up.length + '건</span></h2>' +
-    (up.length ? ups.map(x => '<div class="up-d"><button type="button" class="dd" data-upgo="' + x + '">' + md(x) + ' (' + DOW[dowOf(x)] + ')<small>D-' + daysBetween(d, x) + '</small></button><ul>' +
-      up.filter(t => t.s === x).map(t => '<li' + (me && t.who === me.id ? ' class="mine"' : '') + '><b>' + esc(nm(t.who)) + '</b> · ' + esc(t.t) + (t.kind !== 'day' ? ' <span class="tag gray">' + esc(KINDS[t.kind] || '') + '</span>' : t.e > t.s ? ' <span class="tag rng">~' + md(t.e) + '</span>' : '') + '</li>').join('') + '</ul></div>').join('')
-      : '<p class="muted" style="margin:2px 0">앞으로 잡힌 할 일이 없어요.</p>') + '</div>';
-  $('upcoming').querySelectorAll('[data-upgo]').forEach(b => b.addEventListener('click', () => { S.date = Number(b.dataset.upgo); watchDay(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   bind();
   if (S.refocus) { const c = document.querySelector('#people .card[data-who="' + CSS.escape(S.refocus) + '"] .add input'); if (c) c.focus(); S.refocus = null; }
 }
@@ -337,7 +325,7 @@ function bind() {
     card.querySelectorAll('.li').forEach(li => {
       const t = S.tasks.find(x => x.id === li.dataset.id); if (!t) return;
       li.querySelector('input[type=checkbox]').addEventListener('change', async e => {
-        const k = keyOf(t, S.date), v = e.target.checked;
+        const k = keyOf(t, isFut(t, S.date) ? t.s : S.date), v = e.target.checked;
         try { await setDoc(doc(db, 'pos_todo', t.id), { done: { [k]: v } }, { merge: true }); }
         catch (err) { e.target.checked = !v; toast('저장 실패: ' + errMsg(err)); }
       });
