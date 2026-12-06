@@ -1601,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06g';
+const POS_BUILD = '2026-12-06h';
 (function () {
   let shown = false;
   const check = async () => {
@@ -10235,6 +10235,13 @@ async function loadMembers() {
   }));
 }
 
+/* 흐릿한 안내 글(placeholder)을 그대로 불러오기: 빈 칸에서 → 키 또는 두 번 클릭(폰은 두 번 탭) → 안내 글이 실제 글로 들어감 (앞의 "예:" · "예)"는 뺌) */
+(() => {
+  const ok = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/.test(el.type || ''))) && !el.readOnly && !el.disabled && !el.value && el.placeholder;
+  const fill = el => { el.value = el.placeholder.replace(/^\s*예\s*[:)）]\s*/, '').trim(); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { } };
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !e.isComposing && ok(e.target)) { e.preventDefault(); fill(e.target); } });
+  document.addEventListener('dblclick', e => { if (ok(e.target)) fill(e.target); });
+})();
 /* 📨 예정 매출 빠른 입력: 로그인 없이 이름(pos_pub/staff)만 고르고 pos_plan_req로 보냄 → 관리자 예정 매출 탭 📨 칸에서 반영 · 반려 */
 (() => {
   const amtOf = () => Number(String($('qpAmt').value).replace(/[^\d]/g, ''));
