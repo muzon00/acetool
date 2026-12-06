@@ -427,6 +427,13 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 .qp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 @media print { .qp, .sn-qp { display: none !important; } }
 .rpt h3.ea-h { margin-top: 18px; }
+.pl-it { border-top: 1px solid var(--line); padding: 8px 0; }
+.pl-it summary { cursor: pointer; line-height: 1.5; }
+.pl-body { padding: 6px 4px 4px 14px; line-height: 1.65; }
+.pl-body h4 { margin: 12px 0 4px; }
+.pl-body p { margin: 4px 0; }
+.pl-body ul { margin: 2px 0 6px; padding-left: 20px; }
+.pl-min { background: var(--bg); border-radius: 10px; padding: 4px 12px 8px; margin-bottom: 8px; }
 .rpt-tw { overflow-x: auto; margin: 6px 0 10px; }
 .rpt-t { width: 100%; border-collapse: collapse; font-size: .92em; }
 .rpt-t th, .rpt-t td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
@@ -1101,6 +1108,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="p10">🔟 10대 상품</button>
         <span class="tgrp">🗓 회의</span>
         <button class="pill" data-tab="wk">📅 주간 회의(화)</button>
+        <button class="pill" data-tab="plaud">🎙 회의 녹음</button>
         <button class="pill" data-tab="next">📈 월 전망</button>
         <button class="pill" data-tab="bplan">🎯 사업계획</button>
         <button class="pill" data-tab="meet">📝 회의 자료</button>
@@ -1256,6 +1264,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     </div>
 
     <div id="a-p10" class="hide"></div>
+    <div id="a-plaud" class="hide"></div>
     <div id="a-tree" class="hide">
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -1609,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06q';
+const POS_BUILD = '2026-12-06r';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3452,7 +3461,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'plaud'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3464,6 +3473,7 @@ function showAdminTab(t) {
   if (t === 'settings') loadSettings();
   if (t === 'tree') loadTree();
   if (t === 'p10') loadRpt('p10', 'rpt_top10_ilsan');
+  if (t === 'plaud') loadPlaud();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
   if (t === 'next') loadNext();
@@ -6777,6 +6787,42 @@ async function p10LiveHtml(fams) {
   h += '<p class="muted" style="margin:0">마지막 반영 ' + M + '/' + last + ' · 10대 합계 <b>' + W(tot(g1)) + '</b>' + (hasB ? ' (' + PM + '월 같은 기간 ' + W(totB(g1)) + ')' : '') + ' · 후보 10개 합계 <b>' + W(tot(g2)) + '</b>' + (hasB ? ' (' + PM + '월 ' + W(totB(g2)) + ')' : '') + (hasB ? '' : ' · ' + PM + '월 같은 기간 판매 원본이 없어 비교는 다음 달부터') + '</p>';
   h += tb('지금 10대 상품', g1) + tb('추가 후보 10개', g2) + (g3.length ? tb('참고', g3) : '');
   return h + '<p class="muted" style="margin:4px 0 0">매출 · 마진은 VAT 별도. 영수증 = 그 묶음 상품이 들어간 판매 건수. 아래는 처음 분석한 내용(고정)입니다.</p>';
+}
+/* 🎙 회의 녹음: Plaud 녹음 목록 + Plaud 요약 + 정리된 회의록(pos_minutes). 내용은 pos_ref/plaud_index · plaud_<id> (관리자만), 클로드가 넣음 */
+function mdLite(t) {   // 마크다운 간단히: # 제목, - 목록, **굵게**, 표(|)는 그대로 줄글
+  const b = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  let h = '', ul = false;
+  String(t || '').split(/\n/).forEach(l => {
+    const m = /^\s*#{1,6}\s+(.*)/.exec(l), li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)/.exec(l);
+    if (li) { if (!ul) { h += '<ul>'; ul = true; } h += '<li>' + b(li[1]) + '</li>'; return; }
+    if (ul) { h += '</ul>'; ul = false; }
+    if (m) h += '<h4>' + b(m[1]) + '</h4>'; else if (l.trim() && !/^\s*\|?\s*-{3,}/.test(l)) h += '<p>' + b(l) + '</p>';
+  });
+  return h + (ul ? '</ul>' : '');
+}
+async function loadPlaud() {
+  const el = $('a-plaud'); el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+  let L = []; try { const s = await getDoc(doc(db, C.ref, 'plaud_index')); L = s.exists() ? s.data().list || [] : []; } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  await MN.load().catch(() => { });
+  L.sort((a, b) => b.at - a.at);
+  const ymd = ms => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const dur = ms => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60) + '분' : m + '분'; };
+  let h = '<div class="card"><div class="bk-h"><h2>🎙 회의 녹음 <small class="muted" style="font-weight:600">' + L.length + '개</small></h2></div>' +
+    '<p class="muted" style="margin-top:-4px">Plaud로 녹음한 회의와 정리된 내용이에요. 눌러서 펼치면 <b>Plaud 요약</b>과(있으면) <b>정리된 회의록</b>이 나와요. 새 녹음은 클로드에게 "회의 녹음 넣어 줘"라고 하면 추가돼요. 소리(원본 파일)는 Plaud 앱에서 들어요.</p>';
+  h += L.length ? L.map(x => { const d = ymd(x.at), mins = (MN.list || []).filter(m => m.d === d);
+    return '<details class="pl-it" data-pl="' + esc(x.id) + '"><summary><b>' + mdLabel(d) + '(' + DOWK[dowOf(d)] + ') ' + hm(x.at) + '</b> · ' + esc(x.title || '') + ' <small class="muted">' + dur(x.dur || 0) + (mins.length ? ' · 📝 회의록 있음' : '') + '</small></summary><div class="pl-body"><p class="muted">불러오는 중…</p></div></details>'; }).join('')
+    : '<p class="muted">아직 넣은 녹음이 없어요.</p>';
+  el.innerHTML = h + '</div>';
+  el.querySelectorAll('details.pl-it').forEach(dt => dt.addEventListener('toggle', async () => {
+    if (!dt.open || dt.dataset.ok) return; dt.dataset.ok = 1;
+    const x = L.find(y => y.id === dt.dataset.pl), body = dt.querySelector('.pl-body'), d = ymd(x.at);
+    let md = ''; try { const s = await getDoc(doc(db, C.ref, 'plaud_' + x.id)); md = s.exists() ? s.data().md || '' : ''; } catch (e) { md = ''; }
+    const li = (lab, arr) => arr && arr.length ? '<div class="mn-b"><b>' + lab + '</b><ul>' + arr.map(v => '<li>' + esc(typeof v === 'string' ? v : (v.t || '') + (v.who ? ' · ' + v.who : '') + (v.due ? ' (' + v.due + ')' : '')) + '</li>').join('') + '</ul></div>' : '';
+    const mins = (MN.list || []).filter(m => m.d === d);
+    body.innerHTML = (mins.length ? mins.map(m => '<div class="pl-min"><h4>📝 정리된 회의록 · ' + esc(m.title || '') + '</h4>' + li('📌 핵심 내용', m.sum) + li('✅ 정한 것', m.dec) + li('📋 할 일', m.todos) + li('🔢 나온 숫자', m.nums) + li('⚠️ 계속 볼 문제', m.issues) + li('🔮 다음 회의 준비', m.next) + '</div>').join('') : '') +
+      '<div class="pl-sum"><h4>🎧 Plaud 요약</h4>' + (md ? mdLite(md) : '<p class="muted">요약이 아직 없어요.</p>') + '</div>';
+  }));
 }
 async function loadRpt(tab, id) {
   const el = $('a-' + tab); el.innerHTML = '<div class="card muted">불러오는 중…</div>';
