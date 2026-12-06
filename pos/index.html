@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06u';
+const POS_BUILD = '2026-12-06v';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2225,7 +2225,7 @@ async function registerParsed(p) {
   for (let i = 0; i < yms.length; i++) {
     const ym = yms[i];
     regMsg('저장 중… ' + (i + 1) + '/' + yms.length + ' (' + ymLabel(Number(ym)) + ')');
-    removed += await runTransaction(db, async tx => {
+    removed += await runTx(db, async tx => {
       const dRef = doc(db, C.detail, ym), sRef = doc(db, C.daily, ym);
       const dS = await tx.get(dRef), sS = await tx.get(sRef);
       const det = dS.exists() ? Object.assign({}, dS.data().days || {}) : {};
@@ -2293,7 +2293,7 @@ async function registerSmsRecords(records) {
   records.forEach(r => { if (!Number(r[0])) return; const ym = ymOf(Number(r[0])); (byYm[ym] = byYm[ym] || []).push(r); });
   let added = 0, updated = 0;
   for (const ym of Object.keys(byYm)) {
-    const res = await runTransaction(db, async tx => {
+    const res = await runTx(db, async tx => {
       const ref = doc(db, C.sms, ym);
       const s = await tx.get(ref);
       const recs = s.exists() ? Object.assign({}, s.data().recs || {}) : {};
@@ -4734,13 +4734,22 @@ function renderConsPreview() {
     } catch (e) { this.disabled = false; $('regMsg').textContent = '저장 실패: ' + errMsg(e); }
   });
 }
+/* 트랜잭션이 Firestore 'Quota exceeded'로 막힐 때: 서버에서 읽고 한 번에 쓰기(batch)로 대신 (올리는 사람이 한 명이라 충돌 걱정 적음) */
+async function runTx(db, fn) {
+  try { return await runTransaction(db, fn); }
+  catch (e) {
+    if (!/resource-exhausted|quota/i.test(String(e && (e.code || '')) + ' ' + String(e && (e.message || '')))) throw e;
+    const b = writeBatch(db), tx = { get: r => getDocFromServer(r), set: (r, d, o) => { if (o) b.set(r, d, o); else b.set(r, d); return tx; }, update: (r, d) => { b.update(r, d); return tx; }, delete: r => { b.delete(r); return tx; } };
+    const res = await fn(tx); await b.commit(); return res;
+  }
+}
 async function registerCons(recs, name) {
   const byY = {};
   recs.forEach(r => { const y = String(Math.floor(r.d / 10000)); (byY[y] = byY[y] || {})[r.no] = r; });
   let added = 0, updated = 0;
   for (const y of Object.keys(byY).sort()) {
     regMsg(y + '년 저장 중…');
-    const res = await runTransaction(db, async tx => {
+    const res = await runTx(db, async tx => {
       const ref = doc(db, C.cons, y), s = await tx.get(ref);
       const cur = s.exists() ? Object.assign({}, s.data().recs || {}) : {};
       let a = 0, u = 0;
@@ -4784,7 +4793,7 @@ function consJunkCard() {
 async function deleteConsNos(recs) {
   const byY = {}; recs.forEach(r => { const y = String(Math.floor(r.d / 10000)); (byY[y] = byY[y] || []).push(r.no); });
   let n = 0;
-  for (const y of Object.keys(byY)) n += await runTransaction(db, async tx => {
+  for (const y of Object.keys(byY)) n += await runTx(db, async tx => {
     const ref = doc(db, C.cons, y), sn = await tx.get(ref); if (!sn.exists()) return 0;
     const cur = Object.assign({}, sn.data().recs || {}); let k = 0;
     byY[y].forEach(no => { if (cur[no] && consJunk(cur[no])) { delete cur[no]; k++; } });
