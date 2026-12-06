@@ -1618,7 +1618,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06y';
+const POS_BUILD = '2026-12-06z';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6062,7 +6062,7 @@ function bpAdjHtml(P, B) {
   return '<div class="card" data-sec="조정안"><h2>📐 조정 요청안 · 몰린 달 부담 덜기 <span class="tag admin">본사안은 그대로</span></h2>' +
     '<p class="muted" style="margin-top:0">고른 달 중 연평균(' + eok(A.avg) + ')보다 높은 달을 <b>연평균으로 낮추고</b>, 줄인 금액을 <b>연평균보다 낮은 나머지 달에 똑같이</b> 나눠요. 연간 매출 합계는 본사안과 같아요. 달마다 매총율 · 내판/외판 비율 · 판관비는 본사안 그대로예요.</p>' +
     '<div class="chips" style="margin:6px 0 10px">부담을 덜 달: ' + chips + '</div>' +
-    (ok ? '<div class="banner ok">' + A.hv.map(k => (k + 1) + '월').join(' · ') + '에서 <b>' + eok(A.ex) + '</b> 줄임 → ' + A.rc.map(k => (k + 1) + '월').join(' · ') + '에 <b>' + eok(A.share) + '씩</b> 더함 · 연간 매출 ' + eok(S0) + ' 그대로 · 매총이익 ' + eok(G2) + ' (본사안 ' + eok(G0) + ', ' + (G2 - G0 >= 0 ? '+' : '−') + eok(Math.abs(G2 - G0)) + ')</div>'
+    (ok ? '<div class="banner ok">' + A.hv.map(k => (k + 1) + '월').join(' · ') + '에서 <b>' + eok(A.ex) + '</b> 줄임 → ' + A.rc.map(k => (k + 1) + '월').join(' · ') + '에 <b>' + eok(A.share) + '씩</b> 더함 · 연간 매출 ' + eok(S0) + ' 그대로 · 매총이익 ' + eok(G2) + (Math.abs(G2 - G0) < 5e5 ? ' (본사안과 같음)' : ' (본사안 ' + eok(G0) + ', ' + (G2 - G0 >= 0 ? '+' : '−') + eok(Math.abs(G2 - G0)) + ')') + '</div>'
       : '<div class="banner warn">고른 달 중 연평균보다 높은 달이 없거나, 나눠 받을 달이 없어요.</div>') +
     '<div class="bp-h"><table>' + tb + '</table></div>' +
     (ok ? '<p style="margin:10px 0 0"><button class="btn" type="button" id="bpAdjCopy">📋 조정 요청 글 복사</button> <span class="muted">본사에 보낼 요청 글(달별 본사안 → 조정안)을 복사해요.</span></p>' : '') + '</div>';
