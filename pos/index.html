@@ -425,8 +425,7 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 .qp-box label { display: block; font-weight: 700; font-size: .9em; margin-top: 10px; }
 .qp-box input, .qp-box select, .qp-box textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 16px; }
 .qp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-@media (max-width: 560px) { .qp-open { padding: 6px 8px; font-size: .82em; } }
-@media print { .qp, .qp-open { display: none !important; } }
+@media print { .qp, .sn-qp { display: none !important; } }
 .tr-note { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .tr-note h3 { margin: 0 0 8px; }
 .tr-note table { width: 100%; border-collapse: collapse; font-size: .92em; margin-bottom: 12px; }
@@ -986,7 +985,6 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
       <span class="brand-txt"><span class="brand-t">매출 현황 · 일산점</span><span class="sub" id="status">🔒 로그인 전</span></span>
     </button>
     <div class="top-right">
-      <button class="btn primary sm qp-open" type="button" data-qp title="로그인 없이 예정 매출 보내기">📨 예정 매출 입력</button>
       <button class="refresh-btn" id="pageRefresh" title="새로고침" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
       <div class="userbox hide" id="userbox"><span class="chip" id="userChip"></span><button class="btn ghost sm" id="logoutBtn">로그아웃</button></div>
     </div>
@@ -1603,7 +1601,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06e';
+const POS_BUILD = '2026-12-06f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3403,6 +3401,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
     const main = document.createElement('div'); main.className = 'sn-main';
     while (sec.firstChild) main.appendChild(sec.firstChild);
     if (sid === 'v-home') { const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'snAdmin'; ab.className = 'btn primary sn-admin hide'; ab.textContent = '🛠 관리자 모드'; ab.addEventListener('click', () => { close(); enterAdmin(S.adminTab); }); aside.appendChild(ab); }
+    { const qb = document.createElement('button'); qb.type = 'button'; qb.className = 'btn sn-admin sn-qp'; qb.dataset.qp = ''; qb.textContent = '📨 예정 매출 입력'; qb.addEventListener('click', close); aside.appendChild(qb); }   /* 담당자 예정 매출 빠른 입력 */
     aside.appendChild(nav); sec.appendChild(aside); sec.appendChild(main); sec.classList.add('has-side');
     aside.querySelector('.sn-x').addEventListener('click', close);
     nav.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(close, 120); });   /* 폰: 고르면 닫힘 */
