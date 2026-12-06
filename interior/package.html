@@ -219,7 +219,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-04c';
+const BUILD = '2026-12-06a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -420,7 +420,8 @@ function ourProducts(q) {
   let only = false; try { only = JSON.parse(localStorage.getItem('int.instock') || 'false'); } catch (e) { }
   let sold = null; if (only && db.stock) { sold = {}; Object.values(db.soldTx || {}).forEach(([c, n]) => { sold[c] = (sold[c] || 0) + n; }); }
   const okS = p => !sold || (db.stock[p.c] && db.stock[p.c].q - (sold[p.c] || 0) > 0);
-  return db.products.filter(p => (p.n + p.c).toLowerCase().replace(/\s+/g, '').includes(q) && okS(p)).sort((a, b) => (b.k || 0) - (a.k || 0)).slice(0, 12).map(p => { const m = db.bm && db.bm[p.c]; return { c: p.c, n: p.n, p: m && m[1] > 0 ? m[1] : p.p, b: m ? ((m[0] || []).includes(p.b) ? p.b : (m[0] || [])[0] || p.b) : p.b }; });
+  let hid = {}; try { hid = JSON.parse(localStorage.getItem('int.hide') || '{}') || {}; } catch (e) { }
+  return db.products.filter(p => !hid[p.c] && (p.n + p.c).toLowerCase().replace(/\s+/g, '').includes(q) && okS(p)).sort((a, b) => (b.k || 0) - (a.k || 0)).slice(0, 12).map(p => { const m = db.bm && db.bm[p.c]; return { c: p.c, n: p.n, p: m && m[1] > 0 ? m[1] : p.p, b: m ? ((m[0] || []).includes(p.b) ? p.b : (m[0] || [])[0] || p.b) : p.b }; });
 }
 const stkOnly = () => { try { return JSON.parse(localStorage.getItem('int.instock') || 'false'); } catch (e) { return false; } };
 const prodSearch = sid => '<div class="psearch"><input class="cell" style="border:1px solid var(--line);min-height:40px;background:#fff" placeholder="🔎 우리 매장 상품 찾아 넣기 (예: 양변기, 수전)' + (stkOnly() ? ' · 재고 있는 것만' : '') + '" data-ps="' + sid + '"><div class="pl" hidden></div></div>';

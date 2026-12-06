@@ -300,7 +300,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-04c';
+const BUILD = '2026-12-06a';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -407,11 +407,13 @@ const mallWord = n => String(n || '').replace(/[\(\[\{（][^\)\]\}）]*[\)\]\}�
 const BCM = new Map();
 function bcSvg(code, h) { const k = code + '|' + h; let v = BCM.get(k); if (v === undefined) { v = BC.svg(code, { h }); if (BCM.size > 400) BCM.clear(); BCM.set(k, v); } return v; }
 let SOLD = {};
+/* 견적에서 뺀 상품코드 (☁️ int_cfg/hide, 관리자가 정함): 찾기 · 목록에서만 빼고, 이미 담은 견적은 그대로 보임 */
+let HIDE = LS.get('hide', {});
 const reindex = () => {
   const base = DB ? DB.products : SAMPLE; let extra = []; SOLD = {};
   if (DB && DB.stock) { const have = new Set(base.map(p => p.c)); extra = Object.entries(DB.stock).filter(([c, x]) => !have.has(c) && x.n && (x.q > 0 || x.inb > 0)).map(([c, x]) => ({ c, b: '', n: x.n, s: x.s || '', m: '', p: x.p || 0, k: 0, q: 0, so: true }));
     Object.values(DB.soldTx || {}).forEach(([c, q]) => { SOLD[c] = (SOLD[c] || 0) + q; }); }
-  PL = base.concat(extra).map(view); PC = {}; PL.forEach(p => { PC[p.c] = p; p._q = (p.n + p.c + (p.b || '') + (p.s || '')).toLowerCase().replace(/\s+/g, ''); });
+  const ALL = base.concat(extra).map(view); PL = ALL.filter(p => !HIDE[p.c]); PC = {}; ALL.forEach(p => { PC[p.c] = p; p._q = (p.n + p.c + (p.b || '') + (p.s || '')).toLowerCase().replace(/\s+/g, ''); });
   MEMO = {};  /* 상품 목록이 바뀔 때만 다시 계산: 분류 순서 · 브랜드 개수 · 인기 기준 */
 };
 let MEMO = {};
@@ -741,6 +743,7 @@ async function cloudPush() {
   try { const v = await CL.pushDB(DB); DB.ver = v; LS.set('db', DB); return '<div class="ok" style="margin-top:8px">☁️ <b>모든 기기에 연동했어요</b> — 태블릿에서 열면 같은 상품 목록 · 바코드가 나와요.</div>'; }
   catch (e) { return '<div class="err" style="margin-top:8px">☁️ 클라우드에 올리지 못했어요: ' + esc(e.message || e) + '</div>'; }
 }
+window.addEventListener('cloud-hide', e => { const m = e.detail || {}; if (JSON.stringify(m) === JSON.stringify(HIDE)) return; HIDE = m; reindex(); renderLeft(); renderRight(); });
 window.addEventListener('cloud-db', async e => {
   const db = e.detail, CL = window.CLOUD;
   if (db) { LS.set('db', db); DB = db; reindex(); ST.cat = 'all'; ST.last = ''; renderLeft(); renderRight(); toast('☁️ 최신 상품 목록을 받았어요 — 상품 ' + db.products.length.toLocaleString('ko-KR') + '개'); return; }
