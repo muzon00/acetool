@@ -1119,6 +1119,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="vip">회원 명단</button>
         <button class="pill" data-tab="members">로그인 계정</button>
         <button class="pill" data-tab="help">사용 안내</button>
+        <button class="pill" data-tab="guide">📘 점장 실무 가이드</button>
       </nav>
     </div>
     <div class="alert-line" id="adminAlert"></div>
@@ -1265,6 +1266,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
 
     <div id="a-p10" class="hide"></div>
     <div id="a-plaud" class="hide"></div>
+    <div id="a-guide" class="hide"></div>
     <div id="a-tree" class="hide">
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -1618,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07b';
+const POS_BUILD = '2026-12-07c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3461,7 +3463,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'plaud'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'plaud', 'guide'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3474,6 +3476,7 @@ function showAdminTab(t) {
   if (t === 'tree') loadTree();
   if (t === 'p10') loadRpt('p10', 'rpt_top10_ilsan');
   if (t === 'plaud') loadPlaud();
+  if (t === 'guide') loadGuide();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
   if (t === 'next') loadNext();
@@ -6920,6 +6923,54 @@ async function loadPlaud() {
     body.innerHTML = (mins.length ? mins.map(m => '<div class="pl-min"><h4>📝 정리된 회의록 · ' + esc(m.title || '') + '</h4>' + li('📌 핵심 내용', m.sum) + li('✅ 정한 것', m.dec) + li('📋 할 일', m.todos) + li('🔢 나온 숫자', m.nums) + li('⚠️ 계속 볼 문제', m.issues) + li('🔮 다음 회의 준비', m.next) + '</div>').join('') : '') +
       '<div class="pl-sum"><h4>🎧 Plaud 요약</h4>' + (md ? mdLite(md) : '<p class="muted">요약이 아직 없어요.</p>') + '</div>';
   }));
+}
+/* 📘 점장 실무 가이드 (본사 교육자료 정리 HTML · 그림 포함 수 MB)
+   회사 내부 자료라 코드에 넣지 않고 Firestore pos_guide 에 나눠 저장 (관리자만 읽기 · 쓰기)
+   pos_guide/meta = { n: 조각 수, file, size, at } · pos_guide/c0 … c{n-1} = { t: HTML 조각 }  (한 문서 1MB 제한 → 약 0.9MB씩)
+   화면: iframe srcdoc 으로 그대로 보여 줌 · [↗ 새 창] · [📥 새 파일로 바꾸기] */
+const GUIDE = { html: null, meta: null };
+async function loadGuide(force) {
+  const el = $('a-guide');
+  if (!GUIDE.html || force) {
+    el.innerHTML = '<div class="card muted">가이드를 불러오는 중… (그림이 많아 몇 초 걸려요)</div>';
+    try {
+      const m = await getDoc(doc(db, 'pos_guide', 'meta'));
+      if (!m.exists()) { GUIDE.html = ''; GUIDE.meta = null; }
+      else { GUIDE.meta = m.data(); const parts = await Promise.all(Array.from({ length: GUIDE.meta.n }, (_, i) => getDoc(doc(db, 'pos_guide', 'c' + i)))); GUIDE.html = parts.map(x => x.exists() ? x.data().t || '' : '').join(''); }
+    } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(/permission/i.test(e.code || e.message) ? '서버 규칙에 가이드 자리(pos_guide)가 아직 없어요 — Firestore 규칙 게시가 필요해요' : errMsg(e)) + '</div>' + guideUpHtml(); bindGuideUp(); return; }
+  }
+  const M = GUIDE.meta;
+  el.innerHTML = '<div class="card"><div class="bk-h"><h2>📘 점장 실무 가이드 <small class="muted" style="font-weight:600">본사 교육자료 정리</small></h2>' +
+    (GUIDE.html ? '<button class="btn" type="button" id="gdOpen">↗ 새 창으로 크게 보기</button>' : '') + '</div>' +
+    '<p class="muted" style="margin-top:-4px">' + (M ? esc(M.file || '') + ' · ' + new Date(M.at).toLocaleDateString('ko-KR') + ' 올림 · ' : '') + '결재 권한 · 비용 계정 · 세금코드 · 거래처 등록 · 상품등록~매출 · 일회성 상품코드. 그림을 누르면 크게 보여요.</p>' +
+    (GUIDE.html ? '<iframe id="gdFrame" title="점장 실무 가이드" style="width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:70vh"></iframe>' : '<p class="muted">아직 올린 가이드가 없어요.</p>') +
+    guideUpHtml() + '</div>';
+  if (GUIDE.html) {
+    const f = $('gdFrame'); f.srcdoc = GUIDE.html;
+    const fit = () => { try { f.style.height = Math.max(f.contentDocument.documentElement.scrollHeight, 600) + 'px'; } catch (e) { } };
+    f.addEventListener('load', () => { fit(); try { new ResizeObserver(fit).observe(f.contentDocument.body); f.contentDocument.querySelectorAll('img').forEach(i => i.addEventListener('load', fit)); } catch (e) { } });
+    $('gdOpen').onclick = () => { const u = URL.createObjectURL(new Blob([GUIDE.html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  }
+  bindGuideUp();
+}
+function guideUpHtml() { return '<p class="muted" style="margin:10px 0 0;font-size:.85em">새로 정리한 가이드 파일(.html)로 바꾸려면 <button class="btn ghost" type="button" id="gdUpBtn">📥 새 파일로 바꾸기</button><input type="file" id="gdUp" accept=".html,.htm" hidden></p>'; }
+function bindGuideUp() {
+  const b = $('gdUpBtn'), inp = $('gdUp'); if (!b || !inp) return;
+  b.onclick = () => inp.click();
+  inp.onchange = async () => {
+    const file = inp.files[0]; inp.value = ''; if (!file) return;
+    const html = await file.text(); if (!/<html/i.test(html)) { toast('HTML 파일이 아니에요'); return; }
+    const enc = new TextEncoder(), parts = []; let i = 0;
+    while (i < html.length) { let n = 700000; while (enc.encode(html.slice(i, i + n)).length > 900000) n = Math.floor(n / 2); parts.push(html.slice(i, i + n)); i += n; }
+    try {
+      toast('가이드 올리는 중… (' + parts.length + '조각)');
+      for (let k = 0; k < parts.length; k++) await setDoc(doc(db, 'pos_guide', 'c' + k), { t: parts[k] });
+      const old = GUIDE.meta ? GUIDE.meta.n : 0;
+      await setDoc(doc(db, 'pos_guide', 'meta'), { n: parts.length, file: file.name.slice(0, 80), size: html.length, at: Date.now() });
+      for (let k = parts.length; k < old; k++) await deleteDoc(doc(db, 'pos_guide', 'c' + k)).catch(() => { });
+      toast('✅ 가이드를 올렸어요'); loadGuide(true);
+    } catch (e) { toast('⚠️ 올리지 못했어요: ' + errMsg(e)); }
+  };
 }
 async function loadRpt(tab, id) {
   const el = $('a-' + tab); el.innerHTML = '<div class="card muted">불러오는 중…</div>';
