@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>유프로스 MRO 상품 · 동계 방한용품</title>
+<title>유프로스 MRO 상품 · 동계 방한용품 · 견적서</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#1e3a8a">
 <style>
@@ -32,9 +32,9 @@ button, input, select { font: inherit; color: inherit; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
 .muted { color: var(--ink3); }
 .cnt { font-size: .88em; color: var(--ink2); margin: 0 0 6px; }
-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-variant-numeric: tabular-nums; }
-th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: .92em; }
-th { background: var(--surface2); font-size: .82em; color: var(--ink2); position: sticky; top: var(--topH, 56px); z-index: 1; }
+table.lt { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-variant-numeric: tabular-nums; }
+.lt th, .lt td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: .92em; }
+.lt th { background: var(--surface2); font-size: .82em; color: var(--ink2); position: sticky; top: var(--topH, 56px); z-index: 1; }
 td.n, th.n { text-align: right; white-space: nowrap; }
 td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: var(--ink2); white-space: nowrap; }
 .tag { display: inline-block; font-size: .78em; padding: 1px 7px; border-radius: 999px; background: var(--acc-bg); color: var(--acc); white-space: nowrap; }
@@ -48,13 +48,77 @@ td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: 
 #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9em; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 92vw; }
 #toast.on { opacity: 1; }
 @media (max-width: 720px) {
-  thead { display: none; }
-  table, tbody, tr, td { display: block; width: 100%; }
-  tr { border-bottom: 1px solid var(--line); padding: 8px 10px; }
-  td { border: 0; padding: 2px 0; }
+  .lt thead { display: none; }
+  table.lt, .lt tbody, .lt tr, .lt td { display: block; width: 100%; }
+  .lt tr { border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  .lt td { border: 0; padding: 2px 0; }
   td.n { text-align: left; display: inline-block; width: auto; margin-right: 12px; }
   td.n::before { content: attr(data-l) ' '; color: var(--ink3); font-size: .85em; }
   td.code { display: inline-block; width: auto; margin-right: 8px; }
+}
+/* ===== 🧾 견적서: 왼쪽 견적서 · 오른쪽 상품 고르기 (양식은 인테리어 상담 견적과 같음) ===== */
+.wrap.wide { max-width: none; }
+.tabs button .n { font-size: .8em; opacity: .8; }
+.qbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+.qbar .opt { font-size: .86em; color: var(--ink2); display: inline-flex; gap: 4px; align-items: center; }
+.qbar select, .qbar input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.qbar input.mi { width: 54px; text-align: right; }
+.split { display: grid; grid-template-columns: 58fr 42fr; gap: 12px; }
+.pane { min-height: 0; min-width: 0; overflow-y: auto; border-radius: 12px; }
+.pane.right { background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+#PL { overflow-y: auto; flex: 1; }
+.pbar { display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.pbar input { flex: 1 1 160px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface2); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 7px 11px; font-weight: 700; cursor: pointer; }
+.seg button.on { background: var(--pri); color: var(--pri-ink); }
+.pane.right .chips { padding: 8px 10px; margin: 0; border-bottom: 1px solid var(--line); max-height: 96px; overflow-y: auto; }
+.pi { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.pi.in { background: var(--acc-bg); }
+.pi .pt { flex: 1; min-width: 0; } .pi .pt b { display: block; font-size: .92em; line-height: 1.3; }
+.pi small { display: block; color: var(--ink3); font-size: .78em; }
+.pi .pa { display: flex; gap: 4px; align-items: center; flex: none; }
+.pi .qn { font-size: .8em; font-weight: 800; color: var(--acc); margin-right: 2px; }
+.btn.x { color: var(--bad); }
+.paperwrap { background: #d9dee6; padding: 16px; border-radius: 12px; min-height: 100%; }
+.paper { background: #fff; color: #111; max-width: 860px; margin: 0 auto; padding: 22px 18px 18px; box-shadow: 0 4px 20px rgba(0,0,0,.12); border-radius: 4px; }
+.ph { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 14px; }
+.ph .lg { font-weight: 900; font-style: italic; color: #c8102e; font-size: 1.15em; } .ph .lg i { color: #111; }
+.ph h2 { margin: 0; letter-spacing: .5em; font-size: 1.6em; text-align: center; }
+.ph .no { text-align: right; font-size: .8em; color: #8a94a3; }
+.pinfo { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid #000; margin-bottom: 12px; }
+.pinfo label { display: flex; align-items: center; border-bottom: 1px solid #c8ced8; min-height: 38px; }
+.pinfo label:nth-child(odd) { border-right: 1px solid #c8ced8; }
+.pinfo label span { width: 72px; flex: none; text-align: center; background: #f2f4f7; align-self: stretch; display: flex; align-items: center; justify-content: center; font-size: .85em; font-weight: 700; }
+.pinfo input { border: 0; padding: 0 8px; min-height: 38px; flex: 1; min-width: 0; background: transparent; color: #111; }
+table.qt { width: 100%; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; }
+table.qt th { background: #f2f4f7; border-top: 1.5px solid #000; border-bottom: 1px solid #000; padding: 6px 4px; font-size: .82em; white-space: nowrap; }
+table.qt td { border-bottom: 1px solid #e3e7ee; padding: 6px 4px; vertical-align: middle; }
+table.qt td.r { text-align: right; white-space: nowrap; } table.qt td.c { text-align: center; }
+table.qt .nm b { display: block; font-size: .92em; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; } table.qt .nm small { color: #8a94a3; font-size: .78em; }
+table.qt small.u { display: block; color: #8a94a3; font-size: .75em; }
+.qtyb { display: inline-flex; align-items: center; border: 1px solid #c8ced8; border-radius: 8px; overflow: hidden; background: #fff; }
+.qtyb button { width: 28px; height: 30px; border: 0; background: #f2f4f7; color: #111; font-size: 16px; font-weight: 700; cursor: pointer; }
+.qtyb input { width: 40px; height: 30px; border: 0; text-align: center; font-weight: 800; background: #fff; color: #111; }
+.pr-in { width: 84px; text-align: right; border: 1px solid #c8ced8; border-radius: 6px; min-height: 30px; padding: 0 6px; background: #fff; color: #111; }
+.pr-in.mi { width: 58px; } .pr-in.neg { color: #b91c1c; font-weight: 700; } .pr-in.chg { color: #0369a1; font-weight: 700; }
+button.mro { display: block; margin: 2px 0 0 auto; border: 0; background: transparent; color: #0369a1; font-size: .72em; cursor: pointer; padding: 0; }
+.del { border: 0; background: transparent; color: #8a94a3; font-size: 16px; cursor: pointer; }
+.ptot { margin-top: 10px; border-top: 1.5px solid #000; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 10px 4px; font-variant-numeric: tabular-nums; }
+.ptot .g { font-size: 1.25em; font-weight: 900; } .ptot .g + div { font-size: 1.25em; font-weight: 900; color: #c8102e; }
+.msum { background: #eef4ff; color: #1e3a8a; border-radius: 8px; padding: 8px 10px; font-size: .86em; }
+.pmemo { width: 100%; border: 1px solid #c8ced8; border-radius: 6px; padding: 8px; min-height: 54px; resize: vertical; margin-top: 8px; background: #fff; color: #111; font: inherit; }
+.qempty { border: 2px dashed #c8ced8; border-radius: 12px; padding: 36px 16px; text-align: center; color: #8a94a3; line-height: 1.7; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; height: auto !important; } .pane.right { max-height: 80vh; } }
+@media screen and (max-width: 560px) { .pinfo { grid-template-columns: 1fr; } .pinfo label:nth-child(odd) { border-right: 0; } }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #fff; }
+  .top, .tabs, .qbar, .pane.right, .noprint, .banner, #toast, .qtyb button { display: none !important; }
+  .wrap { padding: 0; max-width: none; } .split { display: block; height: auto !important; } .pane { overflow: visible; }
+  .paperwrap { padding: 0; background: #fff; } .paper { box-shadow: none; max-width: none; padding: 0; }
+  .qtyb { border: 0; } .pr-in, .qtyb input { border: 0 !important; background: transparent !important; }
+  .pmemo { border: 0; resize: none; }
 }
 </style>
 </head>
@@ -67,7 +131,7 @@ td.code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; color: 
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06c';
+const BUILD = '2026-12-06d';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -123,7 +187,15 @@ function render() {
   const { L, pre, base } = view();
   const wN = S.items.filter(it => wCat(it)).length;
   let h = (S.err ? '<div class="banner bad">' + esc(S.err) + '</div>' : '') + (!S.user ? '<div class="banner">이 기기에 받아 둔 목록이에요. 최신 목록은 로그인하면 받아요. <button class="btn sm" id="goLogin">로그인</button></div>' : '');
-  h += '<div class="tabs"><button data-tab="w"' + (S.tab === 'w' ? ' class="on"' : '') + '>❄️ 동계 방한용품 (' + wN + ')</button><button data-tab="a"' + (S.tab === 'a' ? ' class="on"' : '') + '>📦 전체 상품 (' + S.items.length.toLocaleString('ko-KR') + ')</button></div>';
+  h += '<div class="tabs"><button data-tab="w"' + (S.tab === 'w' ? ' class="on"' : '') + '>❄️ 동계 방한용품 (' + wN + ')</button><button data-tab="a"' + (S.tab === 'a' ? ' class="on"' : '') + '>📦 전체 상품 (' + S.items.length.toLocaleString('ko-KR') + ')</button><button data-tab="q" id="tabQ"' + (S.tab === 'q' ? ' class="on"' : '') + '>' + tabQTxt() + '</button></div>';
+  A.className = S.tab === 'q' ? 'wrap wide' : 'wrap';
+  if (S.tab === 'q') {
+    A.innerHTML = h + qShell();
+    const tb = document.querySelector('.top'); if (tb) document.documentElement.style.setProperty('--topH', tb.offsetHeight + 'px');
+    A.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.show = 200; render(); });
+    if ($('goLogin')) $('goLogin').onclick = () => { $('app').innerHTML = loginHtml(); bindLogin(); };
+    bindQ(); renderQ(); fitSplit(); return;
+  }
   h += '<div class="bar"><input type="search" id="q" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(S.q) + '"><label><input type="checkbox" id="sellOnly"' + (S.sellOnly ? ' checked' : '') + '> MRO 판매단가 있는 것만</label></div>';
   const cnt = {}; pre.forEach(x => { const k = S.tab === 'w' ? x.w : x.it[6]; cnt[k] = (cnt[k] || 0) + 1; });
   const cur = S.tab === 'w' ? S.cat : S.grp;
@@ -132,7 +204,7 @@ function render() {
   if (S.tab === 'w') h += '<p class="cnt muted">품명 · 규격 글자로 동계 방한용품을 골라요 (방한 · 동절기 · 핫팩 · 난로 · 염화칼슘 등).' + (S.admin ? ' 잘못 들어간 상품은 <b>빼기</b>, 빠진 상품은 전체 상품 탭에서 <b>❄️ 넣기</b>를 눌러 주세요 — 모든 기기에 같이 바뀌어요.' : '') + '</p>';
   const show = L.slice(0, S.show);
   h += '<p class="cnt"><b>' + L.length.toLocaleString('ko-KR') + '개</b>' + (L.length > show.length ? ' 중 ' + show.length + '개 보기' : '') + '</p>';
-  h += '<table><thead><tr><th>품목코드</th><th>품명 · 규격</th><th>단위</th><th class="n">연단가(구매단가)</th><th class="n">MRO 판매단가</th><th>분류</th>' + (S.admin ? '<th></th>' : '') + '</tr></thead><tbody>' +
+  h += '<table class="lt"><thead><tr><th>품목코드</th><th>품명 · 규격</th><th>단위</th><th class="n">연단가(구매단가)</th><th class="n">MRO 판매단가</th><th>분류</th>' + (S.admin ? '<th></th>' : '') + '</tr></thead><tbody>' +
     show.map(({ it, w }) => '<tr><td class="code">' + esc(it[0]) + '</td><td><b>' + esc(it[1]) + '</b>' + (it[2] ? '<div class="spec">' + esc(it[2]) + '</div>' : '') + '</td><td>' + esc(it[3]) + '</td><td class="n" data-l="연단가">' + won(it[4]) + '</td><td class="n" data-l="MRO 판매">' + won(it[7]) + '</td><td>' + (w ? '<span class="tag">' + esc(W_LABEL[w]) + '</span> ' : '') + '<span class="tag g">' + esc(it[6]) + '</span></td>' +
       (S.admin ? '<td>' + (w ? '<button class="btn sm" data-rm="' + esc(it[0]) + '">빼기</button>' : '<button class="btn sm" data-add="' + esc(it[0]) + '">❄️ 넣기</button>') + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
   if (L.length > show.length) h += '<div class="more"><button class="btn" id="more">더 보기 (' + (L.length - show.length).toLocaleString('ko-KR') + '개 남음)</button></div>';
@@ -146,6 +218,145 @@ function render() {
   if ($('more')) $('more').onclick = () => { S.show += 400; render(); };
   if ($('goLogin')) $('goLogin').onclick = () => { $('app').innerHTML = loginHtml(); bindLogin(); };
   A.querySelectorAll('[data-rm],[data-add]').forEach(b => b.onclick = () => setW(b.dataset.rm || b.dataset.add, !!b.dataset.add));
+}
+/* ===== 🧾 견적서 만들기 — 왼쪽 견적서(인테리어 상담 견적과 같은 양식) · 오른쪽 상품 고르기(담기 · 취소)
+   단가: 원가(연단가) · 마진% · 단가 모두 직접 고칠 수 있음. 마진% = (단가 − 원가) ÷ 단가
+   - 마진%를 고치면 단가가 바뀜 (10원 단위) · 단가를 고치면 마진%가 바뀜 · 원가를 고치면 마진%는 그대로 두고 단가가 바뀜
+   - 새로 담는 상품 단가: MRO 판매단가(없으면 원가+기본 마진) 또는 원가+기본 마진 → [전체 품목에 적용]으로 이미 담은 것도 바꿈
+   견적서는 이 기기에만 저장 (localStorage mro.quote.v1) */
+const QK = 'mro.quote.v1';
+const todayS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const freshQ = () => ({ info: { date: todayS() }, lines: [], mode: 'mro', dm: 15, vat: 'ex' });
+let Q = (() => { try { const q = JSON.parse(localStorage.getItem(QK) || 'null'); if (q && q.lines) return Object.assign(freshQ(), q); } catch (e) { } return freshQ(); })();
+const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch (e) { } };
+const PK = { tab: 'w', q: '', cat: '', show: 120 };
+const numv = v => { const x = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(x) ? x : 0; };
+const won0 = v => Math.round(Number(v) || 0).toLocaleString('ko-KR');
+const r10 = x => Math.round(x / 10) * 10;
+const mOf = (p, c) => p > 0 && c > 0 ? (p - c) / p * 100 : null;
+const pFromM = (c, m) => m < 100 ? Math.max(0, r10(c / (1 - m / 100))) : 0;
+const fmtM = m => m == null ? '' : String(Math.round(m * 10) / 10);
+const linePrice = l => (Q.mode === 'mro' && l.mro > 0) ? l.mro : (l.cost > 0 ? pFromM(l.cost, Q.dm) : (l.mro || l.p || 0));
+function tabQTxt() { return '🧾 견적서 만들기' + (Q.lines.length ? ' <span class="n">(' + Q.lines.length + ')</span>' : ''); }
+function qTot() {
+  let sum = 0, cost = 0, n = 0; Q.lines.forEach(l => { sum += l.p * l.q; cost += l.cost * l.q; n += l.q; });
+  let sup, vat, t; if (Q.vat === 'in') { t = sum; sup = Math.round(t / 1.1); vat = t - sup; } else { sup = sum; vat = Math.round(sum * 0.1); t = sup + vat; }
+  return { sum, cost, n, sup, vat, t, noCost: Q.lines.some(l => !l.cost) };
+}
+function qAdd(code) {
+  const i = Q.lines.findIndex(l => l.c === code);
+  if (i >= 0) Q.lines[i].q++;
+  else { const it = S.items.find(x => x[0] === code); if (!it) return; const l = { c: it[0], n: it[1], s: it[2], u: it[3], cost: it[4] || 0, mro: it[7] || 0, p: 0, q: 1 }; l.p = linePrice(l); Q.lines.push(l); }
+  saveQ(); renderQ();
+}
+function qDel(code) { Q.lines = Q.lines.filter(l => l.c !== code); saveQ(); renderQ(); }
+function qShell() {
+  return '<div class="qbar"><b>견적서</b><span class="muted" id="qcnt"></span><span style="flex:1"></span>' +
+    '<label class="opt">새로 담는 단가 <select id="qMode"><option value="mro">MRO 판매단가 (없으면 원가+마진)</option><option value="margin">원가 + 기본 마진</option></select></label>' +
+    '<label class="opt">기본 마진 <input id="qDm" class="mi" inputmode="decimal" value="' + esc(Q.dm) + '">%</label>' +
+    '<button class="btn" id="qApply" title="이미 담은 품목 단가도 위 기준으로 바꿔요 (직접 고친 단가도 바뀜)">전체 품목에 적용</button>' +
+    '<label class="opt"><select id="qVat"><option value="ex">단가 = 부가세 별도</option><option value="in">단가 = 부가세 포함</option></select></label>' +
+    '<button class="btn" id="qPrint">🖨 인쇄</button><button class="btn" id="qClear">🗑 비우기</button></div>' +
+    '<div class="split" id="split"><section class="pane"><div class="paperwrap"><div class="paper" id="QL"></div></div></section>' +
+    '<section class="pane right"><div class="pbar"><input type="search" id="pq" placeholder="품명 · 규격 · 품목코드 찾기" value="' + esc(PK.q) + '"><span class="seg"><button data-pt="w">❄️ 동계 방한용품</button><button data-pt="a">📦 전체</button></span></div><div class="chips" id="pchips"></div><div id="PL"></div></section></div>';
+}
+function fitSplit() { const sp = $('split'); if (!sp) return; sp.style.height = innerWidth > 900 ? Math.max(420, innerHeight - sp.getBoundingClientRect().top - 12) + 'px' : ''; }
+window.addEventListener('resize', () => { if (S.tab === 'q') fitSplit(); });
+function renderQ() { renderQL(); renderPL(); const t = $('tabQ'); if (t) t.innerHTML = tabQTxt(); }
+function qRow(l, i) {
+  const m = mOf(l.p, l.cost);
+  return '<tr data-li="' + i + '"><td class="c">' + (i + 1) + '</td><td class="nm"><b>' + esc(l.n) + '</b><small>' + esc(l.c) + (l.s ? ' · ' + esc(l.s) : '') + '</small></td>' +
+    '<td class="c"><span class="qtyb"><button type="button" data-qd="' + i + '" data-d="-1" aria-label="빼기">−</button><input data-f="q" data-i="' + i + '" inputmode="numeric" value="' + l.q + '" aria-label="수량"><button type="button" data-qd="' + i + '" data-d="1" aria-label="더하기">＋</button></span>' + (l.u ? '<small class="u">' + esc(l.u) + '</small>' : '') + '</td>' +
+    '<td class="r noprint"><input class="pr-in" data-f="cost" data-i="' + i + '" inputmode="numeric" value="' + won0(l.cost) + '" title="원가(연단가) — 직접 고칠 수 있어요"></td>' +
+    '<td class="r noprint"><input class="pr-in mi' + (m != null && m < 0 ? ' neg' : '') + '" data-f="m" data-i="' + i + '" inputmode="decimal" value="' + fmtM(m) + '" title="마진% — 넣으면 단가가 바뀌어요"></td>' +
+    '<td class="r"><input class="pr-in' + (l.mro && l.p !== l.mro ? ' chg' : '') + '" data-f="p" data-i="' + i + '" inputmode="numeric" value="' + won0(l.p) + '" title="단가 — 직접 고치면 마진%가 바뀌어요">' + (l.mro ? '<button type="button" class="mro noprint" data-mro="' + i + '" title="MRO 판매단가로 되돌리기">MRO ' + won0(l.mro) + '</button>' : '') + '</td>' +
+    '<td class="r"><b data-amt="' + i + '">' + won0(l.p * l.q) + '</b></td><td class="noprint"><button type="button" class="del" data-del="' + i + '" aria-label="빼기">✕</button></td></tr>';
+}
+function msumTxt(T) { return '원가 합계 ' + won0(T.cost) + '원 · 마진 ' + won0(T.sum - T.cost) + '원 (' + (T.sum > 0 ? fmtM((T.sum - T.cost) / T.sum * 100) : '0') + '%)' + (T.noCost ? ' · 원가 없는 품목이 있어요' : '') + ' <span class="muted">— 화면에만 보이고 인쇄 · 보내기에는 안 나와요</span>'; }
+function renderQL() {
+  const L = $('QL'); if (!L) return; const T = qTot();
+  $('qcnt').textContent = Q.lines.length ? Q.lines.length + '개 품목 · ' + T.n + '개' : '';
+  const inf = (k, t, ty) => '<label><span>' + t + '</span><input data-info="' + k + '"' + (ty ? ' type="' + ty + '"' : '') + ' value="' + esc(Q.info[k] || '') + '"></label>';
+  L.innerHTML = '<div class="ph"><div class="lg">ACE <i>Hardware</i></div><h2>견 적 서</h2><div class="no">일산점 · MRO</div></div>' +
+    '<div class="pinfo">' + inf('name', '고객명') + inf('tel', '연락처') + inf('addr', '현장 주소') + inf('date', '상담일', 'date') + inf('staff', '담당자') + inf('valid', '유효기간') + '</div>' +
+    (Q.lines.length ? '<table class="qt"><tr><th>No</th><th style="text-align:left">품명</th><th>수량</th><th class="noprint">원가</th><th class="noprint">마진%</th><th>단가</th><th>금액</th><th class="noprint"></th></tr>' + Q.lines.map(qRow).join('') + '</table>'
+      : '<div class="qempty"><b>오른쪽에서 상품을 담아 주세요</b><br>＋ 담기를 누르면 여기에 들어와요. 원가 · 마진% · 단가는 칸을 눌러 직접 고칠 수 있어요.</div>') +
+    '<div class="ptot"><div>공급가액</div><div id="tSup">' + won0(T.sup) + '원</div><div>부가세</div><div id="tVat">' + won0(T.vat) + '원</div><div class="g">합계 (부가세 포함)</div><div id="tT">' + won0(T.t) + '원</div></div>' +
+    (Q.lines.length ? '<div class="msum noprint" id="msum">' + msumTxt(T) + '</div>' : '') +
+    '<textarea class="pmemo" data-info="memo" placeholder="비고 (예: 배송비 별도 · 납기 3일 소요)">' + esc(Q.info.memo || '') + '</textarea>';
+}
+function syncRow(i, f) {
+  const l = Q.lines[i], L = $('QL'); if (!l || !L) return;
+  const g = k => L.querySelector('[data-f="' + k + '"][data-i="' + i + '"]'), m = mOf(l.p, l.cost);
+  if (f !== 'p' && g('p')) g('p').value = won0(l.p);
+  if (g('p')) g('p').classList.toggle('chg', !!(l.mro && l.p !== l.mro));
+  if (f !== 'm' && g('m')) g('m').value = fmtM(m);
+  if (g('m')) g('m').classList.toggle('neg', m != null && m < 0);
+  const a = L.querySelector('[data-amt="' + i + '"]'); if (a) a.textContent = won0(l.p * l.q);
+  const T = qTot(); $('tSup').textContent = won0(T.sup) + '원'; $('tVat').textContent = won0(T.vat) + '원'; $('tT').textContent = won0(T.t) + '원';
+  if ($('msum')) $('msum').innerHTML = msumTxt(T); $('qcnt').textContent = Q.lines.length + '개 품목 · ' + T.n + '개';
+}
+function pView() {
+  const q = PK.q.trim().toLowerCase().replace(/\s+/g, '');
+  let L = S.items.map(it => ({ it, w: wCat(it) }));
+  if (PK.tab === 'w') L = L.filter(x => x.w);
+  if (q) L = L.filter(x => (x.it[0] + x.it[1] + x.it[2]).toLowerCase().replace(/\s+/g, '').includes(q));
+  const pre = L; if (PK.cat) L = L.filter(x => (PK.tab === 'w' ? x.w : x.it[6]) === PK.cat);
+  return { L, pre };
+}
+function renderPL() {
+  const box = $('PL'); if (!box) return;
+  document.querySelectorAll('[data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === PK.tab));
+  const { L, pre } = pView(), cnt = {}; pre.forEach(x => { const k = PK.tab === 'w' ? x.w : x.it[6]; cnt[k] = (cnt[k] || 0) + 1; });
+  const keys = PK.tab === 'w' ? W_CATS.map(c => c[0]).concat('man').filter(k => cnt[k]) : Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 24);
+  $('pchips').innerHTML = '<button data-pc=""' + (!PK.cat ? ' class="on"' : '') + '>전체<small>' + pre.length + '</small></button>' + keys.map(k => '<button data-pc="' + esc(k) + '"' + (PK.cat === k ? ' class="on"' : '') + '>' + esc(PK.tab === 'w' ? W_LABEL[k] : k || '(없음)') + '<small>' + cnt[k] + '</small></button>').join('');
+  const inQ = {}; Q.lines.forEach(l => inQ[l.c] = l.q);
+  const show = L.slice(0, PK.show);
+  box.innerHTML = (L.length ? '' : '<p class="muted" style="padding:16px">찾는 상품이 없어요</p>') + show.map(({ it }) => { const n = inQ[it[0]];
+    return '<div class="pi' + (n ? ' in' : '') + '"><div class="pt"><b>' + esc(it[1]) + '</b><small>' + esc(it[0]) + (it[2] ? ' · ' + esc(it[2]) : '') + (it[3] ? ' · ' + esc(it[3]) : '') + '</small><small>연단가 ' + won(it[4]) + ' · MRO ' + won(it[7]) + '</small></div><div class="pa">' +
+      (n ? '<span class="qn">' + n + '개 담음</span><button class="btn sm" data-pa="' + esc(it[0]) + '" title="1개 더">＋1</button><button class="btn sm x" data-px="' + esc(it[0]) + '">✕ 취소</button>' : '<button class="btn pri sm" data-pa="' + esc(it[0]) + '">＋ 담기</button>') + '</div></div>'; }).join('') +
+    (L.length > show.length ? '<div class="more"><button class="btn" data-pmore="1">더 보기 (' + (L.length - show.length).toLocaleString('ko-KR') + '개 남음)</button></div>' : '');
+}
+function bindQ() {
+  $('qMode').value = Q.mode; $('qVat').value = Q.vat;
+  $('qMode').onchange = e => { Q.mode = e.target.value; saveQ(); toast('새로 담는 상품부터 이 기준이에요 — 이미 담은 것도 바꾸려면 [전체 품목에 적용]'); };
+  $('qDm').onchange = e => { const v = numv(e.target.value); if (!(v >= 0 && v < 100)) { e.target.value = Q.dm; toast('마진은 0 ~ 99% 사이로 넣어 주세요'); return; } Q.dm = v; saveQ(); toast('기본 마진 ' + v + '% — 이미 담은 것도 바꾸려면 [전체 품목에 적용]'); };
+  $('qApply').onclick = () => { if (!Q.lines.length) { toast('담은 상품이 없어요'); return; } Q.lines.forEach(l => l.p = linePrice(l)); saveQ(); renderQL(); toast('✅ ' + Q.lines.length + '개 품목 단가를 ' + (Q.mode === 'mro' ? 'MRO 판매단가(없으면 원가+' + Q.dm + '%)' : '원가+' + Q.dm + '%') + '로 바꿨어요'); };
+  $('qVat').onchange = e => { Q.vat = e.target.value; saveQ(); renderQL(); };
+  $('qPrint').onclick = () => { if (!Q.lines.length) { toast('담은 상품이 없어요'); return; } window.print(); };
+  let armed = 0; $('qClear').onclick = e => { if (!Q.lines.length && !Q.info.name) return; if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = '한 번 더 누르면 비워요'; setTimeout(() => { if ($('qClear')) $('qClear').textContent = '🗑 비우기'; }, 3000); return; } Q = Object.assign(freshQ(), { mode: Q.mode, dm: Q.dm, vat: Q.vat }); saveQ(); renderQ(); e.target.textContent = '🗑 비우기'; toast('견적서를 비웠어요'); };
+  const QL = $('QL');
+  QL.addEventListener('input', e => {
+    const t = e.target; if (t.dataset.info) { Q.info[t.dataset.info] = t.value; saveQ(); return; }
+    const i = +t.dataset.i, f = t.dataset.f, l = Q.lines[i]; if (!l || !f) return;
+    if (f === 'q') { const v = Math.round(numv(t.value)); if (v >= 1) l.q = v; else return; }
+    else if (f === 'p') l.p = Math.max(0, Math.round(numv(t.value)));
+    else if (f === 'cost') { l.cost = Math.max(0, Math.round(numv(t.value))); const mi = QL.querySelector('[data-f="m"][data-i="' + i + '"]'); if (mi && mi.value.trim() !== '' && l.cost > 0) l.p = pFromM(l.cost, numv(mi.value)); }
+    else if (f === 'm') { if (t.value.trim() === '' || t.value.trim() === '-') return; if (!(l.cost > 0)) { toast('원가를 먼저 넣어 주세요'); return; } const v = numv(t.value); if (v >= 100) return; l.p = pFromM(l.cost, v); }
+    saveQ(); syncRow(i, f); if (f === 'q') renderPL();
+  });
+  QL.addEventListener('change', e => { const t = e.target, i = +t.dataset.i, f = t.dataset.f, l = Q.lines[i]; if (!l || !f) return;
+    if (f === 'q') t.value = l.q; else if (f === 'p') t.value = won0(l.p); else if (f === 'cost') t.value = won0(l.cost); else if (f === 'm') t.value = fmtM(mOf(l.p, l.cost)); });
+  QL.addEventListener('focusin', e => { if (e.target.classList.contains('pr-in')) setTimeout(() => { try { e.target.select(); } catch (er) { } }, 0); });
+  QL.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[data-f]')) e.target.blur(); });
+  QL.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.qd != null) { const l = Q.lines[+b.dataset.qd]; if (!l) return; l.q = Math.max(1, l.q + Number(b.dataset.d)); saveQ(); const inp = QL.querySelector('[data-f="q"][data-i="' + b.dataset.qd + '"]'); if (inp) inp.value = l.q; syncRow(+b.dataset.qd, 'q'); renderPL(); }
+    else if (b.dataset.del != null) { const l = Q.lines[+b.dataset.del]; if (l) { qDel(l.c); toast(l.n + ' 뺐어요'); } }
+    else if (b.dataset.mro != null) { const i = +b.dataset.mro, l = Q.lines[i]; if (l) { l.p = l.mro; saveQ(); syncRow(i, 'x'); } } });
+  const pq = $('pq'); pq.oninput = () => { PK.q = pq.value; PK.show = 120; clearTimeout(pq._t); pq._t = setTimeout(renderPL, 180); };
+  document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PK.tab = b.dataset.pt; PK.cat = ''; PK.show = 120; renderPL(); });
+  $('pchips').onclick = e => { const b = e.target.closest('[data-pc]'); if (!b) return; PK.cat = b.dataset.pc; PK.show = 120; renderPL(); };
+  $('PL').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pa) { const had = Q.lines.some(l => l.c === b.dataset.pa); qAdd(b.dataset.pa); if (!had) { const r = $('QL').querySelector('tr[data-li="' + (Q.lines.length - 1) + '"]'); if (r) r.scrollIntoView({ block: 'nearest' }); } }
+    else if (b.dataset.px) { const l = Q.lines.find(x => x.c === b.dataset.px); qDel(b.dataset.px); if (l) toast(l.n + ' 취소했어요'); }
+    else if (b.dataset.pmore) { PK.show += 200; renderPL(); } };
+}
+function qCsv() {
+  if (!Q.lines.length) { toast('담은 상품이 없어요'); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', T = qTot();
+  const rows = [['No', '품목코드', '품명', '규격', '단위', '수량', '단가', '금액']].concat(Q.lines.map((l, i) => [i + 1, l.c, l.n, l.s, l.u, l.q, l.p, l.p * l.q]), [[], ['', '', '공급가액', '', '', '', '', T.sup], ['', '', '부가세', '', '', '', '', T.vat], ['', '', '합계 (부가세 포함)', '', '', '', '', T.t]]);
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '견적서_' + (Q.info.name || '고객') + '_' + (Q.info.date || todayS()) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">매출현황 · 인테리어 견적과 같은 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
 function bindLogin() { $('loginGo').onclick = async () => { $('lgMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('em').value.trim(), $('pw').value); } catch (e) { $('lgMsg').textContent = '로그인 실패: ' + (e.code || e.message); } }; }
@@ -193,6 +404,7 @@ $('upFile').onchange = async function () {
   } catch (e) { toast('⚠️ 올리지 못했어요: ' + (e.message || e), 5000); }
 };
 $('csvBtn').onclick = () => {
+  if (S.tab === 'q') return qCsv();
   const { L } = view(), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const rows = [['품목코드', '품명', '규격', '단위', '연단가(구매단가)', 'MRO판매단가', '자재그룹명', '동계 분류']].concat(L.map(({ it, w }) => [it[0], it[1], it[2], it[3], it[4], it[7], it[6], w ? W_LABEL[w].replace(/^\S+\s/, '') : '']));
   const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
