@@ -1609,7 +1609,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06p';
+const POS_BUILD = '2026-12-06q';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6765,16 +6765,16 @@ async function p10LiveHtml(fams) {
   const [cur, prv] = await Promise.all([get(ym), get(pym)]);
   const cd = Object.keys(cur).map(Number).sort((a, b) => a - b), last = cd.length ? cd[cd.length - 1] : 0;
   const sum = (days, upTo) => { const o = {}; Object.keys(days).forEach(d => { if (Number(d) > upTo) return; Object.entries(days[d]).forEach(([k, v]) => { const t = o[k] || (o[k] = { q: 0, n: 0, r: 0, t: 0 }); t.q += v.q; t.n += v.n; t.r += v.r; t.t += v.t; }); }); return o; };
-  const A = sum(cur, 31), B = sum(prv, last || 0), W = mtWon, M = ym % 100, PM = pym % 100;
+  const A = sum(cur, 31), B = sum(prv, last || 0), W = mtWon, M = ym % 100, PM = pym % 100, hasB = Object.keys(prv).some(d => Number(d) <= last);
   let h = '<h3 class="ea-h">📈 실시간 · ' + M + '월 1~' + (last || 0) + '일 (판매 자료 올릴 때마다 자동 반영)</h3>';
   if (!last) return h + '<p class="muted">' + M + '월 판매 자료가 아직 반영되지 않았어요. 업로드 탭에서 POS 실시간 판매 원본을 올리면 여기 채워져요.</p>';
   const row = f => { const a = A[f.k] || { q: 0, n: 0, r: 0, t: 0 }, b = B[f.k] || { n: 0 }, ch = b.n ? a.n / b.n - 1 : null;
-    return { c: [esc(f.nm), W(a.n), a.t.toLocaleString('ko-KR'), a.n ? Math.round(a.r / a.n * 100) + '%' : '-', W(b.n), ch == null ? '-' : '<span class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + Math.round(ch * 100) + '%</span>'] }; };
+    return { c: [esc(f.nm), W(a.n), a.t.toLocaleString('ko-KR'), a.n ? Math.round(a.r / a.n * 100) + '%' : '-', hasB ? W(b.n) : '<span class="muted">자료 없음</span>', !hasB || ch == null ? '-' : '<span class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + Math.round(ch * 100) + '%</span>'] }; };
   const tb = (title, list) => '<p style="margin:10px 0 4px"><b>' + title + '</b></p><div class="rpt-tw"><table class="rpt-t"><thead><tr><th>묶음</th><th>' + M + '월 매출</th><th>영수증</th><th>매총율</th><th>' + PM + '월 같은 기간(1~' + last + '일)</th><th>증감</th></tr></thead><tbody>' +
     list.map(f => '<tr>' + row(f).c.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   const g1 = fams.filter(f => f.grp === '10대'), g2 = fams.filter(f => f.grp === '후보'), g3 = fams.filter(f => f.grp !== '10대' && f.grp !== '후보');
   const tot = list => list.reduce((s, f) => s + ((A[f.k] || {}).n || 0), 0), totB = list => list.reduce((s, f) => s + ((B[f.k] || {}).n || 0), 0);
-  h += '<p class="muted" style="margin:0">마지막 반영 ' + M + '/' + last + ' · 10대 합계 <b>' + W(tot(g1)) + '</b> (' + PM + '월 같은 기간 ' + W(totB(g1)) + ') · 후보 10개 합계 <b>' + W(tot(g2)) + '</b> (' + PM + '월 ' + W(totB(g2)) + ')</p>';
+  h += '<p class="muted" style="margin:0">마지막 반영 ' + M + '/' + last + ' · 10대 합계 <b>' + W(tot(g1)) + '</b>' + (hasB ? ' (' + PM + '월 같은 기간 ' + W(totB(g1)) + ')' : '') + ' · 후보 10개 합계 <b>' + W(tot(g2)) + '</b>' + (hasB ? ' (' + PM + '월 ' + W(totB(g2)) + ')' : '') + (hasB ? '' : ' · ' + PM + '월 같은 기간 판매 원본이 없어 비교는 다음 달부터') + '</p>';
   h += tb('지금 10대 상품', g1) + tb('추가 후보 10개', g2) + (g3.length ? tb('참고', g3) : '');
   return h + '<p class="muted" style="margin:4px 0 0">매출 · 마진은 VAT 별도. 영수증 = 그 묶음 상품이 들어간 판매 건수. 아래는 처음 분석한 내용(고정)입니다.</p>';
 }
