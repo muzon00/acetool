@@ -1572,7 +1572,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-06b';
+const POS_BUILD = '2026-12-06c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4797,14 +4797,22 @@ async function renderPlanReq() {
   catch (e) { box.innerHTML = /permission/i.test(e.message) ? '<div class="card muted" style="padding:10px 14px">📨 담당자 입력을 쓰려면 Firestore 규칙에 pos_plan_req 자리를 넣어 주세요.</div>' : ''; return; }
   const PROB = { fix: '확정', high: '거의 확실', mid: '반반 (확정 아님으로 들어가요)' };
   L.sort((a, b) => a.d - b.d);
+  let names = []; try { const r = await getDoc(doc(db, 'pos_pub', 'staff')); names = r.exists() ? (r.data().names || []) : []; } catch (e) { }
   box.innerHTML = '<div class="card"><div class="bk-h"><h2>📨 담당자가 보낸 예정 매출 ' + (L.length ? '<span class="tag admin">' + L.length + '건 확인 전</span>' : '') + '</h2><span class="muted" style="font-size:.85em">담당자 입력 주소: <b>acetool.site/pos/plan.html</b></span></div>' +
-    (L.length ? table(['예정일', '거래처', '담당', '금액', '확실도 · 메모', ''], L.map(x => [mdLabel(x.d), esc(x.cust), esc(x.mgr), '<b>' + krw(x.amt) + '</b>', esc(PROB[x.prob] || '') + (x.memo ? '<br><small class="muted">' + esc(x.memo) + '</small>' : ''),
+    (L.length ? table(['예정일', '거래처', '담당', '금액', '확실도 · 메모', ''], L.map(x => [mdLabel(x.d), esc(x.cust), esc(x.mgr), '<b>' + krw(x.amt) + '</b>', esc(PROB[x.prob] || '') + (x.memo ? '<br><small class="muted">' + esc(x.memo) + '</small>' : '') + (x.uid === 'open' ? '<br><small class="muted">로그인 없이 보냄</small>' : ''),
       '<button class="btn primary sm" type="button" data-rq-ok="' + x.id + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + x.id + '">반려</button>']))
-      : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 위 주소에서 보내면 여기에 모여요 (계정은 로그인 계정 탭에서 "외판 담당"으로 등록).</p>') + '</div>';
+      : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 위 주소에서 이름을 고르고 보내면 여기에 모여요 (로그인 필요 없음).</p>') +
+    '<details style="margin-top:10px"><summary class="muted">👥 입력 화면 담당자 이름 목록 (' + names.length + '명)</summary><p class="muted" style="margin:6px 0">쉼표로 나눠 적으세요. 이 이름들만 고를 수 있고, 주소를 아는 누구나 볼 수 있으니 이름만 적으세요.</p>' +
+    '<div class="row" style="align-items:center"><input type="text" id="rqNames" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
+  $('rqNamesSave').addEventListener('click', async () => {
+    const v = [...new Set($('rqNames').value.split(/[,\n]/).map(x => cleanText(x, 30)).filter(Boolean))].slice(0, 40);
+    try { await setDoc(doc(db, 'pos_pub', 'staff'), { names: v, updatedAt: serverTimestamp() }); toast('담당자 이름 ' + v.length + '명 저장'); renderPlanReq(); }
+    catch (e) { toast('저장 실패: ' + errMsg(e) + (/permission|권한/i.test(errMsg(e)) ? ' (Firestore 규칙에 pos_pub 추가 필요)' : '')); }
+  });
   box.querySelectorAll('[data-rq-ok]').forEach(b => b.addEventListener('click', async () => {
     const x = L.find(y => y.id === b.dataset.rqOk); if (!x) return; b.disabled = true;
     try {
-      const ref = await addDoc(collection(db, C.plans), Object.assign({ d: x.d, cust: cleanText(x.cust, 80), mgr: cleanText(x.mgr, 30), amt: Math.round(x.amt), prob: x.prob || 'fix', memo: cleanText(x.memo || '', 200), st: 'open', doneBy: '', matched: 0, at: serverTimestamp(), by: (S.user.email || '') + ' (담당자 ' + (x.email || '') + ')' }, x.prob === 'mid' ? { unc: true } : {}));
+      const ref = await addDoc(collection(db, C.plans), Object.assign({ d: x.d, cust: cleanText(x.cust, 80), mgr: cleanText(x.mgr, 30), amt: Math.round(x.amt), prob: x.prob || 'fix', memo: cleanText(x.memo || '', 200), st: 'open', doneBy: '', matched: 0, at: serverTimestamp(), by: (S.user.email || '') + ' (담당자 ' + (x.email || x.mgr || '') + ')' }, x.prob === 'mid' ? { unc: true } : {}));
       await setDoc(doc(db, 'pos_plan_req', x.id), { st: 'ok', plan: ref.id, doneAt: serverTimestamp() }, { merge: true });
       await rebuildPlanSum(); toast('✅ ' + x.cust + ' ' + krw(x.amt) + ' 예정 매출에 넣었어요'); loadPlansTab();
     } catch (e) { b.disabled = false; toast('반영 실패: ' + errMsg(e)); }

@@ -10,7 +10,7 @@
 <title>예정 매출 입력 · ACE 일산</title>
 <meta name="theme-color" content="#1d3557">
 <style>
-/* 📨 외판 담당자용 예정 매출 입력 — 담당자가 받은 견적 · 발주를 적으면 점장님이 매출현황 › 예정 매출에서 확인하고 반영 */
+/* 📨 담당자용 예정 매출 입력 (로그인 없음, 이름 선택) — 담당자가 받은 견적 · 발주를 적으면 점장님이 매출현황 › 예정 매출에서 확인하고 반영 */
 :root { --navy: #1d3557; --ink: #172033; --ink2: #4d586b; --ink3: #8a94a6; --line: #dfe4ec; --bg: #eef1f5; --ok: #1f7a4d; --bad: #b3261e; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
@@ -42,87 +42,74 @@ textarea { min-height: 64px; resize: vertical; }
 </style>
 </head>
 <body>
-<div class="top"><h1>📨 예정 매출 입력 · 일산점</h1><button type="button" id="out" class="hide">로그아웃</button></div>
+<div class="top"><h1>📨 예정 매출 입력 · 일산점</h1></div>
 <div class="wrap">
-  <div class="card" id="vLogin">
-    <h2>🔑 로그인</h2>
-    <p class="read" style="margin-top:0">점장님이 만들어 준 계정으로 로그인하세요.</p>
-    <label>이메일</label><input id="em" type="email" autocomplete="username">
-    <label>비밀번호</label><input id="pw" type="password" inputmode="numeric" autocomplete="current-password">
-    <button class="btn" type="button" id="go">로그인</button>
-    <div class="msg" id="lMsg"></div>
-  </div>
-  <div id="vMain" class="hide">
+  <div id="vMain">
     <div class="card">
       <h2>✍️ 새 예정 매출</h2>
-      <p class="read" style="margin-top:0">받은 견적 · 발주 · 납품 예정을 적어 주세요. <b>점장님이 확인하면</b> 매출현황의 예정 매출 · 월 전망에 들어가요.</p>
+      <p class="read" style="margin-top:0">로그인 없이 <b>내 이름만 고르고</b> 적으면 돼요. 받은 견적 · 발주 · 납품 예정을 적어 주세요. <b>점장님이 확인하면</b> 매출현황의 예정 매출 · 월 전망에 들어가요.</p>
       <label>예정일 (매출이 들어올 날)</label><input id="d" type="date">
       <label>거래처</label><input id="cust" maxlength="60" placeholder="예: ○○건설">
       <label>금액 (VAT 별도)</label><input id="amt" inputmode="numeric" placeholder="예: 15000000">
       <div class="read" id="amtRead"></div>
       <div class="chips" id="chips"></div>
-      <label>담당자</label><input id="mgr" maxlength="30" placeholder="내 이름">
+      <label>담당자 (내 이름)</label><select id="mgr"><option value="">불러오는 중…</option></select>
       <label>확실한 정도</label><select id="prob"><option value="fix">확정 (발주 · 계약됨)</option><option value="high">거의 확실</option><option value="mid">반반</option></select>
       <label>메모 (선택)</label><textarea id="memo" maxlength="200" placeholder="예: 1차 납품분 · 잔금은 다음 달"></textarea>
       <button class="btn" type="button" id="add">보내기</button>
       <div class="msg" id="aMsg"></div>
     </div>
     <div class="card">
-      <h2>📋 내가 보낸 것</h2>
+      <h2>📋 이 폰에서 보낸 것</h2>
       <div class="list" id="list"><p class="read">불러오는 중…</p></div>
     </div>
   </div>
 </div>
 <script type="module">
+/* 로그인 없이: 이름은 pos_pub/staff(관리자가 정함)에서 고르고, pos_plan_req에 uid 'open'으로 보냄. 읽기는 안 됨(관리자만) → 보낸 기록은 이 기기에만 남김 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, addDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, addDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6' });
-const auth = getAuth(app), db = getFirestore(app);
+const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const krw = n => { n = Math.round(n || 0); if (n >= 1e8) return (n / 1e8).toFixed(n % 1e8 ? 2 : 0).replace(/\.?0+$/, '') + '억원'; if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만원'; return n.toLocaleString('ko-KR') + '원'; };
 const PROB = { fix: '확정', high: '거의 확실', mid: '반반' };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-let me = null;
+const LS = 'plan.sent';
+const sent = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } };
 $('d').value = today();
 const read = () => { const v = Number(String($('amt').value).replace(/[^\d]/g, '')); $('amtRead').textContent = v ? '= ' + krw(v) + ' (' + v.toLocaleString('ko-KR') + '원)' : ''; };
 $('amt').addEventListener('input', read);
 $('chips').innerHTML = [[1e8, '+1억'], [1e7, '+1천만'], [1e6, '+100만'], [0, '지우기']].map(([v, l]) => '<button type="button" data-v="' + v + '">' + l + '</button>').join('');
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = Number(b.dataset.v); $('amt').value = v ? (Number(String($('amt').value).replace(/[^\d]/g, '')) || 0) + v : ''; read(); });
-try { $('mgr').value = localStorage.getItem('plan.mgr') || ''; } catch (e) { }
-$('go').addEventListener('click', async () => { $('lMsg').className = 'msg'; $('lMsg').textContent = '로그인 중…'; try { await signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); $('pw').value = ''; } catch (e) { $('lMsg').className = 'msg bad'; $('lMsg').textContent = '이메일 · 비밀번호를 확인해 주세요'; } });
-$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
-$('out').addEventListener('click', () => signOut(auth));
-async function loadList() {
-  try {
-    const s = await getDocs(query(collection(db, 'pos_plan_req'), where('uid', '==', me.uid))); const L = []; s.forEach(x => L.push(Object.assign({ id: x.id }, x.data())));
-    L.sort((a, b) => b.d - a.d);
-    $('list').innerHTML = L.length ? L.slice(0, 40).map(x => '<div class="it"><div class="m"><b>' + esc(x.cust) + '</b> · ' + krw(x.amt) + ' <span class="tag ' + (x.st === 'ok' ? 'ok' : x.st === 'no' ? 'no' : 'new') + '">' + (x.st === 'ok' ? '✅ 반영됨' : x.st === 'no' ? '❌ 반려' : '⏳ 확인 전') + '</span><small>' + String(x.d).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') + ' · ' + (PROB[x.prob] || '') + (x.memo ? ' · ' + esc(x.memo) : '') + (x.note ? ' · 점장님: ' + esc(x.note) : '') + '</small></div>' + (x.st === 'new' ? '<button class="x" type="button" data-del="' + x.id + '">취소</button>' : '') + '</div>').join('') : '<p class="read">아직 보낸 예정 매출이 없어요.</p>';
-    $('list').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => { if (!confirm('이 예정 매출을 취소할까요?')) return; try { await deleteDoc(doc(db, 'pos_plan_req', b.dataset.del)); loadList(); } catch (e) { alert('취소 실패: ' + e.message); } }));
-  } catch (e) { $('list').innerHTML = '<p class="msg bad">목록을 불러오지 못했어요 (' + esc(e.code || e.message) + ')</p>'; }
+async function loadNames() {
+  let names = [];
+  try { const r = await getDoc(doc(db, 'pos_pub', 'staff')); names = r.exists() ? (r.data().names || []) : []; } catch (e) { }
+  const last = (() => { try { return localStorage.getItem('plan.mgr') || ''; } catch (e) { return ''; } })();
+  $('mgr').innerHTML = names.length ? '<option value="">— 이름을 고르세요 —</option>' + names.map(n => '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>').join('') : '<option value="">이름 목록이 아직 없어요 (점장님께 문의)</option>';
+}
+function loadList() {
+  const L = sent();
+  $('list').innerHTML = L.length ? L.slice(0, 30).map(x => '<div class="it"><div class="m"><b>' + esc(x.cust) + '</b> · ' + krw(x.amt) + ' <span class="tag new">보냄</span><small>' + String(x.d).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') + ' · ' + esc(x.mgr) + ' · ' + (PROB[x.prob] || '') + (x.memo ? ' · ' + esc(x.memo) : '') + '</small></div></div>').join('') + '<p class="read">반영 · 반려는 점장님이 매출현황에서 해요. 잘못 보냈으면 점장님께 말해 주세요.</p>' : '<p class="read">아직 보낸 것이 없어요.</p>';
 }
 $('add').addEventListener('click', async () => {
   const m = $('aMsg'); m.className = 'msg bad';
-  const d = Number(($('d').value || '').replace(/-/g, '')), cust = $('cust').value.trim().slice(0, 60), amt = Number(String($('amt').value).replace(/[^\d]/g, '')), mgr = $('mgr').value.trim().slice(0, 30);
+  const d = Number(($('d').value || '').replace(/-/g, '')), cust = $('cust').value.trim().slice(0, 60), amt = Number(String($('amt').value).replace(/[^\d]/g, '')), mgr = $('mgr').value;
+  if (!mgr) { m.textContent = '내 이름을 골라 주세요'; return; }
   if (!d) { m.textContent = '예정일을 넣어 주세요'; return; }
   if (!cust) { m.textContent = '거래처를 넣어 주세요'; return; }
   if (!(amt > 0 && amt < 1e11)) { m.textContent = '금액을 넣어 주세요'; return; }
-  if (!mgr) { m.textContent = '담당자 이름을 넣어 주세요'; return; }
   $('add').disabled = true; m.className = 'msg'; m.textContent = '보내는 중…';
+  const x = { d, cust, amt, mgr, prob: $('prob').value, memo: $('memo').value.trim().slice(0, 200) };
   try {
-    await addDoc(collection(db, 'pos_plan_req'), { d, cust, amt, mgr, prob: $('prob').value, memo: $('memo').value.trim().slice(0, 200), st: 'new', uid: me.uid, email: me.email || '', at: serverTimestamp() });
-    try { localStorage.setItem('plan.mgr', mgr); } catch (e) { }
+    await addDoc(collection(db, 'pos_plan_req'), Object.assign({}, x, { st: 'new', uid: 'open', email: '', at: serverTimestamp() }));
+    try { localStorage.setItem('plan.mgr', mgr); localStorage.setItem(LS, JSON.stringify([x].concat(sent()).slice(0, 30))); } catch (e) { }
     m.className = 'msg ok'; m.textContent = '✅ 보냈어요 — 점장님이 확인하면 반영돼요'; $('cust').value = ''; $('amt').value = ''; $('memo').value = ''; read(); loadList();
-  } catch (e) { m.className = 'msg bad'; m.textContent = '보내지 못했어요: ' + (/permission/i.test(e.message) ? '이 계정은 아직 권한이 없어요 (점장님께 문의)' : e.message); }
+  } catch (e) { m.className = 'msg bad'; m.textContent = '보내지 못했어요: ' + (/permission/i.test(e.message) ? '입력 내용을 확인하거나 점장님께 문의해 주세요' : e.message); }
   $('add').disabled = false;
 });
-onAuthStateChanged(auth, async u => {
-  me = u; $('out').classList.toggle('hide', !u); $('vLogin').classList.toggle('hide', !!u); $('vMain').classList.toggle('hide', !u);
-  if (!u) return;
-  try { const r = await getDoc(doc(db, 'pos_roles', u.uid)); if (!r.exists()) { $('vMain').innerHTML = '<div class="card"><b>이 계정은 아직 권한이 없어요.</b><p class="read">점장님께 매출현황 › 로그인 계정에서 "외판 담당"으로 등록해 달라고 해 주세요.</p></div>'; return; } const nm = r.data().name; if (nm && !$('mgr').value) $('mgr').value = nm; } catch (e) { }
-  loadList();
-});
+loadNames(); loadList();
 </script>
 </body>
 </html>
