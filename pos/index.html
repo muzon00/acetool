@@ -1622,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07n';
+const POS_BUILD = '2026-12-08a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8725,11 +8725,27 @@ function renderWk() {
       ($('wkMemo').value.trim() ? '\n\n이번 주 할 일\n' + actLines($('wkMemo').value).map(t => '· ' + t).join('\n') : '');
     try { await navigator.clipboard.writeText(txt); toast('📋 복사했어요 — 화상회의 채팅 · 카톡에 붙여 넣으세요'); } catch (e) { prompt('복사해서 쓰세요', txt); }
   });
-  $('wkPrint').addEventListener('click', () => {
-    const t = $('wkMemo'), pv = t.nextElementSibling; if (pv) pv.textContent = t.value.trim() ? '📝 ' + t.value : '';
-    document.body.classList.add('mt-printing');
-    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50);
-  });
+  $('wkPrint').addEventListener('click', () => wkPrintNow());
+}
+/* 🖨 주간 회의 인쇄: 화면을 복사해 인쇄 전용 칸(#printArea)에만 담아 인쇄 — 앱 화면 · 메뉴 · 입력칸은 빼고, 적어 둔 답 · 메모는 글로.
+   (인쇄 창이 늦게 뜨는 브라우저에서도 끝날 때까지(afterprint) 그대로 유지) */
+function wkPrintNow() {
+  const src = $('a-wk'); if (!src) return;
+  const c = src.cloneNode(true); c.removeAttribute('id'); c.className = 'wkp';
+  /* 입력칸 → 글 */
+  const orig = src.querySelectorAll('textarea'); c.querySelectorAll('textarea').forEach((t, i) => { const v = (orig[i] && orig[i].value || '').trim(); if (v) { const d = document.createElement('div'); d.className = 'wkp-ans'; d.textContent = '✍️ ' + v; t.replaceWith(d); } else t.remove(); });
+  c.querySelectorAll('.mt-pv').forEach(e => e.remove());
+  c.querySelectorAll('button, input, select, label.mn-drop, .wk-note-add, .wk-more, .mn-tr, .mn-draft, details:not([open])').forEach(e => e.remove());
+  c.querySelectorAll('.mt-np').forEach(e => { if (!e.classList.contains('card')) e.remove(); });
+  c.querySelectorAll('[style*="display:none"], .hide').forEach(e => e.remove());
+  let area = $('printArea'); if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
+  area.innerHTML = '<style>@page { size: A4 portrait; margin: 9mm; } #printArea .wkp { font-size: 11px; line-height: 1.45; color: #111827; } #printArea .wkp .card { border: 1px solid #c9ced6 !important; border-radius: 6px; box-shadow: none !important; padding: 6px 9px !important; margin: 0 0 6px !important; break-inside: auto !important; background: #fff !important; } #printArea .wkp h2 { font-size: 13px; margin: 0 0 4px; break-after: avoid; } #printArea .wkp h3 { font-size: 11.5px; margin: 5px 0 2px; break-after: avoid; } #printArea .wkp table { width: 100%; border-collapse: collapse; font-size: 10.5px; } #printArea .wkp td, #printArea .wkp th { padding: 3px 5px; } #printArea .wkp tr, #printArea .wkp li, #printArea .wk-q, #printArea .wk-pi { break-inside: avoid; } #printArea .wkp .wkp-ans { background: #f3f6fb; border-radius: 4px; padding: 2px 6px; margin-top: 2px; } #printArea .wkp .wk-q { padding: 4px 0; } #printArea .wkp .wk-prep { display: block; } #printArea .wkp .wk-pi { padding: 2px 0; }</style>' +
+    '<div class="wkp-title" style="font-size:15px;font-weight:800;margin:0 0 6px">일산점 주간 회의 자료 <small style="font-weight:600;color:#6b7280">' + dLabel(todayInt()) + ' 출력</small></div>';
+  area.appendChild(c);
+  document.body.classList.add('mt-printing', 'tp-printing');
+  const done = () => { document.body.classList.remove('mt-printing', 'tp-printing'); area.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.print(), 80);
 }
 /* ❓ 예상 질문 · 답 준비: ① 지난 회의에서 진행자가 늘 묻는 것(숫자는 자동 답) ② 회의록의 못 한 할 일 · 계속 볼 문제 ③ 회의록에 적어 둔 예상 질문
    답은 pos_config/meet { 'w'+회의날짜: { qa: { 질문해시: 답 } } } */
