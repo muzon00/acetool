@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07e';
+const POS_BUILD = '2026-12-07f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6032,20 +6032,24 @@ function renderBPlan() {
    연간 매출 합계는 본사안과 같음. 달마다 본사안의 매총율 · 내판/외판 비율 · 판관비는 그대로 씀. 본사안은 바꾸지 않음(화면 계산만) */
 const bpAdjKey = Y => 'pos.bpAdj.' + Y;
 function bpAdjPick(Y) { try { const v = JSON.parse(localStorage.getItem(bpAdjKey(Y)) || 'null'); if (Array.isArray(v)) return v; } catch (e) { } return [0, 2, 7, 8]; }
-function bpAdjCalc(P, pick) {
-  const t = P.rows.tot, s0 = t.s, tot = bpSum(s0), avg = tot / 12, M = 1e6;
-  const hv = pick.filter(k => s0[k] > avg).sort((a, b) => a - b);
+/* 달마다 '여기까지 낮추기' 금액을 직접 정할 수 있음 (없으면 연평균) — 이 기기에만 저장 (회사 숫자라 코드에 안 넣음) */
+const bpAdjCapKey = Y => 'pos.bpAdjCap.' + Y;
+function bpAdjCap(Y) { try { const v = JSON.parse(localStorage.getItem(bpAdjCapKey(Y)) || 'null'); if (v && typeof v === 'object') return v; } catch (e) { } return {}; }
+function bpAdjCalc(P, pick, cap) {
+  const t = P.rows.tot, s0 = t.s, tot = bpSum(s0), avg = tot / 12, M = 1e6; cap = cap || {};
+  const lv = k => Math.round((cap[k] > 0 ? cap[k] : avg) / M) * M;
+  const hv = pick.filter(k => s0[k] > lv(k)).sort((a, b) => a - b);
   const rc = [...Array(12).keys()].filter(k => !pick.includes(k) && s0[k] < avg);
   if (!hv.length || !rc.length) return { hv, rc, avg, s: s0.slice(), ex: 0 };
   const s = s0.slice(); let ex = 0;
-  hv.forEach(k => { const v = Math.round(avg / M) * M; ex += s0[k] - v; s[k] = v; });
+  hv.forEach(k => { const v = lv(k); ex += s0[k] - v; s[k] = v; });
   const share = Math.round(ex / rc.length / M) * M;
   rc.forEach(k => { s[k] = s0[k] + share; });
   s[rc[0]] += tot - bpSum(s);   /* 반올림 차이는 첫 달에 → 연간 합계는 본사안과 똑같이 */
   return { hv, rc, avg, s, ex, share };
 }
 function bpAdjHtml(P, B) {
-  const Y = P.year, Rw = P.rows, t = Rw.tot, pick = bpAdjPick(Y), A = bpAdjCalc(P, pick), M12 = [...Array(12).keys()];
+  const Y = P.year, Rw = P.rows, t = Rw.tot, pick = bpAdjPick(Y), cap = bpAdjCap(Y), A = bpAdjCalc(P, pick, cap), M12 = [...Array(12).keys()];
   const rate = k => t.s[k] ? t.g[k] / t.s[k] : 0, nr = k => Rw.n && Rw.o && t.s[k] ? Rw.n.s[k] / t.s[k] : null;
   const g2 = M12.map(k => A.s[k] * rate(k)), op2 = t.x ? M12.map(k => g2[k] - t.x[k]) : null;
   const S0 = bpSum(t.s), G0 = bpSum(t.g), G2 = bpSum(g2);
@@ -6063,8 +6067,9 @@ function bpAdjHtml(P, B) {
   const chips = M12.map(k => '<button type="button" data-bpadj="' + k + '"' + (pick.includes(k) ? ' class="on"' : '') + '>' + (k + 1) + '월</button>').join('');
   const ok = A.hv.length && A.rc.length;
   return '<div class="card" data-sec="조정안"><h2>📐 조정 요청안 · 몰린 달 부담 덜기 <span class="tag admin">본사안은 그대로</span></h2>' +
-    '<p class="muted" style="margin-top:0">고른 달 중 연평균(' + eok(A.avg) + ')보다 높은 달을 <b>연평균으로 낮추고</b>, 줄인 금액을 <b>연평균보다 낮은 나머지 달에 똑같이</b> 나눠요. 연간 매출 합계는 본사안과 같아요. 달마다 매총율 · 내판/외판 비율 · 판관비는 본사안 그대로예요.</p>' +
+    '<p class="muted" style="margin-top:0">고른 달 중 연평균(' + eok(A.avg) + ')보다 높은 달을 <b>연평균(또는 직접 넣은 금액)으로 낮추고</b>, 줄인 금액을 <b>연평균보다 낮은 나머지 달에 똑같이</b> 나눠요. 연간 매출 합계는 본사안과 같아요. 달마다 매총율 · 내판/외판 비율 · 판관비는 본사안 그대로예요.</p>' +
     '<div class="chips" style="margin:6px 0 10px">부담을 덜 달: ' + chips + '</div>' +
+    (pick.length ? '<div class="chips" style="margin:0 0 10px;align-items:center">여기까지 낮추기: ' + pick.slice().sort((a, b) => a - b).map(k => '<label style="display:inline-flex;gap:4px;align-items:center">' + (k + 1) + '월 <input data-bpcap="' + k + '" inputmode="decimal" style="width:64px" value="' + (cap[k] > 0 ? Math.round(cap[k] / 1e6) / 100 : '') + '" placeholder="' + (Math.round(A.avg / 1e6) / 100) + '">억</label>').join(' ') + ' <span class="muted">비우면 연평균</span></div>' : '') +
     (ok ? '<div class="banner ok">' + A.hv.map(k => (k + 1) + '월').join(' · ') + '에서 <b>' + eok(A.ex) + '</b> 줄임 → ' + A.rc.map(k => (k + 1) + '월').join(' · ') + '에 <b>' + eok(A.share) + '씩</b> 더함 · 연간 매출 ' + eok(S0) + ' 그대로 · 매총이익 ' + eok(G2) + (Math.abs(G2 - G0) < 5e5 ? ' (본사안과 같음)' : ' (본사안 ' + eok(G0) + ', ' + (G2 - G0 >= 0 ? '+' : '−') + eok(Math.abs(G2 - G0)) + ')') + '</div>'
       : '<div class="banner warn">고른 달 중 연평균보다 높은 달이 없거나, 나눠 받을 달이 없어요.</div>') +
     '<div class="bp-h"><table>' + tb + '</table></div>' +
@@ -6072,7 +6077,7 @@ function bpAdjHtml(P, B) {
 }
 /* 조정안의 내판 · 외판 · NB/PB: 달마다 본사안의 구분별 비중 · 매총율을 그대로 써서 조정안 매출을 나눔 */
 function bpAdjSegHtml(P) {
-  const Y = P.year, Rw = P.rows, t = Rw.tot, A = bpAdjCalc(P, bpAdjPick(Y)), M12 = [...Array(12).keys()];
+  const Y = P.year, Rw = P.rows, t = Rw.tot, A = bpAdjCalc(P, bpAdjPick(Y), bpAdjCap(Y)), M12 = [...Array(12).keys()];
   if (!A.hv.length || !A.rc.length) return '';
   const seg = k => { const r = Rw[k]; if (!r) return null; const s2 = M12.map(m => t.s[m] ? A.s[m] * (r.s[m] || 0) / t.s[m] : 0); const g2 = M12.map(m => r.s[m] ? s2[m] * (r.g[m] || 0) / r.s[m] : 0); return { s2, g2, r }; };
   const keys = BP_KEYS.filter(([k]) => Rw[k]), S2 = bpSum(A.s);
@@ -6088,7 +6093,7 @@ function bpAdjSegHtml(P) {
     '<h3 style="margin:14px 0 6px">월별 (조정안)</h3><div class="bp-h"><table>' + tb + '</table></div></div>';
 }
 function bpAdjText(P) {
-  const Y = P.year, t = P.rows.tot, A = bpAdjCalc(P, bpAdjPick(Y)), w = v => (v / 1e8).toFixed(2) + '억';
+  const Y = P.year, t = P.rows.tot, A = bpAdjCalc(P, bpAdjPick(Y), bpAdjCap(Y)), w = v => (v / 1e8).toFixed(2) + '억';
   const L = [Y + '년 일산점 월별 매출 목표 조정 요청 (연간 합계 ' + w(bpSum(t.s)) + ' 그대로)', ''];
   L.push('■ 낮춤: ' + A.hv.map(k => (k + 1) + '월 ' + w(t.s[k]) + ' → ' + w(A.s[k]) + ' (−' + w(t.s[k] - A.s[k]) + ')').join(', '));
   L.push('■ 올림: ' + A.rc.map(k => (k + 1) + '월 ' + w(t.s[k]) + ' → ' + w(A.s[k])).join(', ') + ' (각 +' + w(A.share) + ')');
@@ -6100,6 +6105,12 @@ function bpAdjBind(P) {
   document.querySelectorAll('[data-bpadj]').forEach(b => b.addEventListener('click', () => {
     const k = Number(b.dataset.bpadj), cur = bpAdjPick(P.year), nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
     try { localStorage.setItem(bpAdjKey(P.year), JSON.stringify(nx)); } catch (e) { }
+    const y = window.scrollY; renderBPlan(); window.scrollTo(0, y);
+  }));
+  document.querySelectorAll('[data-bpcap]').forEach(i => i.addEventListener('change', () => {
+    const cap = bpAdjCap(P.year), k = i.dataset.bpcap, v = Number(String(i.value).replace(/[^\d.]/g, ''));
+    if (v > 0) cap[k] = Math.round(v * 1e8); else delete cap[k];
+    try { localStorage.setItem(bpAdjCapKey(P.year), JSON.stringify(cap)); } catch (e) { }
     const y = window.scrollY; renderBPlan(); window.scrollTo(0, y);
   }));
   const c = $('bpAdjCopy'); if (c) c.addEventListener('click', async () => { const txt = bpAdjText(P); try { await navigator.clipboard.writeText(txt); toast('📋 조정 요청 글을 복사했어요'); } catch (e) { prompt('복사해서 쓰세요', txt); } });
