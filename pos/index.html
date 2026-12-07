@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07f';
+const POS_BUILD = '2026-12-07g';
 (function () {
   let shown = false;
   const check = async () => {
@@ -6073,7 +6073,7 @@ function bpAdjHtml(P, B) {
     (ok ? '<div class="banner ok">' + A.hv.map(k => (k + 1) + '월').join(' · ') + '에서 <b>' + eok(A.ex) + '</b> 줄임 → ' + A.rc.map(k => (k + 1) + '월').join(' · ') + '에 <b>' + eok(A.share) + '씩</b> 더함 · 연간 매출 ' + eok(S0) + ' 그대로 · 매총이익 ' + eok(G2) + (Math.abs(G2 - G0) < 5e5 ? ' (본사안과 같음)' : ' (본사안 ' + eok(G0) + ', ' + (G2 - G0 >= 0 ? '+' : '−') + eok(Math.abs(G2 - G0)) + ')') + '</div>'
       : '<div class="banner warn">고른 달 중 연평균보다 높은 달이 없거나, 나눠 받을 달이 없어요.</div>') +
     '<div class="bp-h"><table>' + tb + '</table></div>' +
-    (ok ? '<p style="margin:10px 0 0"><button class="btn" type="button" id="bpAdjCopy">📋 조정 요청 글 복사</button> <span class="muted">본사에 보낼 요청 글(달별 본사안 → 조정안)을 복사해요.</span></p>' : '') + '</div>';
+    (ok ? '<p style="margin:10px 0 0"><button class="btn" type="button" id="bpAdjCopy">📋 조정 요청 글 복사</button> <button class="btn primary" type="button" id="bpAdjXlsx">📥 엑셀로 받기</button> <span class="muted">본사에 보낼 요청 글 · 엑셀(달별 본사안 → 조정안, 구분별 · 매총이익 · 영업이익)을 만들어요.</span></p>' : '') + '</div>';
 }
 /* 조정안의 내판 · 외판 · NB/PB: 달마다 본사안의 구분별 비중 · 매총율을 그대로 써서 조정안 매출을 나눔 */
 function bpAdjSegHtml(P) {
@@ -6101,6 +6101,56 @@ function bpAdjText(P) {
   L.push('', '월별 조정안: ' + A.s.map((v, k) => (k + 1) + '월 ' + w(v)).join(' / '));
   return L.join('\n');
 }
+/* 📥 조정안 엑셀 (본사 전달용): 시트1 월별 본사안 → 조정안 · 차이 · 구분별 · 매총이익 · 판관비 · 영업이익, 시트2 구분별 연간. 단위 원, 합계 · 차이는 수식 */
+async function bpAdjXlsx(P) {
+  const EJ = await loadExcelJs();
+  const Y = P.year, Rw = P.rows, t = Rw.tot, A = bpAdjCalc(P, bpAdjPick(Y), bpAdjCap(Y)), M12 = [...Array(12).keys()];
+  if (!A.hv.length || !A.rc.length) { toast('조정할 달이 없어요'); return; }
+  const rate = k => t.s[k] ? t.g[k] / t.s[k] : 0, R0 = v => Math.round(v || 0);
+  const seg = k => { const r = Rw[k]; if (!r) return null; const s2 = M12.map(m => t.s[m] ? A.s[m] * (r.s[m] || 0) / t.s[m] : 0); return { r, s2, g2: M12.map(m => r.s[m] ? s2[m] * (r.g[m] || 0) / r.s[m] : 0) }; };
+  const g2 = M12.map(k => A.s[k] * rate(k)), op2 = t.x ? M12.map(k => g2[k] - t.x[k]) : null;
+  const wb = new EJ.Workbook(), ws = wb.addWorksheet('월별 조정안', { views: [{ state: 'frozen', xSplit: 1, ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
+  const thin = { style: 'thin', color: { argb: 'FF999999' } }, bd = { top: thin, left: thin, bottom: thin, right: thin };
+  const C = n => String.fromCharCode(65 + n), NUM = '#,##0;[Red]-#,##0', PCT = '0.0%';
+  ws.columns = [{ width: 20 }].concat(M12.map(() => ({ width: 14 })), [{ width: 16 }]);
+  ws.mergeCells('A1:N1'); ws.getCell('A1').value = Y + '년 일산점 월별 매출 목표 조정 요청'; ws.getCell('A1').font = { bold: true, size: 15 };
+  ws.mergeCells('A2:N2'); ws.getCell('A2').value = '연간 매출 · 매총이익은 본사안과 같고, 달별로만 옮김. 달마다 본사안의 매총율 · 내판/외판(NB/PB) 비율 · 판관비는 그대로 적용. 단위: 원'; ws.getCell('A2').font = { size: 10, color: { argb: 'FF555555' } };
+  const hd = ws.getRow(4); hd.values = ['구분'].concat(M12.map(k => (k + 1) + '월'), ['합계']);
+  hd.eachCell(c => { c.font = { bold: true }; c.alignment = { horizontal: 'center' }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7ECF3' } }; c.border = bd; });
+  let r = 5; const at = {};
+  const put = (key, label, vals, o) => { o = o || {}; const row = ws.getRow(r); row.getCell(1).value = label; M12.forEach(k => { row.getCell(k + 2).value = o.f ? { formula: o.f(k, r), result: vals[k] } : (o.pct ? vals[k] : R0(vals[k])); });
+    row.getCell(14).value = o.tot !== undefined ? o.tot(r) : { formula: 'SUM(B' + r + ':M' + r + ')', result: R0(bpSum(vals)) };
+    row.eachCell({ includeEmpty: true }, (c, i) => { if (i > 14) return; c.border = bd; if (i > 1) c.numFmt = o.pct ? PCT : NUM; if (o.bold) c.font = { bold: true }; if (o.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } }; });
+    if (key) at[key] = r; r++; };
+  const blank = () => { r++; };
+  put('s0', '본사안 매출', t.s);
+  put('s2', '조정안 매출', A.s, { bold: true, fill: 'FFFFF4D6' });
+  put('d', '차이 (조정안 − 본사안)', M12.map(k => A.s[k] - t.s[k]), { f: (k, rr) => C(k + 1) + at.s2 + '-' + C(k + 1) + at.s0 });
+  blank();
+  BP_KEYS.filter(([k]) => k !== 'tot' && Rw[k]).forEach(([k, l]) => { const x = seg(k); put('', '조정안 ' + l.replace('└ ', '· '), x.s2, (k === 'n' || k === 'o') ? { bold: true } : {}); });
+  blank();
+  put('g0', '매총이익 (본사안)', t.g);
+  put('g2', '매총이익 (조정안)', g2, { bold: true });
+  put('', '매총율', M12.map(k => rate(k)), { pct: true, tot: () => ({ formula: 'N' + at.g2 + '/N' + at.s2, result: bpSum(g2) / (bpSum(A.s) || 1) }) });
+  if (t.x) { blank(); put('x', '판관비 (본사안 그대로)', t.x); }
+  if (op2) { put('o0', '영업이익 (본사안)', t.op || M12.map(k => t.g[k] - t.x[k])); put('o2', '영업이익 (조정안)', op2, { bold: true, fill: 'FFFFF4D6', f: (k, rr) => C(k + 1) + at.g2 + '-' + C(k + 1) + at.x }); }
+  r++;
+  const why = ['■ 낮춤: ' + A.hv.map(k => (k + 1) + '월 ' + eok(t.s[k]) + ' → ' + eok(A.s[k])).join(', '),
+    '■ 올림: ' + A.rc.map(k => (k + 1) + '월 ' + eok(t.s[k]) + ' → ' + eok(A.s[k])).join(', '),
+    '■ 사유: ' + A.hv.map(k => (k + 1) + '월').join(' · ') + ' 목표가 연평균(' + eok(A.avg) + ')보다 높아 한 달에 부담이 몰림. 이 달들을 낮추고 연평균보다 낮은 달에 같은 금액씩 나눠, 연간 목표(' + eok(bpSum(t.s)) + ')는 그대로 지키겠습니다.'];
+  why.forEach(w => { ws.mergeCells('A' + r + ':N' + r); ws.getCell('A' + r).value = w; ws.getCell('A' + r).alignment = { wrapText: true, vertical: 'top' }; ws.getRow(r).height = 30; r++; });
+  /* 시트2: 구분별 연간 */
+  const w2 = wb.addWorksheet('구분별 연간'); w2.columns = [{ width: 18 }, { width: 18 }, { width: 18 }, { width: 16 }, { width: 10 }, { width: 10 }, { width: 18 }];
+  w2.getRow(1).values = ['구분', Y + '년 본사안', Y + '년 조정안', '차이', '비중', '매총율', '매총이익 (조정안)'];
+  w2.getRow(1).eachCell(c => { c.font = { bold: true }; c.alignment = { horizontal: 'center' }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7ECF3' } }; c.border = bd; });
+  const S2 = bpSum(A.s);
+  BP_KEYS.filter(([k]) => Rw[k]).forEach(([k, l], i) => { const x = seg(k), rr = i + 2, s0 = bpSum(x.r.s), s2 = bpSum(x.s2), gg = bpSum(x.g2), row = w2.getRow(rr);
+    row.values = [l, R0(s0), R0(s2), { formula: 'C' + rr + '-B' + rr, result: R0(s2 - s0) }, s2 / (S2 || 1), gg / (s2 || 1), R0(gg)];
+    row.eachCell((c, j) => { c.border = bd; if (j === 5 || j === 6) c.numFmt = PCT; else if (j > 1) c.numFmt = NUM; if (k === 'tot') c.font = { bold: true }; }); });
+  const buf = await wb.xlsx.writeBuffer();
+  saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), Y + '년_일산점_월별목표_조정안.xlsx');
+  toast('📥 엑셀을 받았어요');
+}
 function bpAdjBind(P) {
   document.querySelectorAll('[data-bpadj]').forEach(b => b.addEventListener('click', () => {
     const k = Number(b.dataset.bpadj), cur = bpAdjPick(P.year), nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
@@ -6113,6 +6163,7 @@ function bpAdjBind(P) {
     try { localStorage.setItem(bpAdjCapKey(P.year), JSON.stringify(cap)); } catch (e) { }
     const y = window.scrollY; renderBPlan(); window.scrollTo(0, y);
   }));
+  const xb = $('bpAdjXlsx'); if (xb) xb.addEventListener('click', async () => { xb.disabled = true; try { await bpAdjXlsx(P); } catch (e) { toast('⚠️ 엑셀을 못 만들었어요: ' + (e.message || e)); } xb.disabled = false; });
   const c = $('bpAdjCopy'); if (c) c.addEventListener('click', async () => { const txt = bpAdjText(P); try { await navigator.clipboard.writeText(txt); toast('📋 조정 요청 글을 복사했어요'); } catch (e) { prompt('복사해서 쓰세요', txt); } });
 }
 function bpBindUp() {
