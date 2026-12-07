@@ -1622,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07m';
+const POS_BUILD = '2026-12-07n';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8781,8 +8781,8 @@ function wkDiff(md, now) {
     line = (prev.ym % 100) + '월은 실제 ' + W(act) + (prev.T ? '(목표의 ' + pct(act / prev.T, 0) + ')' : '') + '으로 마감했습니다.';
   }
   /* 🆕 새로 생긴 것 (since 이후) */
-  const P = S.plans || [], li = (p, tag) => '<li>' + tag + ' ' + mdLabel(p.d) + ' ' + esc(p.cust || '') + ' <b>' + W(Number(p.amt) || 0) + '</b>' + (p.mgr ? ' <small class="muted">' + esc(p.mgr) + '</small>' : '') + '</li>';
-  const nw = P.filter(p => wkMs(p.at) >= since && (p.st === 'open' || p.st === 'hold')), dn = P.filter(p => p.st === 'done' && wkMs(p.doneAt) >= since),
+  const P = S.plans || [], li = (p, tag) => '<li>' + tag + ' ' + mdLabel(p.d) + ' ' + esc(p.cust || '') + ' <b>' + W(Number(p.amt) || 0) + '</b>' + (p.unc ? ' <small class="muted">🔸 확정 아님</small>' : '') + (p.mgr ? ' <small class="muted">' + esc(p.mgr) + '</small>' : '') + '</li>';
+  const nw = P.filter(p => wkMs(p.at) >= since && p.st === 'open'), dn = P.filter(p => p.st === 'done' && wkMs(p.doneAt) >= since),
     hd = P.filter(p => p.st === 'hold' && wkMs(p.heldAt) >= since), cx = P.filter(p => p.st === 'cancel' && wkMs(p.doneAt) >= since);
   const nMin = (MN.list || []).filter(m => Number(m.d) > (pm || addDaysInt(md, -7)) && Number(m.d) < md), nNote = wkNotes().filter(n => wkMs(n.at) >= since);
   const sum = a => W(a.reduce((t, p) => t + (Number(p.amt) || 0), 0));
