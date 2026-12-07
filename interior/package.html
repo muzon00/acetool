@@ -8,6 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>전체 인테리어 견적 · ACE</title>
+<meta name="description" content="여러 공간을 한 번에 견적 (ACE Hardware 일산점)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ACE Hardware 일산점">
+<meta property="og:title" content="전체 인테리어 견적 — ACE Hardware 일산점">
+<meta property="og:description" content="여러 공간을 한 번에 견적">
+<meta property="og:url" content="https://acetool.site/interior/package.html">
+<meta property="og:image" content="https://acetool.site/interior/og-package.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d3557">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
@@ -219,7 +229,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-06a';
+const BUILD = '2026-12-07z';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);

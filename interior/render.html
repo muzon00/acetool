@@ -8,6 +8,16 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>시공 후 미리보기 · ACE</title>
+<meta name="description" content="시공 전 사진으로 완성 모습 미리 보기 (ACE Hardware 일산점)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ACE Hardware 일산점">
+<meta property="og:title" content="시공 후 미리보기 — ACE Hardware 일산점">
+<meta property="og:description" content="시공 전 사진으로 완성 모습 미리 보기">
+<meta property="og:url" content="https://acetool.site/interior/render.html">
+<meta property="og:image" content="https://acetool.site/interior/og-render.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#c8102e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -775,7 +785,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-04f';
+const BUILD = '2026-12-07z';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
