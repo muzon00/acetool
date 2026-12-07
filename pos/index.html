@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07g';
+const POS_BUILD = '2026-12-07h';
 (function () {
   let shown = false;
   const check = async () => {
@@ -4849,8 +4849,10 @@ const sjTag = p => planSJ(p) ? '<span class="tag sjtag">🏗️ 수주팀 매출
 async function loadPlans(force) {
   if (S.plans && !force) return;
   const snap = await getDocs(collection(db, C.plans));
-  S.plans = []; snap.forEach(s => S.plans.push(Object.assign({ id: s.id }, s.data())));
-  S.plans.sort((a, b) => a.d - b.d);
+  /* 지운 건(st 'del')은 따로 — 모든 계산에서 빠지고 🗑 칸에서 되살릴 수 있음 */
+  const all = []; snap.forEach(s => all.push(Object.assign({ id: s.id }, s.data())));
+  S.plans = all.filter(p => p.st !== 'del').sort((a, b) => a.d - b.d);
+  S.plansDel = all.filter(p => p.st === 'del').sort((a, b) => ((b.delAt && b.delAt.seconds) || 0) - ((a.delAt && a.delAt.seconds) || 0));
 }
 // 보기 권한용: 거래처 이름 없이 날짜별 합계만 (pos_plan_sum/{ym} → days: { 일: { amt, w, x, n } })
 async function loadPlanSum(force) {
@@ -5000,6 +5002,8 @@ function renderPlanList() {
   if (late.length) h += '<div class="card"><h2>⚠️ 예정일이 지났는데 POS에 안 잡힌 건 ' + late.length + '건</h2><p class="muted" style="margin-top:-6px">상태 칸에서 골라 주세요 — 이미 들어왔으면 <b>매출 반영됨</b>, 미뤄졌으면 <b>연기</b>(또는 예정일을 새 날짜로), 안 받게 됐으면 <b>무산</b>. 그대로 두면 목표 계산에서 빠집니다.</p>' + table(head, late.map(p => row(p, 'late'))) + '</div>';
   if (hold.length) h += '<div class="card"><h2>⏸ 연기된 건 ' + hold.length + '건 · ' + won(amtOf(hold)) + '</h2><p class="muted" style="margin-top:-6px">연기된 건은 목표 · 예상 매출 계산에서 빠져요. 다시 진행되면 예정일을 새 날짜로 고르고 상태를 <b>예정</b>으로 바꾸세요.</p>' + table(head, hold.map(p => row(p, 'hold'))) + '</div>';
   if (past.length) h += '<div class="card"><details><summary>끝난 건 (매출 반영됨 · 무산) 최근 ' + past.length + '건</summary>' + table(head, past.map(p => row(p, 'past'))) + '</details></div>';
+  const del = (S.plansDel || []).slice(0, 30);
+  if (del.length) h += '<div class="card"><details><summary>🗑 지운 예정 매출 ' + del.length + '건 — 잘못 지웠으면 되살릴 수 있어요</summary><p class="muted" style="margin:6px 0">지운 건은 계산에서 빠져 있어요. <b>↩ 되살리기</b>를 누르면 지우기 전 상태로 돌아가요.</p>' + table(['예정일', '거래처', '담당', '금액', '지운 때', ''], del.map(p => [mdLabel(p.d), esc(p.cust || ''), esc(p.mgr || ''), won(p.amt), p.delAt && p.delAt.seconds ? new Date(p.delAt.seconds * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-', '<button type="button" class="btn sm" data-pr="' + p.id + '">↩ 되살리기</button>'])) + '</details></div>';
   $('pList').innerHTML = h;
   const act = (attr, fn) => $('pList').querySelectorAll('[' + attr + ']').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true;
@@ -5092,7 +5096,9 @@ function renderPlanList() {
   act('data-pd', id => setDoc(doc(db, C.plans, id), { st: 'done', doneBy: 'manual', doneAt: serverTimestamp() }, { merge: true }));
   act('data-pc', id => setDoc(doc(db, C.plans, id), { st: 'cancel', doneAt: serverTimestamp() }, { merge: true }));
   act('data-po', id => setDoc(doc(db, C.plans, id), { st: 'open', doneBy: '', matched: 0 }, { merge: true }));
-  act('data-px', async id => { if (!confirm('이 예정 건을 삭제할까요?')) throw new Error('삭제를 취소했습니다'); await deleteDoc(doc(db, C.plans, id)); });
+  /* 삭제 = 🗑로 옮기기 (진짜로 지우지 않음) — 아래 🗑 칸에서 되살리기 */
+  act('data-px', async id => { const p = (S.plans || []).find(x => x.id === id); await setDoc(doc(db, C.plans, id), { st: 'del', st0: (p && p.st) || 'open', delAt: serverTimestamp(), delBy: S.user.email || '' }, { merge: true }); toast('🗑 지웠어요 — 맨 아래 「지운 예정 매출」에서 되살릴 수 있어요', 5000); });
+  act('data-pr', async id => { const p = (S.plansDel || []).find(x => x.id === id); await setDoc(doc(db, C.plans, id), { st: (p && p.st0) || 'open', restoredAt: serverTimestamp() }, { merge: true }); toast('↩ ' + String((p && p.cust) || '').slice(0, 20) + ' 되살렸어요'); });
 }
 (function bindPlanForm() {
   const inp = $('pAmt'), read = () => { $('pAmtRead').textContent = krwP(inp.value); };
