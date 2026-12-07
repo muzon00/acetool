@@ -764,6 +764,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .mn-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; background: var(--surface); }
 .mn-card > summary { cursor: pointer; line-height: 1.6; } .mn-b { margin: 6px 0; } .mn-b ul { margin: 2px 0 0; padding-left: 1.2em; } .mn-fu { margin: 8px 0; }
 .mn-carry ul { margin: 2px 0 8px; padding-left: 1.2em; }
+.wk-nth{color:var(--accent,#2f6fed)}.wk-df{width:100%;border-collapse:collapse;margin:4px 0 8px}.wk-df th,.wk-df td{border-top:1px solid var(--line,#ddd);padding:5px 6px;text-align:left}.wk-df td:not(:first-child),.wk-df th:not(:first-child){text-align:right}
 .wk-note{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin:8px 0}.wk-note-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-note-h small{flex:1}.wk-note-b{margin:6px 0;padding-left:18px}.wk-note-b li{margin:2px 0}.wk-nq{width:100%;border-collapse:collapse;margin-top:6px;font-size:.92em}.wk-nq th,.wk-nq td{border-top:1px solid var(--line,#ddd);padding:5px 6px;text-align:left;vertical-align:top}.wk-nq th{white-space:nowrap}.wk-nq td:first-child{width:38%;font-weight:600}.wk-note-add label{display:block;margin-top:6px}
 .wk-q { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 3px; } .wk-q:first-of-type { border-top: 0; }
 .wk-q textarea { width: 100%; min-height: 44px; } .wk-auto { background: var(--surface2, var(--surface)); border-radius: 8px; padding: 4px 8px; font-size: .9em; }
@@ -1621,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07l';
+const POS_BUILD = '2026-12-07m';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8612,13 +8613,16 @@ function renderWk() {
   if (LW.days) say.push('지난주(' + wd(lastMon) + '~' + wd(lastSun) + ')는 <b>' + W(LW.total) + '</b>' + (LT ? ', 주간 목표 ' + W(LT) + '의 ' + pct(LW.total / LT, 0) : '') + (PW.total ? ' · 전주 대비 ' + ch(LW.total, PW.total) : '') + ' — 내판 ' + W(LW.n) + ', 외판 ' + W(LW.o) + '.');
   if (T && d.needPerDay != null && d.remainDays) say.push('목표를 채우려면 남은 ' + d.remainDays + '영업일 동안 하루 <b>' + W(d.needPerDay) + '</b>씩 필요합니다 (지금까지 하루 평균 ' + W(d.avgPerDay) + ').');
   const wkPl = openM.filter(p => p.d >= thisMon && p.d <= thisSun);
+  const snapNow = wkSnapNow(ym, d, expT, fullT, T, pO), DF = wkDiff(md, snapNow);
+  if (DF.line) say.push(DF.line);
   if (wkPl.length) say.push('이번 주 예정 매출은 ' + wkPl.length + '건 · <b>' + W(wkPl.reduce((a, p) => a + (Number(p.amt) || 0), 0)) + '</b>입니다.');
 
-  let h = '<div class="card"><div class="bk-h"><h2>📅 ' + wd(md) + ' ' + WK.at + ' 주간 회의 <small class="muted" style="font-weight:600">' + dday + '</small></h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
+  let h = '<div class="card"><div class="bk-h"><h2>📅 ' + wd(md) + ' ' + WK.at + ' 주간 회의' + (wkNth(md) ? ' · <span class="wk-nth">' + wkNth(md) + '차</span>' : '') + ' <small class="muted" style="font-weight:600">' + dday + '</small></h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
   h += wkNoteHtml(md);
+  h += DF.html;
   h += wkQaHtml({ md, memo, d, T, expT, gap, E, fullT, tg: (S.targets || {})[ym] || {}, LW, PW, LT, wkPl, ym });
   h += mnCarryHtml(String(md));
 
@@ -8682,6 +8686,7 @@ function renderWk() {
   const save = async (patch, msg) => { await setDoc(doc(db, C.config, 'meet'), { [key]: Object.assign({}, patch, { at: serverTimestamp() }) }, { merge: true }); MT.memo[key] = Object.assign({}, MT.memo[key] || {}, patch); if (msg) toast(msg); };
   el.querySelectorAll('[data-wkgo]').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.wkgo)));
   wkNoteBind(el);
+  wkDiffBind(el, key, md, today, snapNow);
   el.querySelectorAll('[data-wkq]').forEach(t => t.addEventListener('change', async () => {
     const k = t.dataset.wkq, v = cleanText(t.value, 500);
     try { await setDoc(doc(db, C.config, 'meet'), { [key]: { qa: { [k]: v ? v : deleteField() } } }, { merge: true }); MT.memo[key] = MT.memo[key] || {}; MT.memo[key].qa = Object.assign({}, MT.memo[key].qa || {}); if (v) MT.memo[key].qa[k] = v; else delete MT.memo[key].qa[k]; const pv = t.nextElementSibling; if (pv) pv.textContent = v ? '✍️ ' + v : ''; toast('답을 저장했어요'); }
@@ -8748,6 +8753,67 @@ function wkQs(x) {
   L.forEach(m => (m.todos || []).forEach(t => { if (!t.done && mine(t.who)) add('「' + t.t + '」 어떻게 됐나요?', mdLabel(m.d) + ' 회의 할 일' + (t.due ? ' · 기한 ' + t.due : ''), ''); }));
   L.slice(0, 2).forEach(m => (m.issues || []).forEach(t => add('「' + t + '」 대책은?', mdLabel(m.d) + ' 회의에서 계속 볼 문제', '')));
   const seen = new Set(); return Q.filter(o => { const k = wkH(o.q); if (seen.has(k)) return false; seen.add(k); o.k = k; return true; });
+}
+/* 🔄 지난 회의 대비 바뀐 것 · 새로 생긴 것 · 이어지는 것
+   회의 날(또는 그 전)에 화면을 열 때마다 그 회의의 숫자를 pos_config/meet['w'+회의날].snap 에 저장 → 다음 주 회의에서 비교 */
+const wkMs = v => v && v.toMillis ? v.toMillis() : (Number(v) || 0);
+const wkDt = (n, hr) => new Date(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100, hr || 0).getTime();
+function wkNth(md) { const st = Number(((MT.memo || {}).series || {}).start) || 0; if (!st || md < st) return 0; return Math.round((wkDt(md, 12) - wkDt(st, 12)) / (7 * 864e5)) + 1; }
+function wkSnapNow(ym, d, expT, fullT, T, pO) {
+  const op = (S.plans || []).filter(p => p.st === 'open' && !p.unc && ymOf(p.d) === ym && dayOf(p.d) > (d.lastDay || 0));
+  return { ym, last: d.lastDay || 0, cum: Math.round(d.cum.total || 0), firm: expT != null ? Math.round(expT) : null, full: fullT != null ? Math.round(fullT) : null, T: T || 0, plN: op.length, plA: Math.round(pO || 0), need: d.needPerDay != null ? Math.round(d.needPerDay) : null };
+}
+function wkPrevKey(md) { const ks = Object.keys(MT.memo || {}).filter(k => /^w\d{8}$/.test(k) && Number(k.slice(1)) < md && MT.memo[k] && MT.memo[k].snap).map(k => Number(k.slice(1))).sort((a, b) => b - a); return ks.length ? ks[0] : 0; }
+function wkDiff(md, now) {
+  const W = mtWon, pm = wkPrevKey(md), prev = pm ? MT.memo['w' + pm].snap : null;
+  const since = prev && prev.at ? prev.at : wkDt(addDaysInt(md, -7), 9), sinceL = prev ? mdLabel(pm) + (wkNth(pm) ? ' ' + wkNth(pm) + '차' : '') + ' 회의' : '지난 7일';
+  const sg = v => v > 0 ? '<b class="up">+' + W(v) + '</b>' : v < 0 ? '<b class="down">−' + W(-v) + '</b>' : '<span class="muted">같음</span>';
+  let tbl = '', line = '';
+  if (prev && prev.ym === now.ym) {
+    const r = (l, a, b) => a == null || b == null ? '' : '<tr><td>' + l + '</td><td>' + W(a) + '</td><td>' + W(b) + '</td><td>' + sg(b - a) + '</td></tr>';
+    tbl = '<table class="wk-df"><tr><th>항목</th><th>' + mdLabel(pm) + ' 회의 때</th><th>지금</th><th>변동</th></tr>' + r('누적 매출 (' + prev.last + '일 → ' + now.last + '일)', prev.cum, now.cum) + r('확정 기준 마감 예상', prev.firm, now.firm) + r('평소 주문 포함 예상', prev.full, now.full) +
+      r('남은 예정 매출 (' + prev.plN + '건 → ' + now.plN + '건)', prev.plA, now.plA) + r('하루 필요 매출', prev.need, now.need) + '</table>';
+    if (prev.firm != null && now.firm != null) line = '지난 회의(' + mdLabel(pm) + ') 대비 확정 기준 마감 예상은 ' + sg(now.firm - prev.firm) + ' (' + W(prev.firm) + ' → ' + W(now.firm) + ')' + (now.plN !== prev.plN ? ', 남은 예정 매출 ' + prev.plN + '건 → ' + now.plN + '건' : '') + '입니다.';
+  } else if (prev) {
+    /* 달이 바뀜: 지난 회의 때 예상 vs 그 달 실제 마감 */
+    const md0 = (S.daily || {})[prev.ym] || {}; let act = 0; Object.keys(md0).forEach(k => { act += (Number(md0[k].n) || 0) + (Number(md0[k].o) || 0); });
+    tbl = '<p>' + ((prev.ym % 100) + '월') + ' 마감: 지난 회의 때 확정 예상 <b>' + W(prev.firm || 0) + '</b> → 실제 <b>' + W(act) + '</b> (' + sg(act - (prev.firm || 0)) + ')' + (prev.T ? ' · 목표의 ' + pct(act / prev.T, 0) : '') + '</p>';
+    line = (prev.ym % 100) + '월은 실제 ' + W(act) + (prev.T ? '(목표의 ' + pct(act / prev.T, 0) + ')' : '') + '으로 마감했습니다.';
+  }
+  /* 🆕 새로 생긴 것 (since 이후) */
+  const P = S.plans || [], li = (p, tag) => '<li>' + tag + ' ' + mdLabel(p.d) + ' ' + esc(p.cust || '') + ' <b>' + W(Number(p.amt) || 0) + '</b>' + (p.mgr ? ' <small class="muted">' + esc(p.mgr) + '</small>' : '') + '</li>';
+  const nw = P.filter(p => wkMs(p.at) >= since && (p.st === 'open' || p.st === 'hold')), dn = P.filter(p => p.st === 'done' && wkMs(p.doneAt) >= since),
+    hd = P.filter(p => p.st === 'hold' && wkMs(p.heldAt) >= since), cx = P.filter(p => p.st === 'cancel' && wkMs(p.doneAt) >= since);
+  const nMin = (MN.list || []).filter(m => Number(m.d) > (pm || addDaysInt(md, -7)) && Number(m.d) < md), nNote = wkNotes().filter(n => wkMs(n.at) >= since);
+  const sum = a => W(a.reduce((t, p) => t + (Number(p.amt) || 0), 0));
+  const nwH = (nw.length ? '<h3 class="ea-h">🆕 새로 적은 예정 매출 ' + nw.length + '건 · ' + sum(nw) + '</h3><ul>' + nw.map(p => li(p, p.st === 'hold' ? '⏸' : '📅')).join('') + '</ul>' : '') +
+    (dn.length ? '<h3 class="ea-h">✅ 매출로 들어온 예정 건 ' + dn.length + '건 · ' + sum(dn) + '</h3><ul>' + dn.map(p => li(p, '✅')).join('') + '</ul>' : '') +
+    (hd.length ? '<h3 class="ea-h">⏸ 미뤄진 건 ' + hd.length + '건 · ' + sum(hd) + '</h3><ul>' + hd.map(p => li(p, '⏸')).join('') + '</ul>' : '') +
+    (cx.length ? '<h3 class="ea-h">❌ 취소된 건 ' + cx.length + '건 · ' + sum(cx) + '</h3><ul>' + cx.map(p => li(p, '❌')).join('') + '</ul>' : '') +
+    (nMin.length ? '<h3 class="ea-h">🎙 그사이 다른 회의 ' + nMin.length + '건</h3><ul>' + nMin.map(m => '<li>' + mdLabel(m.d) + ' ' + esc(m.title || '') + '</li>').join('') + '</ul>' : '') +
+    (nNote.length ? '<h3 class="ea-h">📌 새 준비 노트</h3><ul>' + nNote.map(n => '<li>' + esc(n.t) + ' <small class="muted">' + mdLabel(n.d) + ' 회의용</small></li>').join('') + '</ul>' : '');
+  /* 🔁 이어지는 것: 지난 주간 회의록의 할 일 (한 것 / 아직) · 계속 볼 문제 */
+  const lw = (MN.list || []).filter(m => m.kind === 'w' && Number(m.d) < md)[0];
+  let cont = '';
+  if (lw) { const td = lw.todos || [], ok = td.filter(t => t.done), no = td.filter(t => !t.done);
+    cont = '<h3 class="ea-h">🔁 이어지는 것 · ' + mdLabel(lw.d) + ' 주간 회의 할 일 ' + td.length + '개 중 ✅ ' + ok.length + ' · ⏳ ' + no.length + '</h3>' +
+      (ok.length ? '<p class="muted" style="margin:2px 0">완료 보고: ' + ok.map(t => esc(t.t)).join(' · ') + '</p>' : '') + (no.length ? '<p style="margin:2px 0">⏳ 진행 상황 말할 것: ' + no.map(t => esc(t.t) + (t.due ? ' <small class="muted">(' + esc(t.due) + ')</small>' : '')).join(' · ') + '</p>' : '') +
+      ((lw.issues || []).length ? '<p class="muted" style="margin:2px 0">계속 볼 문제: ' + lw.issues.map(esc).join(' · ') + '</p>' : ''); }
+  const st = Number(((MT.memo || {}).series || {}).start) || 0;
+  const html = '<div class="card"><h2>🔄 지난 회의 대비 <small class="muted" style="font-weight:600">' + sinceL + ' 이후 바뀐 것 · 새로 생긴 것 · 이어지는 것</small></h2>' +
+    (tbl || '<p class="muted">회의 때 숫자를 이번 주부터 저장해요. 다음 회의부터 지난 회의와 숫자 비교가 나와요.</p>') +
+    (nwH || '<p class="muted">' + sinceL + ' 이후 새로 적은 예정 매출 · 바뀐 건이 없어요.</p>') + cont +
+    '<details class="wk-note-add"><summary class="muted">회차 기준 ' + (st ? '· ' + mdLabel(st) + '부터 1차' : '정하기') + '</summary><label>1차 회의 날짜<input type="date" id="wkSer" value="' + (st ? dLabel(st) : dLabel(md)) + '"></label> <button type="button" class="btn sm" id="wkSerSave">저장</button></details></div>';
+  return { html, line };
+}
+function wkDiffBind(el, key, md, today, snap) {
+  const b = $('wkSerSave'); if (b) b.addEventListener('click', async () => { const v = Number(String($('wkSer').value || '').replace(/-/g, '')); if (!v) return; try { await setDoc(doc(db, C.config, 'meet'), { series: { start: v } }, { merge: true }); MT.memo.series = { start: v }; toast('회차 기준을 저장했어요'); renderWk(); } catch (e) { toast('저장 실패: ' + errMsg(e)); } });
+  /* 회의 날까지(당일 포함) 숫자가 바뀌면 그 회의 스냅샷 갱신 */
+  if (S.role !== 'admin' || today > md) return;
+  const old = (MT.memo[key] || {}).snap || {}, same = Object.keys(snap).every(k => old[k] === snap[k]);
+  if (same) return;
+  const rec = Object.assign({}, snap, { at: Date.now() });
+  setDoc(doc(db, C.config, 'meet'), { [key]: { snap: rec } }, { merge: true }).then(() => { MT.memo[key] = Object.assign({}, MT.memo[key] || {}, { snap: rec }); }).catch(() => { });
 }
 /* 📌 회의 준비 노트: 특정 화요일 회의용 준비 내용 (요점 · 예상 질문과 답). pos_config/meet { prep: { id: { t, d, body, qs:[{q,a}] } } } — 관리자만 */
 function wkNotes() { const P = (MT.memo || {}).prep || {}; return Object.keys(P).map(id => Object.assign({ id }, P[id])).filter(n => n && n.t && n.d).sort((a, b) => a.d - b.d); }
