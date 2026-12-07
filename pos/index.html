@@ -1622,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-08b';
+const POS_BUILD = '2026-12-08c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3557,11 +3557,15 @@ function expMar(d, det, k) {
   return net ? { mar: Math.round(mar), rate: mar / net, net: Math.round(net) } : null;
 }
 function expMarHtml(d, det) {
-  let b = expMar(d, det, '기본');
-  if (!d.ended) { const gq = gpEst(d.ym); if (gq && gq.firm && gq.firm.mar !== null) b = { mar: Math.round(gq.firm.mar), rate: gq.firm.rate, net: Math.round(gq.firm.tot) }; }
+  let b = expMar(d, det, '기본'), gq = null;
+  if (!d.ended) { gq = gpEst(d.ym); if (gq && gq.firm && gq.firm.mar !== null) b = { mar: Math.round(gq.firm.mar), rate: gq.firm.rate, net: Math.round(gq.firm.tot) }; else gq = null; }
   if (!b) return '';
+  const fb = closeEst(d, '기본');
+  if (gq) return '<br>예상 마감 매출(VAT 별도 · 확정 기준) <b>' + won(fb.total) + '</b> → 예상 매총이익 <b>' + won(b.mar) + '</b> · 예상 매총율 <b>' + pct(b.rate) + '</b>' +
+    (gq.full && gq.full.mar !== null ? '<br><small class="muted">평소 관계사 · B2B 주문 포함: 매출 ' + eok(gq.full.tot) + ' · 매총이익 ' + eok(gq.full.mar) + ' (' + pct(gq.full.rate) + ')</small>' : '') +
+    '<br><small class="muted">지금까지 실제 매총 + 남은 예상 매출 × 최근 3개월 매총율(내판 · 외판 · 수주팀 따로) — 주간 회의 · 마감 회의 · 월 전망과 같은 값</small>';
   const lo = expMar(d, det, '보수'), hi = expMar(d, det, '낙관');
-  const fb = closeEst(d, '기본'), fl = closeEst(d, '보수'), fh = closeEst(d, '낙관');
+  const fl = closeEst(d, '보수'), fh = closeEst(d, '낙관');
   return '<br>예상 마감 매출(VAT 별도) <b>' + won(fb.total) + '</b> → 예상 마진 <b>' + won(b.mar) + '</b> · 예상 마진율 <b>' + pct(b.rate) + '</b>' +
     (lo && hi && fl && fh ? '<br><small class="muted">보수: 매출 ' + eok(fl.total) + ' · 마진 ' + eok(lo.mar) + ' (' + pct(lo.rate) + ') ~ 낙관: 매출 ' + eok(fh.total) + ' · 마진 ' + eok(hi.mar) + ' (' + pct(hi.rate) + ')</small>' : '') +
     '<br><small class="muted">' + (fb.plan ? '내판은 지금 추세, 외판은 남은 예정 매출 ' + eok(fb.plan) + '으로 잡은 예상 마감(위 목표 진행의 예상 마감과 같음)에' : '지금 추세의 예상 마감 매출에') + ' 이번 달 내판 · 외판 마진율을 그대로 적용한 값</small>';
