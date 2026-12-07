@@ -764,6 +764,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .mn-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; background: var(--surface); }
 .mn-card > summary { cursor: pointer; line-height: 1.6; } .mn-b { margin: 6px 0; } .mn-b ul { margin: 2px 0 0; padding-left: 1.2em; } .mn-fu { margin: 8px 0; }
 .mn-carry ul { margin: 2px 0 8px; padding-left: 1.2em; }
+.wk-note{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px;margin:8px 0}.wk-note-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-note-h small{flex:1}.wk-note-b{margin:6px 0;padding-left:18px}.wk-note-b li{margin:2px 0}.wk-nq{width:100%;border-collapse:collapse;margin-top:6px;font-size:.92em}.wk-nq th,.wk-nq td{border-top:1px solid var(--line,#ddd);padding:5px 6px;text-align:left;vertical-align:top}.wk-nq th{white-space:nowrap}.wk-nq td:first-child{width:38%;font-weight:600}.wk-note-add label{display:block;margin-top:6px}
 .wk-q { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 3px; } .wk-q:first-of-type { border-top: 0; }
 .wk-q textarea { width: 100%; min-height: 44px; } .wk-auto { background: var(--surface2, var(--surface)); border-radius: 8px; padding: 4px 8px; font-size: .9em; }
 .wk-prep { display: grid; gap: 8px; }
@@ -1620,7 +1621,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07k';
+const POS_BUILD = '2026-12-07l';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8617,6 +8618,7 @@ function renderWk() {
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
+  h += wkNoteHtml(md);
   h += wkQaHtml({ md, memo, d, T, expT, gap, E, fullT, tg: (S.targets || {})[ym] || {}, LW, PW, LT, wkPl, ym });
   h += mnCarryHtml(String(md));
 
@@ -8679,6 +8681,7 @@ function renderWk() {
 
   const save = async (patch, msg) => { await setDoc(doc(db, C.config, 'meet'), { [key]: Object.assign({}, patch, { at: serverTimestamp() }) }, { merge: true }); MT.memo[key] = Object.assign({}, MT.memo[key] || {}, patch); if (msg) toast(msg); };
   el.querySelectorAll('[data-wkgo]').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.wkgo)));
+  wkNoteBind(el);
   el.querySelectorAll('[data-wkq]').forEach(t => t.addEventListener('change', async () => {
     const k = t.dataset.wkq, v = cleanText(t.value, 500);
     try { await setDoc(doc(db, C.config, 'meet'), { [key]: { qa: { [k]: v ? v : deleteField() } } }, { merge: true }); MT.memo[key] = MT.memo[key] || {}; MT.memo[key].qa = Object.assign({}, MT.memo[key].qa || {}); if (v) MT.memo[key].qa[k] = v; else delete MT.memo[key].qa[k]; const pv = t.nextElementSibling; if (pv) pv.textContent = v ? '✍️ ' + v : ''; toast('답을 저장했어요'); }
@@ -8737,12 +8740,44 @@ function wkQs(x) {
   add('매총율(이익률) 전망은? 외판 수주 때문에 떨어지지 않나요?', '외판 비중이 오르면 이익률이 내려가는지', rT != null ? '지금까지 매총율 ' + pr(rT) + ' (내판 ' + pr(rN) + ' · 외판 ' + pr(rO) + ')' + (x.tg && x.tg.gr != null ? ' · 목표 ' + x.tg.gr + '%' : '') : '');
   if (x.LW.days) add('지난주 실적은? 전주보다 어땠나요?', '주간 회의 기본', W(x.LW.total) + (x.LT ? ' · 주간 목표의 ' + pct(x.LW.total / x.LT, 0) : '') + (x.PW.total ? ' · 전주 대비 ' + chgTxt(x.LW.total / x.PW.total - 1) : '') + ' (내판 ' + W(x.LW.n) + ' · 외판 ' + W(x.LW.o) + ')');
   add('수주팀 견적은 몇 건이고 몇 건이 계약됐나요?', '견적 → 계약 전환율', '');
+  /* 📌 준비 노트에 적어 둔 질문 (그 회의 날짜 것만) */
+  wkNotes().filter(n => n.d === x.md).forEach(n => (n.qs || []).forEach(o => add(o.q, '📌 ' + n.t, o.a ? '준비: ' + o.a : '')));
   // 회의록: 내(일산 · 점장) 할 일 중 못 한 것, 계속 볼 문제, 적어 둔 예상 질문
   const L = (MN.list || []).filter(m => m.id < String(x.md)).slice(0, 4), mine = w => !w || !/팀장|차장|부장|담당|대표|금천|용산|강남|퇴계원|전남/.test(w);   // 다른 사람 · 다른 점포 일이 아니면 내 일로
   L.slice(0, 3).forEach(m => (m.qs || []).forEach(o => add(o.q, mdLabel(m.d) + ' 회의록에서 뽑은 예상 질문', o.a ? '준비: ' + o.a : '')));
   L.forEach(m => (m.todos || []).forEach(t => { if (!t.done && mine(t.who)) add('「' + t.t + '」 어떻게 됐나요?', mdLabel(m.d) + ' 회의 할 일' + (t.due ? ' · 기한 ' + t.due : ''), ''); }));
   L.slice(0, 2).forEach(m => (m.issues || []).forEach(t => add('「' + t + '」 대책은?', mdLabel(m.d) + ' 회의에서 계속 볼 문제', '')));
   const seen = new Set(); return Q.filter(o => { const k = wkH(o.q); if (seen.has(k)) return false; seen.add(k); o.k = k; return true; });
+}
+/* 📌 회의 준비 노트: 특정 화요일 회의용 준비 내용 (요점 · 예상 질문과 답). pos_config/meet { prep: { id: { t, d, body, qs:[{q,a}] } } } — 관리자만 */
+function wkNotes() { const P = (MT.memo || {}).prep || {}; return Object.keys(P).map(id => Object.assign({ id }, P[id])).filter(n => n && n.t && n.d).sort((a, b) => a.d - b.d); }
+function wkNoteHtml(md) {
+  const L = wkNotes().filter(n => n.d >= md), nextTue = addDaysInt(md, 7);
+  const qsHtml = n => (n.qs || []).length ? '<table class="wk-nq"><tr><th>예상 질문</th><th>답 초안</th></tr>' + n.qs.map(o => '<tr><td>' + esc(o.q) + '</td><td>' + esc(o.a || '') + '</td></tr>').join('') + '</table>' : '';
+  return '<div class="card"><h2>📌 회의 준비 노트 <small class="muted" style="font-weight:600">' + (L.length ? L.length + '개' : '') + '</small></h2>' +
+    (L.length ? L.map(n => '<div class="wk-note"><div class="wk-note-h"><b>' + esc(n.t) + '</b><small class="muted">' + mdLabel(n.d) + '(' + DOWK[dowOf(n.d)] + ') 회의용' + (n.d === md ? ' · <b>이번 회의</b>' : '') + '</small><button type="button" class="btn sm ghost" data-wknd="' + esc(n.id) + '">🗑</button></div>' +
+      (n.body ? '<ul class="wk-note-b">' + String(n.body).split('\n').map(l => l.trim()).filter(Boolean).map(l => '<li>' + esc(l.replace(/^[-■·•]\s*/, '')) + '</li>').join('') + '</ul>' : '') + qsHtml(n) +
+      (n.d === md ? '' : '<p class="muted" style="margin:4px 0 0">예상 질문은 ' + mdLabel(n.d) + ' 회의 날 ❓ 칸에 자동으로 들어가요.</p>') + '</div>').join('') : '<p class="muted">다음 회의에서 말할 요점 · 예상 질문을 미리 적어 두는 곳이에요.</p>') +
+    '<details class="wk-note-add"><summary class="muted">＋ 준비 노트 추가</summary><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>제목<input id="wknT" placeholder="예) 2027 사업계획 조정안" style="min-width:220px"></label><label>회의 날짜<input type="date" id="wknD" value="' + dLabel(nextTue) + '"></label></div>' +
+    '<label>요점 (한 줄에 하나)<textarea id="wknB" class="mt-memo" rows="4"></textarea></label><label>예상 질문 | 답 (한 줄에 하나, 질문과 답 사이에 |)<textarea id="wknQ" class="mt-memo" rows="4" placeholder="1월을 왜 낮췄나요? | 연평균보다 높아서…"></textarea></label>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn primary" id="wknSave">💾 노트 저장</button><span class="muted" id="wknMsg"></span></div></details></div>';
+}
+function wkNoteBind(el) {
+  const sv = $('wknSave'); if (sv) sv.addEventListener('click', async () => {
+    const t = cleanText($('wknT').value, 80), dv = $('wknD').value, d = Number(String(dv).replace(/-/g, ''));
+    if (!t || !d) { $('wknMsg').textContent = '제목과 회의 날짜를 넣어 주세요'; return; }
+    const body = String($('wknB').value || '').split('\n').map(l => cleanText(l, 300)).filter(Boolean).join('\n');
+    const qs = String($('wknQ').value || '').split('\n').map(l => { const i = l.indexOf('|'); const q = cleanText(i >= 0 ? l.slice(0, i) : l, 200), a = i >= 0 ? cleanText(l.slice(i + 1), 500) : ''; return q ? { q, a } : null; }).filter(Boolean);
+    const id = 'n' + Date.now().toString(36), rec = { t, d, body, qs, at: Date.now(), by: (S.user && S.user.email) || '' };
+    sv.disabled = true;
+    try { await setDoc(doc(db, C.config, 'meet'), { prep: { [id]: rec } }, { merge: true }); MT.memo.prep = Object.assign({}, MT.memo.prep || {}, { [id]: rec }); toast('📌 준비 노트를 저장했어요'); renderWk(); }
+    catch (e) { $('wknMsg').textContent = '실패: ' + errMsg(e); sv.disabled = false; }
+  });
+  el.querySelectorAll('[data-wknd]').forEach(b => b.addEventListener('click', async () => {
+    if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '한 번 더 누르면 지워요'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = '🗑'; } }, 4000); return; }
+    const id = b.dataset.wknd;
+    try { await setDoc(doc(db, C.config, 'meet'), { prep: { [id]: deleteField() } }, { merge: true }); if (MT.memo.prep) delete MT.memo.prep[id]; toast('노트를 지웠어요'); renderWk(); } catch (e) { toast('지우기 실패: ' + errMsg(e)); }
+  }));
 }
 function wkQaHtml(x) {
   const Q = wkQs(x), qa = (x.memo && x.memo.qa) || {}, done = Q.filter(o => (qa[o.k] || '').trim()).length;
