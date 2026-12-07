@@ -1622,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-08c';
+const POS_BUILD = '2026-12-08d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2161,7 +2161,7 @@ async function loadDetail(force) {
     if (!S.daily) await loadBase();
     const sig = S.dailySig, snap = await getDocs(collection(db, C.detail)), D = {}, T = {};
     snap.forEach(s => { D[Number(s.id)] = s.data().days || {}; T[Number(s.id)] = s.data().top || {}; });
-    S.detail = D; S.topCust = T; S.detailSig = sig;
+    S.detail = D; S.topCust = T; S.detailSig = sig; eaCache = {};   /* 상세가 새로 들어오면 매총 계산 다시 */
   })().finally(() => { detailP = null; });
   return detailP;
 }
@@ -3529,7 +3529,7 @@ function nLyRem(N) {
   return bd && lN > 0 && ly.days >= bd * 0.8 ? ly.n * (cN / lN) * (remBd / bd) : null;
 }
 /* 예상 매출의 매총이익 · 매총율 (모든 화면 같은 값): { firm: 확정 기준, full: 평소 주문 포함(월 전망 보통) } — 예정 목록 · 상세 자료가 있을 때만 */
-function gpEst(ym) { try { if (!S.plans) return null; const x = mtNextFc(ym); return { firm: x.firm, full: x.F.mid, GP: x.GP, GR: x.GR }; } catch (e) { return null; } }
+function gpEst(ym) { try { if (!S.plans || !S.detail) return null; const x = mtNextFc(ym); return { firm: x.firm, full: x.F.mid, GP: x.GP, GR: x.GR }; } catch (e) { return null; } }
 const gpTxt = o => o && o.mar !== null && o.mar !== undefined ? '매총이익 ' + mtWon(o.mar) + ' · 매총율 ' + (o.rate !== null ? pct(o.rate) : '-') : '';
 /* 확정 기준 외판 예정 = 남은 날 예정 + 연기돼서 넘어온 건 (이미 POS에 들어온 건 뺌 · 월 전망과 같은 목록). 예정 목록이 없으면(보기 계정) 요약값 */
 const FIRM_C = {};
