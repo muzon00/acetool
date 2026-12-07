@@ -1620,7 +1620,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-07j';
+const POS_BUILD = '2026-12-07k';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3516,9 +3516,28 @@ function closeEst(d, k, planAmt) {
   if (k === '보수' || k === '낙관') { const xs = ['보수', '기본', '낙관'].map(q => closeEst1(d, q, planAmt)).filter(Boolean); if (!xs.length) return null; return xs.reduce((a, b) => (k === '보수' ? b.total < a.total : b.total > a.total) ? b : a); }
   return closeEst1(d, k, planAmt);
 }
+/* 내판 남은 날 예상 ② — 작년 같은 달 내판 × 최근 3개월 작년 대비 × 남은 영업일 비율 (월 전망과 같은 식) */
+function nLyRem(N) {
+  const hol = {}; ((S.settings || {}).holidays || []).forEach(x => { hol[x] = 1; });
+  const dim = dimOf(N), lastDay = N <= ymOf(todayInt()) ? eaUpto(N) : 0; let bd = 0, remBd = 0;
+  for (let i = 1; i <= dim; i++) { if (hol[N * 100 + i]) continue; bd++; if (i > lastDay) remBd++; }
+  const recent = [1, 2, 3].map(k => addMonths(N, -k)).filter(m => ((S.daily || {})[m] && Object.keys(S.daily[m]).length));
+  let cN = 0, lN = 0; recent.forEach(m => { const a = eaAgg(m, eaUpto(m)), l = eaAgg(m - 100, eaUpto(m)); if (l.days) { cN += a.n; lN += l.n; } });
+  const ly = eaAgg(N - 100, 31);
+  return bd && lN > 0 && ly.days >= bd * 0.8 ? ly.n * (cN / lN) * (remBd / bd) : null;
+}
+/* 확정 기준 외판 예정 = 남은 날 예정 + 연기돼서 넘어온 건 (이미 POS에 들어온 건 뺌 · 월 전망과 같은 목록). 예정 목록이 없으면(보기 계정) 요약값 */
+const FIRM_C = {};
+function firmPlanAmt(ym, afterDay) {
+  if (S.plans) { try { const k = ym + '|' + afterDay + '|' + S.plans.length + '|' + Object.keys(S.detail || {}).length; if (FIRM_C.k !== k || Date.now() - FIRM_C.t > 4000) { const x = mtNextFc(ym); FIRM_C.k = k; FIRM_C.t = Date.now(); FIRM_C.v = x.P + x.C; } return FIRM_C.v; } catch (e) { } }
+  return planOpenAmt(ym, afterDay);
+}
+/* 내판 = 지금까지 + 남은 날은 ① 최근 6개월 요일별 평균 ② 작년 같은 달 × 최근 증감 의 평균 (홈 · 주간 회의 · 마감 회의 · 월 전망 모두 같은 값) */
 function closeEst1(d, k, planAmt) {
-  const f = d.forecast && d.forecast[k]; if (!f) return null;
-  const pa = planAmt !== undefined ? planAmt : (d.ended ? 0 : planOpenAmt(d.ym, d.lastDay));
+  const f0 = d.forecast && d.forecast[k]; if (!f0) return null;
+  const ly = d.ended ? null : nLyRem(d.ym), fn = ly !== null && ly > 0 ? Math.round(d.cum.n + (f0.n - d.cum.n + ly) / 2) : f0.n;
+  const f = { n: fn, o: f0.o, total: fn + f0.o };
+  const pa = planAmt !== undefined ? planAmt : (d.ended ? 0 : firmPlanAmt(d.ym, d.lastDay));
   if (!pa) return { n: f.n, o: f.o, total: f.total, plan: 0, rate: d.target ? f.total / d.target : null };
   const n = Math.max(f.n, d.cum.n), o = d.cum.o + pa;
   return { n, o, total: n + o, plan: pa, rate: d.target ? (n + o) / d.target : null };
@@ -8571,8 +8590,9 @@ function renderWk() {
   const ym = ymOf(today), Mm = (ym % 100) + '월', W = mtWon;
   const d = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], ym, today, [], (S.settings || {}).smsVat);
   const T = d.target || 0, openM = (S.plans || []).filter(p => p.st === 'open' && !p.unc);
-  const pO = openM.filter(p => ymOf(p.d) === ym && dayOf(p.d) > (d.lastDay || 0)).reduce((a, p) => a + (Number(p.amt) || 0), 0);
+  const pO = firmPlanAmt(ym, d.lastDay || 0);
   const E = closeEst(d, '기본', pO), expT = E ? E.total : null, gap = expT != null && T ? expT - T : null;
+  let fullT = null; try { const nx = mtNextFc(ym); fullT = nx.F.mid.tot; } catch (e) { }
   const LW = wkSum(lastMon, lastSun), PW = wkSum(prevMon, prevSun), LT = wkTarget(lastMon, lastSun);
   const LYW = wkSum(addDaysInt(lastMon, -364), addDaysInt(lastSun, -364));   // 전년 같은 요일 주 (52주 전)
   const big = (lab, v, sub, cls) => '<div class="vc-big' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
@@ -8586,7 +8606,8 @@ function renderWk() {
   /* 💬 그대로 읽을 문장 */
   const say = [];
   say.push(Mm + ' <b>' + (d.lastDay || 0) + '일까지 ' + W(d.cum.total) + '</b>' + (T ? ', 목표 ' + W(T) + '의 <b>' + pct(d.cum.total / T, 0) + '</b>입니다 (기간은 ' + pct(d.elapsed, 0) + ' 지남)' : '입니다') + '.');
-  if (expT != null) say.push('지금 추세' + (pO ? '와 남은 예정 매출 ' + W(pO) + '으' : '') + '로 보면 마감 예상은 <b>' + W(expT) + '</b>' + (gap != null ? ', 목표 대비 <b>' + (gap >= 0 ? '+' + W(gap) + ' 달성 예상' : '−' + W(-gap) + ' 부족') + '</b>' : '') + '입니다.');
+  if (expT != null) say.push('<b>확정 기준</b>(지금 추세 + 적어 둔 예정 매출' + (pO ? ' ' + W(pO) : '') + ') 마감 예상은 <b>' + W(expT) + '</b>' + (gap != null ? ', 목표 대비 <b>' + (gap >= 0 ? '+' + W(gap) + ' 달성 예상' : '−' + W(-gap) + ' 부족') + '</b>' : '') + '입니다.');
+  if (expT != null && fullT != null && Math.abs(fullT - expT) >= 1e6) say.push('예정에 안 적은 평소 관계사 · B2B 주문까지 넣으면 <b>' + W(fullT) + '</b>' + (T ? '(목표의 ' + pct(fullT / T, 0) + ')' : '') + '입니다 (📈 월 전망 보통).');
   if (LW.days) say.push('지난주(' + wd(lastMon) + '~' + wd(lastSun) + ')는 <b>' + W(LW.total) + '</b>' + (LT ? ', 주간 목표 ' + W(LT) + '의 ' + pct(LW.total / LT, 0) : '') + (PW.total ? ' · 전주 대비 ' + ch(LW.total, PW.total) : '') + ' — 내판 ' + W(LW.n) + ', 외판 ' + W(LW.o) + '.');
   if (T && d.needPerDay != null && d.remainDays) say.push('목표를 채우려면 남은 ' + d.remainDays + '영업일 동안 하루 <b>' + W(d.needPerDay) + '</b>씩 필요합니다 (지금까지 하루 평균 ' + W(d.avgPerDay) + ').');
   const wkPl = openM.filter(p => p.d >= thisMon && p.d <= thisSun);
@@ -8596,7 +8617,7 @@ function renderWk() {
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
-  h += wkQaHtml({ md, memo, d, T, expT, gap, E, tg: (S.targets || {})[ym] || {}, LW, PW, LT, wkPl, ym });
+  h += wkQaHtml({ md, memo, d, T, expT, gap, E, fullT, tg: (S.targets || {})[ym] || {}, LW, PW, LT, wkPl, ym });
   h += mnCarryHtml(String(md));
 
   /* ① 회의 전 준비 */
@@ -8709,7 +8730,7 @@ function wkQs(x) {
   const W = mtWon, Q = [], Mm = (x.ym % 100) + '월', pr = v => v === null || v === undefined || !isFinite(v) ? '-' : pct(v);
   const det = buildDetail(S.detail || {}, x.ym, x.d.lastDay), rN = det.net.n ? det.mar.n / det.net.n : null, rO = det.net.o ? det.mar.o / det.net.o : null, rT = (det.net.n + det.net.o) ? (det.mar.n + det.mar.o) / (det.net.n + det.net.o) : null;
   const add = (q, why, auto) => Q.push({ q, why, auto: auto || '' });
-  add(Mm + ' 예상 마감액은? 목표 대비 몇 %인가요?', '회의마다 먼저 묻는 질문', x.expT != null ? '마감 예상 ' + W(x.expT) + (x.T ? ' · 목표 ' + W(x.T) + '의 ' + pct(x.expT / x.T, 0) + ' (' + (x.gap >= 0 ? '+' : '−') + W(Math.abs(x.gap)) + ')' : '') + ' · 지금까지 ' + W(x.d.cum.total) : '');
+  add(Mm + ' 예상 마감액은? 목표 대비 몇 %인가요?', '회의마다 먼저 묻는 질문', x.expT != null ? '확정 기준 마감 예상 ' + W(x.expT) + (x.T ? ' · 목표 ' + W(x.T) + '의 ' + pct(x.expT / x.T, 0) + ' (' + (x.gap >= 0 ? '+' : '−') + W(Math.abs(x.gap)) + ')' : '') + (x.fullT != null && Math.abs(x.fullT - x.expT) >= 1e6 ? ' · 평소 주문 포함 ' + W(x.fullT) + (x.T ? ' (' + pct(x.fullT / x.T, 0) + ')' : '') : '') + ' · 지금까지 ' + W(x.d.cum.total) : '');
   if (x.E && x.tg && (x.tg.n || x.tg.o)) { const gn = x.tg.n ? x.E.n - x.tg.n : null, go = x.tg.o ? x.E.o - x.tg.o : null;
     add('목표보다 모자라거나 넘치는 원인은? (내판 · 외판 나눠서 숫자로)', '원인은 내판 · 외판으로 나눠 숫자로', '내판 예상 ' + W(x.E.n) + (gn != null ? ' (' + (gn >= 0 ? '+' : '−') + W(Math.abs(gn)) + ')' : '') + ' · 외판 예상 ' + W(x.E.o) + (go != null ? ' (' + (go >= 0 ? '+' : '−') + W(Math.abs(go)) + ')' : '')); }
   add('남은 기간 실행안은? 언제까지 얼마를 더 만들 건가요?', '실행안은 언제 · 얼마로', (x.d.needPerDay != null && x.d.remainDays ? '남은 ' + x.d.remainDays + '영업일 하루 ' + W(x.d.needPerDay) + ' 필요 (지금 평균 ' + W(x.d.avgPerDay) + ')' : '') + (x.wkPl.length ? ' · 이번 주 예정 매출 ' + x.wkPl.length + '건 ' + W(x.wkPl.reduce((a, p) => a + (Number(p.amt) || 0), 0)) : ''));
@@ -8825,7 +8846,7 @@ function renderVc() {
   const plans = d.ended ? [] : openM.filter(p => dayOf(p.d) > (d.lastDay || 0)), late = openM.filter(p => !plans.includes(p));
   const pAmt = a => a.reduce((t, p) => t + (Number(p.amt) || 0), 0);
   const P = { aff: plans.filter(p => vcIsAff(p.cust)), b2b: plans.filter(p => !vcIsAff(p.cust)) };
-  const pO = pAmt(plans);
+  const pO = d.ended ? 0 : firmPlanAmt(ym, d.lastDay || 0);
   const E = { b: closeEst(d, '기본', pO), lo: closeEst(d, '보수', pO), hi: closeEst(d, '낙관', pO) };
   const cs = Object.values(vcCust(ym)).sort((a, b) => b.s - a.s);
   const aff = cs.filter(c => vcIsAff(c.name)), b2b = cs.filter(c => !vcIsAff(c.name));
@@ -8840,7 +8861,8 @@ function renderVc() {
   const expT = E.b ? E.b.total : null, gap = expT != null && T ? expT - T : null;
   const s1 = [];
   s1.push(Mm + '은 <b>' + (d.lastDay || 0) + '일까지 ' + W(d.cum.total) + '</b>' + (T ? ', 목표 ' + W(T) + '의 <b>' + pct(d.cum.total / T, 0) + '</b>' : '') + '입니다. 내판 ' + W(d.cum.n) + ', 외판 ' + W(d.cum.o) + '.');
-  if (E.b) s1.push('마감 예상은 <b>' + W(expT) + '</b>' + (T ? '(목표의 ' + pct(expT / T, 0) + ')' : '') + '입니다 — 내판은 지금 추세로 ' + W(E.b.n) + ', 외판은 ' + (pO ? '남은 예정 매출 ' + W(pO) + '을 더해 ' : '지금 추세로 ') + W(E.b.o) + '.');
+  if (E.b) s1.push('마감 예상은 <b>' + W(expT) + '</b>' + (T ? '(목표의 ' + pct(expT / T, 0) + ')' : '') + '입니다 (확정 기준) — 내판 ' + W(E.b.n) + ', 외판은 ' + (pO ? '적어 둔 예정 매출 ' + W(pO) + '을 더해 ' : '지금 추세로 ') + W(E.b.o) + '.');
+  if (E.b && !d.ended) { try { const nx = mtNextFc(ym), fT = nx.F.mid.tot; if (Math.abs(fT - expT) >= 1e6) s1.push('예정에 안 적은 평소 관계사 · B2B 주문까지 넣으면 <b>' + W(fT) + '</b>' + (T ? '(목표의 ' + pct(fT / T, 0) + ')' : '') + '입니다.'); } catch (e) { } }
   if (gap != null) s1.push(gap >= 0 ? '목표를 <b>' + W(gap) + ' 넘길</b> 것으로 봅니다.' : '목표까지 <b>' + W(-gap) + ' 부족</b>합니다 — 남은 기간 추가 매출이 필요합니다.');
   const r1 = (lab, t, cum, e, how) => ['<b>' + lab + '</b>', t ? W(t) : '-', W(cum) + (t ? ' <small class="muted">(' + pct(cum / t, 0) + ')</small>' : ''), e != null ? W(Math.max(0, e - cum)) + '<br><small class="muted">' + how + '</small>' : '-',
     e != null ? '<b>' + W(e) + '</b>' + (t ? ' <small class="' + (e >= t ? 'up' : 'down') + '">' + (e >= t ? '+' + W(e - t) : '−' + W(t - e)) + '</small>' : '') : '-'];
@@ -9208,9 +9230,12 @@ function mtNextFc(N) {
   if (lN > 0) yoy = cN / lN;
   /* 작년 같은 달 자료가 영업일의 80%도 안 되면(일부 날짜만 올라간 달) 작년 기준은 쓰지 않음 */
   const ly = eaAgg(N - 100, 31), lyOk = ly.days >= bd * 0.8, byLy = lyOk && yoy !== null ? ly.n * yoy * f : null;
-  const nv = [byLy, byRate].filter(v => v !== null && v > 0);
-  /* 기준이 둘이면 낮은 값 보수 · 높은 값 낙관, 하나뿐이거나 거의 같으면 ±5% */
-  const nMid = byLy !== null ? byLy : (byRate || 0);
+  /* 진행 중인 달: 홈 · 주간 회의와 같은 값 — 최근 6개월 요일별 평균(tr)과 작년 같은 달 기준(byLy)의 평균 */
+  let tr = null;
+  if (live) { try { const dS = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], N, todayInt(), [], (S.settings || {}).smsVat), fb = dS.forecast && dS.forecast['기본']; if (fb) tr = fb.n - dS.cum.n; } catch (e) { } }
+  const nv = [byLy, byRate, tr].filter(v => v !== null && v > 0);
+  /* 기준이 둘 이상이면 낮은 값 보수 · 높은 값 낙관, 하나뿐이거나 거의 같으면 ±5% */
+  const nMid = live && tr !== null ? (byLy !== null && byLy > 0 ? (byLy + tr) / 2 : tr) : byLy !== null ? byLy : (byRate || 0);
   let nLo = nv.length ? Math.min(...nv) : 0, nHi = nv.length ? Math.max(...nv) : 0;
   if (nMid && nLo > nMid * 0.95) nLo = nMid * 0.95; if (nMid && nHi < nMid * 1.05) nHi = nMid * 1.05;
   /* 외판 */
@@ -9280,13 +9305,15 @@ function mtNextFc(N) {
   const tg = (S.targets || {})[N] || {}, T = tg.total || null;
   let GP = tg.gp || null, GR = tg.gr !== null && tg.gr !== undefined && tg.gr !== '' ? Number(tg.gr) / 100 : null;
   if (!GP && T && GR !== null) GP = T * GR; if (GR === null && GP && T) GR = GP / T;
-  return { N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, stale, uncP, usualL, P, L, C, U, Ufull, Pn, Cn, Ln, Psj, Csj, Lsj, sjBase, sjBaseFull, sjL, sjM, sjLo, sjMid, sjHi, rsj, roN, rn, ro, F, T, GP, GR, tg };
+  const firm = { n: aN + nMid, o: aO + P + C }; firm.tot = firm.n + firm.o;
+  return { firm, tr, N, bd, cnt, live, lastDay, act, aN, aO, aM, remBd, rem, recent, mix, byRate, byLy, yoy, ly, lyOk, open, late, carry, stale, uncP, usualL, P, L, C, U, Ufull, Pn, Cn, Ln, Psj, Csj, Lsj, sjBase, sjBaseFull, sjL, sjM, sjLo, sjMid, sjHi, rsj, roN, rn, ro, F, T, GP, GR, tg };
 }
 function mtNextHtml(N, cfg, cLabel, noList) {
   const x = mtNextFc(N), Nm = (N % 100) + '월', F = x.F, m = x.F.mid, say = [], acts = [];
   const rcTxt = x.recent.length ? x.recent.slice().reverse().map(v => (v % 100) + '월').join('·') : '';
   let k = kpi(Nm + ' 목표', x.T ? mtWon(x.T) : '-', x.T ? (x.GP ? '마진 ' + mtWon(x.GP) + (x.GR !== null ? ' · 마진율 ' + pct(x.GR) : '') : '마진 목표 없음') : '목표·설정 › 월 목표에 넣어 주세요', true) +
-    kpi('예상 매출 (보통)', mtWon(m.tot), (x.T ? '목표의 <b>' + pct(m.tot / x.T, 0) + '</b> · ' : '') + '보수 ' + mtWon(F.lo.tot) + ' ~ 낙관 ' + mtWon(F.hi.tot)) +
+    (x.lastDay ? kpi('확정 기준 예상', mtWon(x.firm.tot), (x.T ? '목표의 <b>' + pct(x.firm.tot / x.T, 0) + '</b> · ' : '') + '지금까지 + 내판 예상 + 적어 둔 예정 매출만 · 홈 · 주간 회의와 같은 값', true) : '') +
+    kpi(x.lastDay ? '예상 매출 (평소 주문 포함 · 보통)' : '예상 매출 (보통)', mtWon(m.tot), (x.T ? '목표의 <b>' + pct(m.tot / x.T, 0) + '</b> · ' : '') + '보수 ' + mtWon(F.lo.tot) + ' ~ 낙관 ' + mtWon(F.hi.tot)) +
     kpi('예상 마진', m.mar !== null ? mtWon(m.mar) : '-', m.rate !== null ? '마진율 ' + pct(m.rate) + (x.GP ? ' · 목표의 ' + pct(m.mar / x.GP, 0) : '') : '상세 자료가 없어요') +
     kpi('예정 매출 (외판)', mtWon(x.P + x.C + x.L), (x.lastDay ? '남은 날 ' : Nm + ' ') + '예정 ' + x.open.length + '건 ' + mtWon(x.P) + ((x.carry.length + x.late.length) ? ' · 연기 · 밀린 ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) : ''));
   if (x.lastDay) k = kpi(Nm + ' 지금까지 실적', mtWon(x.aN + x.aO), '1~' + x.lastDay + '일' + (x.T ? ' · 목표의 <b>' + pct((x.aN + x.aO) / x.T, 0) + '</b>' : '') + ' · 마진 ' + mtWon(x.aM) + ((x.aN + x.aO) ? ' (' + pct(x.aM / (x.aN + x.aO)) + ')' : ''), true) + k;
@@ -9316,7 +9343,7 @@ function mtNextHtml(N, cfg, cLabel, noList) {
   }
   if (x.lastDay) say.push(Nm + ' ' + x.lastDay + '일까지 매출은 <b>' + mtWon(x.aN + x.aO) + '</b>' + (x.T ? '(목표의 ' + pct((x.aN + x.aO) / x.T, 0) + ')' : '') + ', 마진 ' + mtWon(x.aM) + '입니다.');
   say.push(Nm + ' 예상 매출은 <b>' + mtWon(m.tot) + '</b>' + (x.T ? '(목표 ' + mtWon(x.T) + '의 ' + pct(m.tot / x.T, 0) + ')' : '') + '입니다. 예정 매출 ' + x.open.length + '건 ' + mtWon(x.P) + ((x.carry.length + x.late.length) ? '과 지난달에서 넘어온 ' + (x.carry.length + x.late.length) + '건 ' + mtWon(x.C + x.L) : '') + '이 포함됐습니다.' + (x.T && m.tot < x.T ? ' 목표까지 <b>' + mtWon(x.T - m.tot) + '</b>이 남았습니다.' : ''));
-  if (x.lastDay) { try { const cE = closeEst(buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], N, todayInt(), [], (S.settings || {}).smsVat), '기본'); if (cE && Math.abs(cE.total - m.tot) > 1e6) say.push('<small class="muted">※ 홈 · 주간 회의 · 마감 회의의 마감 예상은 ' + mtWon(cE.total) + '예요. 거기는 외판을 적어 둔 예정 매출만으로 잡고, 여기 전망은 예정에 없는 평소 관계사 · 점B2B 매출까지 더해서 ' + (m.tot > cE.total ? '더 커요' : '달라요') + '.</small>'); } catch (e) {} }
+  if (x.lastDay) { try { const cE = closeEst(buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], N, todayInt(), [], (S.settings || {}).smsVat), '기본'); if (cE) say.splice(say.length - 1, 0, '<b>확정 기준</b>(적어 둔 예정 매출만) 마감 예상은 <b>' + mtWon(cE.total) + '</b>' + (x.T ? '(목표의 ' + pct(cE.total / x.T, 0) + ')' : '') + '이고, 예정에 안 적은 평소 관계사 · B2B 주문까지 넣으면 아래 예상 매출이 됩니다.'); } catch (e) {} }
   if (x.GP && m.mar !== null) say.push(Nm + ' 마진 목표 ' + mtWon(x.GP) + (x.GR !== null ? '(' + pct(x.GR) + ')' : '') + ' 대비 예상 마진은 <b>' + mtWon(m.mar) + '(' + pct(m.rate) + ')</b>입니다.');
   /* 할 일 */
   if (needDay !== null && needDay > 0) acts.push('<b>하루 ' + mtWon(needDay) + '</b> — 남은 ' + x.remBd + '일 동안 하루 목표. 매일 마감 때 확인');
