@@ -353,7 +353,7 @@ body.wideq .wrap { max-width: 1530px; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-07a';
+const BUILD = '2026-12-07b';
 (function () {
   let busy = false;
   async function check() {
@@ -1622,12 +1622,86 @@ const TIPS = [
        ['자주 생기는 문제', ['윤활제 없이 억지로 넣으면 고무링이 찢기거나 밀려 나와 물이 새요.', '비스듬히 넣으면 한쪽만 물려 틈이 생겨요.', '흙이 묻은 채 끼우면 고무링이 제대로 눌리지 않아요.']]],
    ck: ['소켓 · 고무링 수량 = 이음 개수 (보통 관 본수 − 1, 부속 연결 자리 더하기)', '관경이 서로 맞는지 (PE · PVC, 제조사마다 다를 수 있음)', '윤활제 포함인지 따로인지'] }
 ];
+/* 그림: 원래 글의 사진을 쓰지 않고 같은 내용을 단면도 · 비교 그림으로 새로 그림 (SVG) */
+let svgN = 0;
+const SV = (w, h, inner) => { const id = 'ar' + (++svgN); return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;max-width:680px;display:block;margin:8px auto" role="img"><defs>' + ['#2563eb', '#f59e0b', '#dc2626', '#475569'].map((c, i) => '<marker id="' + id + i + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="' + c + '"/></marker>').join('') + '</defs><rect width="' + w + '" height="' + h + '" rx="14" fill="#f8fafc"/>' + inner.replace(/§/g, id) + '</svg>'; };
+const TX = (x, y, t, o) => { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.s || 13) + '" fill="' + (o.c || '#334155') + '" text-anchor="' + (o.a || 'start') + '"' + (o.b ? ' font-weight="700"' : '') + '>' + esc(t) + '</text>'; };
+const AR = (x1, y1, x2, y2, k, w) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + ['#2563eb', '#f59e0b', '#dc2626', '#475569'][k || 0] + '" stroke-width="' + (w || 2.5) + '" marker-end="url(#§' + (k || 0) + ')"/>';
+const DROP = (x, y) => '<path d="M' + x + ' ' + y + 'q-6 10 0 14q6-4 0-14z" fill="#3b82f6"/>';
+const NUM = (x, y, n) => '<circle cx="' + x + '" cy="' + y + '" r="10" fill="#f59e0b"/>' + TX(x, y + 4.5, n, { a: 'middle', c: '#fff', b: 1, s: 12 });
+const GRATE = (x, y, w) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="8" fill="#94a3b8"/>' + [...Array(Math.floor(w / 8))].map((_, i) => '<line x1="' + (x + 4 + i * 8) + '" y1="' + y + '" x2="' + (x + 4 + i * 8) + '" y2="' + (y + 8) + '" stroke="#475569" stroke-width="1.5"/>').join('');
+const RIBS = (x1, x2, y, h, c) => { let o = ''; for (let x = x1; x < x2 - 8; x += 18) o += '<rect x="' + x + '" y="' + y + '" width="13" height="' + h + '" rx="4" fill="' + c + '"/>'; return o; };
+const GRAVEL = (x, y, w, h) => { let o = ''; for (let i = 0; i < w * h / 160; i++) { const a = (i * 37) % w, b = (i * 53) % h; o += '<circle cx="' + (x + a) + '" cy="' + (y + b) + '" r="' + (2 + i % 3) + '" fill="' + ['#9ca3af', '#a8a29e', '#cbd5e1'][i % 3] + '"/>'; } return o; };
+const FIGS = [
+ /* 1 백화 */ [[SV(640, 250,
+   '<rect x="40" y="112" width="270" height="118" rx="8" fill="#b6bcc4"/>' + [60, 95, 140, 180, 230, 270, 110, 210, 160, 255].map((x, i) => '<circle cx="' + x + '" cy="' + (140 + (i * 23) % 80) + '" r="3" fill="#8b929b"/>').join('') +
+   '<path d="M40 112h270v-9q-14-5-27 0t-27 0t-27 0t-27 0t-27 0t-27 0t-27 0t-27 0t-27 0t-27 0z" fill="#fff" stroke="#e2e8f0"/>' +
+   DROP(70, 30) + DROP(110, 18) + DROP(250, 26) + AR(76, 52, 76, 150, 0) + AR(116, 40, 116, 150, 0) +
+   AR(160, 215, 160, 118, 1) + AR(205, 215, 205, 118, 1) + AR(250, 215, 250, 118, 1) + TX(205, 80, 'CO₂', { a: 'middle', c: '#64748b', b: 1, s: 15 }) + AR(205, 86, 205, 100, 3, 2) +
+   TX(175, 246, '콘크리트 블록 단면', { a: 'middle', s: 12, c: '#64748b' }) +
+   NUM(350, 66, '1') + TX(368, 71, '빗물 · 습기가 블록 속으로 스며들어요') + NUM(350, 106, '2') + TX(368, 111, '속에 있는 석회 성분이 물에 녹아요') +
+   NUM(350, 146, '3') + TX(368, 151, '물과 함께 표면으로 올라와요') + NUM(350, 186, '4') + TX(368, 191, '공기 중 CO₂와 만나 흰 가루로 굳어요')), '백화현상이 생기는 순서'],
+  [SV(640, 190, [['시공 직후', '하얗게 뚜렷', .9], ['3~6개월', '점점 옅어짐', .45], ['1년쯤', '거의 안 보임', .08]].map(([a, b, op], i) => { const x = 40 + i * 205; return '<rect x="' + x + '" y="24" width="150" height="100" rx="8" fill="#7c828a"/>' + [0, 1, 2].map(r => '<line x1="' + x + '" y1="' + (24 + r * 33 + 33) + '" x2="' + (x + 150) + '" y2="' + (24 + r * 33 + 33) + '" stroke="#5f656d"/>').join('') + '<g opacity="' + op + '">' + [[30, 40, 26, 12], [90, 60, 34, 14], [60, 95, 40, 10], [120, 100, 22, 9], [40, 70, 18, 8]].map(([a1, b1, rx, ry]) => '<ellipse cx="' + (x + a1) + '" cy="' + (b1 + 4) + '" rx="' + rx + '" ry="' + ry + '" fill="#fff"/>').join('') + '</g>' + TX(x + 75, 148, a, { a: 'middle', b: 1 }) + TX(x + 75, 168, b, { a: 'middle', s: 12, c: '#64748b' }) + (i < 2 ? AR(x + 160, 74, x + 195, 74, 1) : ''); }).join('')), '시간이 지나면 비 · 마모로 대부분 옅어져요']],
+ /* 2 맨홀 */ [[SV(640, 250,
+   TX(165, 30, '원형 뚜껑', { a: 'middle', b: 1, s: 15 }) + '<circle cx="165" cy="128" r="72" fill="#1f2937" stroke="#94a3b8" stroke-dasharray="6 5" stroke-width="2"/><circle cx="165" cy="128" r="80" fill="#6b7280" opacity=".88"/>' +
+   [-40, -20, 0, 20, 40].map(d => '<line x1="' + (165 + d) + '" y1="62" x2="' + (165 + d) + '" y2="194" stroke="#4b5563"/>').join('') + '<path d="M80 70a110 110 0 0 1 60-40" fill="none" stroke="#f59e0b" stroke-width="3" marker-end="url(#§1)"/>' +
+   TX(165, 228, '어느 쪽으로 재도 지름이 같아서', { a: 'middle', s: 12.5 }) + TX(165, 245, '돌아가도 구멍보다 항상 커요 → 안 빠짐', { a: 'middle', s: 12.5, c: '#15803d', b: 1 }) +
+   TX(475, 30, '네모 뚜껑', { a: 'middle', b: 1, s: 15 }) + '<rect x="410" y="64" width="130" height="130" fill="#1f2937" stroke="#94a3b8" stroke-dasharray="6 5" stroke-width="2"/><rect x="404" y="58" width="142" height="142" fill="#6b7280" opacity=".85"/>' +
+   '<line x1="404" y1="200" x2="546" y2="58" stroke="#dc2626" stroke-width="3"/>' + TX(486, 140, '대각선', { c: '#dc2626', b: 1, s: 12 }) + '<line x1="404" y1="210" x2="546" y2="210" stroke="#475569" stroke-width="2"/>' + TX(475, 224, '한 변', { a: 'middle', s: 12 }) +
+   TX(475, 245, '대각선이 더 길어서 세우면 빠질 수 있어요', { a: 'middle', s: 12.5, c: '#dc2626', b: 1 })), '돌려도 안 빠지는 원, 빠질 수 있는 네모'],
+  [SV(640, 200, '<rect x="100" y="40" width="120" height="120" fill="#6b7280"/>' + [[100, 40], [220, 40], [100, 160], [220, 160]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="14" fill="#dc2626" opacity=".55"/>' + AR(x + (x < 160 ? -30 : 30), y + (y < 100 ? -24 : 24), x + (x < 160 ? -8 : 8), y + (y < 100 ? -6 : 6), 2, 2)).join('') +
+   TX(160, 192, '모서리에 힘이 몰려 깨지기 쉬워요', { a: 'middle', s: 12.5, c: '#dc2626', b: 1 }) +
+   '<circle cx="470" cy="100" r="58" fill="#6b7280"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return AR(470 + 62 * Math.cos(r), 100 + 62 * Math.sin(r), 470 + 86 * Math.cos(r), 100 + 86 * Math.sin(r), 1, 2.5); }).join('') +
+   TX(470, 192, '힘이 고르게 퍼져서 더 튼튼해요', { a: 'middle', s: 12.5, c: '#15803d', b: 1 })), '차가 밟을 때 힘이 가는 곳']],
+ /* 3 빗물받이 */ [[SV(640, 250, '<polygon points="320,200 300,232 340,232" fill="#475569"/><line x1="80" y1="212" x2="560" y2="186" stroke="#334155" stroke-width="6" stroke-linecap="round"/>' +
+   '<rect x="110" y="108" width="120" height="98" fill="#c3c8cf" stroke="#9ca3af"/><polygon points="110,108 130,94 250,94 230,108" fill="#d7dbe0" stroke="#9ca3af"/>' + GRATE(128, 96, 96) + '<circle cx="170" cy="160" r="20" fill="none" stroke="#9ca3af" stroke-width="3"/>' +
+   TX(170, 70, '콘크리트 빗물받이', { a: 'middle', b: 1 }) + TX(170, 88, '약 100kg 넘는 것이 많음', { a: 'middle', s: 12, c: '#dc2626' }) +
+   '<rect x="420" y="98" width="100" height="86" fill="#2b2f33"/><polygon points="420,98 436,86 536,86 520,98" fill="#3f454b"/>' + GRATE(434, 88, 84) + '<circle cx="470" cy="145" r="16" fill="none" stroke="#6b7280" stroke-width="3"/>' +
+   TX(470, 54, 'PE 빗물받이', { a: 'middle', b: 1 }) + TX(470, 72, '약 10~20kg (사람이 들 수 있음)', { a: 'middle', s: 12, c: '#15803d' })), '무게 차이가 가장 커요 (제품마다 다름)'],
+  [SV(640, 210, '<rect x="0" y="86" width="640" height="124" fill="#c8a27a"/><rect x="0" y="74" width="250" height="12" fill="#4b5563"/><rect x="330" y="74" width="310" height="12" fill="#9ca3af"/>' + GRATE(250, 76, 80) +
+   '<rect x="250" y="84" width="80" height="96" fill="#2b2f33"/><rect x="256" y="148" width="68" height="28" fill="#60a5fa" opacity=".8"/><rect x="330" y="148" width="310" height="22" fill="#6b7280"/>' +
+   DROP(60, 26) + DROP(130, 38) + DROP(200, 22) + AR(80, 64, 238, 70, 0) + AR(290, 92, 290, 140, 0) + AR(360, 159, 600, 159, 0) +
+   TX(125, 108, '도로', { a: 'middle', c: '#fff', b: 1 }) + TX(290, 202, '빗물받이', { a: 'middle', b: 1 }) + TX(485, 140, '배수관 → 하수관 · 하천으로', { a: 'middle', b: 1 }) + TX(485, 112, '보도', { a: 'middle', c: '#fff', b: 1 })), '도로 · 보도 옆에서 빗물을 모아 배수관으로 보내요']],
+ /* 4 페데스탈 */ [[SV(640, 250, (() => { const sy = x => 196 + (x - 30) / 580 * 28; let o = '<polygon points="30,' + sy(30) + ' 610,' + sy(610) + ' 610,250 30,250" fill="#cbd5e1"/><line x1="30" y1="' + sy(30) + '" x2="610" y2="' + sy(610) + '" stroke="#3b82f6" stroke-width="3"/>';
+   [0, 1, 3].forEach(i => { o += '<rect x="' + (40 + i * 142) + '" y="74" width="136" height="18" fill="#e5e7eb" stroke="#9ca3af"/>'; });
+   o += '<rect x="324" y="40" width="136" height="18" fill="#e5e7eb" stroke="#9ca3af" transform="rotate(-8 392 49)"/>' + TX(392, 30, '한 장만 들어 점검 · 교체', { a: 'middle', s: 12, c: '#15803d', b: 1 });
+   [40, 179, 321, 463, 600].forEach(x => { const y2 = sy(x); o += '<rect x="' + (x - 18) + '" y="92" width="36" height="7" fill="#f59e0b"/><rect x="' + (x - 10) + '" y="99" width="20" height="' + (y2 - 109) + '" fill="#2b2f33"/><polygon points="' + (x - 26) + ',' + y2 + ' ' + (x + 26) + ',' + y2 + ' ' + (x + 14) + ',' + (y2 - 10) + ' ' + (x - 14) + ',' + (y2 - 10) + '" fill="#2b2f33"/>'; });
+   o += DROP(176, 50) + AR(179, 96, 179, 150, 0) + AR(200, sy(200) - 8, 330, sy(330) - 8, 0, 2) + TX(560, 66, '타일 윗면은 수평', { a: 'end', b: 1 }) + TX(250, 140, '높이 조절 받침(페데스탈)', { s: 12.5 }) + TX(40, 244, '바닥 · 방수층은 배수 경사', { s: 12.5, c: '#1d4ed8' }) + TX(360, sy(360) - 14, '빗물은 틈으로 내려가 아래로 빠져요', { s: 12, c: '#1d4ed8' });
+   return o; })()), '옥상 · 테라스 단면 — 받침 높이를 달리해 경사를 맞춰요']],
+ /* 5 보도블록 */ [[SV(640, 220, (() => { let o = ''; const cl = (x, i) => '<clipPath id="§c' + i + '"><rect x="' + x + '" y="20" width="180" height="140" rx="10"/></clipPath>';
+   o += cl(20, 0) + cl(230, 1) + cl(440, 2);
+   o += '<g clip-path="url(#§c0)">'; for (let r = 0; r < 7; r++) for (let c = -1; c < 5; c++) o += '<rect x="' + (20 + c * 46 + (r % 2) * 23) + '" y="' + (20 + r * 21) + '" width="44" height="19" fill="' + ['#b4532f', '#c9693f', '#9e4628', '#d08050'][(r + c + 4) % 4] + '"/>'; o += '</g>';
+   o += '<g clip-path="url(#§c1)"><rect x="230" y="20" width="180" height="140" fill="#e2e8f0"/>'; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { const x = 230 + c * 38, y = 20 + r * 30, red = c === 2; o += (r + c) % 2 ? '<rect x="' + x + '" y="' + y + '" width="17" height="28" rx="2" fill="' + (red ? '#b45353' : '#8f969e') + '"/><rect x="' + (x + 19) + '" y="' + y + '" width="17" height="28" rx="2" fill="' + (red ? '#c26060' : '#a1a8b0') + '"/>' : '<rect x="' + x + '" y="' + y + '" width="36" height="13" rx="2" fill="' + (red ? '#b45353' : '#8f969e') + '"/><rect x="' + x + '" y="' + (y + 15) + '" width="36" height="13" rx="2" fill="' + (red ? '#c26060' : '#a1a8b0') + '"/>'; } o += '</g>';
+   o += '<g clip-path="url(#§c2)">'; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = 440 + c * 46, y = 20 + r * 36; o += '<rect x="' + x + '" y="' + y + '" width="44" height="34" fill="' + ['#a9aeb5', '#7d838b', '#c0c4c9'][(r * 2 + c) % 3] + '"/>'; for (let k = 0; k < 9; k++) o += '<circle cx="' + (x + 4 + (k * 17) % 38) + '" cy="' + (y + 4 + (k * 11) % 28) + '" r="1.6" fill="' + (k % 2 ? '#f8fafc' : '#4b5563') + '"/>'; } o += '</g>';
+   [['점토블록', '흙을 구워 만든 벽돌 느낌'], ['소형고압블록', '눌러 굳힌 콘크리트, 가장 흔함'], ['인조화강블록', '화강석처럼 가공한 표면']].forEach(([a, b], i) => { o += TX(110 + i * 210, 184, a, { a: 'middle', b: 1, s: 14 }) + TX(110 + i * 210, 204, b, { a: 'middle', s: 12, c: '#64748b' }); });
+   return o; })()), '겉모습으로 구분하기 (색 · 모양은 제품마다 달라요)']],
+ /* 6 이중벽관 */ [[SV(640, 230, '<rect x="40" y="58" width="560" height="5" fill="#2b2f33"/><rect x="40" y="157" width="560" height="5" fill="#2b2f33"/>' + RIBS(40, 600, 36, 24, '#2b2f33') + RIBS(40, 600, 160, 24, '#2b2f33') +
+   '<rect x="40" y="63" width="560" height="94" fill="#f1f5f9"/><rect x="40" y="120" width="560" height="37" fill="#93c5fd" opacity=".7"/>' + AR(90, 138, 300, 138, 0) + AR(330, 138, 540, 138, 0) +
+   TX(320, 24, '외벽: 주름(골) — 흙 무게를 나눠 받아 안 눌려요', { a: 'middle', b: 1 }) + TX(320, 100, '내벽: 매끈 — 물이 잘 흐르고 덜 쌓여요', { a: 'middle', b: 1, c: '#1d4ed8' }) + TX(320, 214, '이중벽관 세로로 자른 모습', { a: 'middle', s: 12, c: '#64748b' })), '바깥은 주름, 안쪽은 매끈한 두 겹 구조'],
+  [SV(640, 200, [['#24282c', '#3a4046', 'PE 이중벽관 (검정)', '휘어지고 충격 · 추위에 강함', '#e2e8f0'], ['#eef0f2', '#cfd4da', 'PVC 이중벽관 (흰색 · 회색)', '단단해서 모양이 잘 유지됨', '#94a3b8']].map(([c1, c2, a, b, st], i) => { const x = 160 + i * 320; return '<circle cx="' + x + '" cy="82" r="62" fill="' + c1 + '" stroke="' + st + '" stroke-width="10" stroke-dasharray="9 5"/><circle cx="' + x + '" cy="82" r="44" fill="' + c2 + '"/><circle cx="' + x + '" cy="82" r="40" fill="#f8fafc"/>' + TX(x, 170, a, { a: 'middle', b: 1, s: 14 }) + TX(x, 190, b, { a: 'middle', s: 12, c: '#64748b' }); }).join('')), '끝에서 본 모습']],
+ /* 7 배수 */ [[SV(640, 250, '<line x1="320" y1="20" x2="320" y2="240" stroke="#e2e8f0" stroke-width="2"/>' +
+   TX(160, 28, '일반 배수 — 하수관으로', { a: 'middle', b: 1, s: 14 }) + '<rect x="10" y="86" width="300" height="150" fill="#c8a27a"/>' + GRATE(70, 80, 80) + '<rect x="70" y="88" width="80" height="100" fill="#b6bcc4"/><rect x="150" y="150" width="160" height="22" fill="#6b7280"/>' +
+   DROP(90, 44) + DROP(130, 50) + AR(110, 96, 110, 150, 0) + AR(170, 161, 296, 161, 0) + TX(230, 200, '→ 하수관 · 하천', { a: 'middle', b: 1, c: '#1d4ed8' }) + TX(110, 230, '구멍 없는 통', { a: 'middle', s: 12, c: '#fff' }) +
+   TX(480, 28, '침투 배수 — 땅속으로', { a: 'middle', b: 1, s: 14 }) + '<rect x="330" y="86" width="300" height="150" fill="#c8a27a"/>' + GRAVEL(390, 86, 180, 130) + GRATE(440, 80, 80) + '<rect x="440" y="88" width="80" height="100" fill="#b6bcc4"/>' +
+   [[455, 120], [480, 120], [505, 120], [455, 150], [480, 150], [505, 150]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#64748b"/>').join('') + DROP(460, 44) + DROP(500, 50) +
+   AR(440, 135, 400, 135, 0) + AR(520, 135, 560, 135, 0) + AR(480, 190, 480, 225, 0) + AR(445, 180, 410, 210, 0) + AR(515, 180, 550, 210, 0) + TX(480, 246, '구멍 + 주변 자갈로 스며들게', { a: 'middle', s: 12, c: '#fff' })), '빗물을 어디로 보내느냐의 차이'],
+  [SV(640, 190, '<rect x="0" y="70" width="640" height="120" fill="#c8a27a"/>' + GRAVEL(30, 104, 580, 80) + '<rect x="40" y="70" width="560" height="46" fill="#c3c8cf"/><rect x="40" y="62" width="560" height="10" fill="#9ca3af"/><rect x="52" y="74" width="536" height="30" fill="#e5e7eb"/><rect x="52" y="90" width="536" height="14" fill="#93c5fd"/>' +
+   AR(70, 97, 250, 97, 0) + [120, 220, 320, 420, 520].map(x => '<circle cx="' + x + '" cy="110" r="4" fill="#475569"/>' + AR(x, 118, x - 8, 160, 0, 2)).join('') +
+   TX(320, 40, '침투측구(수로관): 흐르면서 옆 · 바닥 구멍으로 조금씩 스며들어요', { a: 'middle', b: 1 })), '침투측구 — 배수와 침투를 같이 해요']],
+ /* 8 소켓 */ [[SV(640, 210, '<rect x="30" y="66" width="250" height="68" fill="#2b2f33"/>' + RIBS(30, 270, 56, 88, '#2b2f33') + '<rect x="360" y="66" width="250" height="68" fill="#2b2f33"/>' + RIBS(372, 610, 56, 88, '#2b2f33') +
+   '<rect x="240" y="50" width="160" height="100" rx="6" fill="#111827" opacity=".92"/><rect x="262" y="58" width="7" height="84" rx="3" fill="#f59e0b"/><rect x="371" y="58" width="7" height="84" rx="3" fill="#f59e0b"/>' +
+   AR(150, 30, 225, 30, 1) + AR(490, 30, 415, 30, 1) + TX(320, 36, '양쪽에서 밀어 넣기', { a: 'middle', s: 12 }) + TX(320, 176, '소켓(슬리브)', { a: 'middle', b: 1 }) + TX(320, 196, '노란 고무링이 틈을 막아 물이 안 새요', { a: 'middle', s: 12.5, c: '#b45309', b: 1 }) +
+   TX(110, 176, '이중벽관', { a: 'middle', s: 12, c: '#64748b' }) + TX(530, 176, '이중벽관', { a: 'middle', s: 12, c: '#64748b' })), '소켓 접합 단면'],
+  [SV(640, 170, [['청소', '<line x1="-10" y1="10" x2="10" y2="-12" stroke="#475569" stroke-width="4"/><rect x="-16" y="6" width="16" height="10" fill="#b45309" transform="rotate(-48 -8 11)"/>'], ['고무링', '<circle r="14" fill="none" stroke="#f59e0b" stroke-width="6"/>'], ['윤활제', '<path d="M0 -16q-12 16 0 26q12-10 0-26z" fill="#60a5fa"/>'], ['중심 맞춰 삽입', '<path d="M-18 0h10M18 0h-10" stroke="#475569" stroke-width="3"/><path d="M-10 -6l6 6l-6 6M10 -6l-6 6l6 6" fill="none" stroke="#475569" stroke-width="3"/>'], ['빠짐 · 틈 확인', '<path d="M-12 0l8 8l16 -16" fill="none" stroke="#16a34a" stroke-width="5"/>']].map(([t, ic], i) => { const x = 70 + i * 125; return '<circle cx="' + x + '" cy="66" r="34" fill="#fff" stroke="#e2e8f0" stroke-width="2"/><g transform="translate(' + x + ' 66)">' + ic + '</g>' + NUM(x - 26, 38, String(i + 1)) + TX(x, 124, t, { a: 'middle', b: 1, s: 13 }) + (i < 4 ? AR(x + 40, 66, x + 82, 66, 3, 2) : ''); }).join('')), '시공 순서 5단계']]
+];
+TIPS.forEach((t, i) => t.fig = FIGS[i] || []);
 function renderTip() {
   const q = ($('tq').value || '').replace(/\s/g, ''), L = TIPS.filter(t => !q || (t.k + t.q + t.a).replace(/\s/g, '').includes(q));
   const ul = a => '<ul style="margin:4px 0 8px;padding-left:1.2em;line-height:1.65">' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   const tb = t => '<div style="overflow-x:auto;margin:6px 0 10px"><table style="border-collapse:collapse;width:100%;font-size:.9em">' + t.map((r, i) => '<tr>' + r.map((c, j) => (i === 0 || j === 0 ? '<th' : '<td') + ' style="border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;' + (i === 0 ? 'background:var(--chip);' : j === 0 ? 'background:var(--surface2);white-space:nowrap;' : '') + '">' + esc(c) + (i === 0 || j === 0 ? '</th>' : '</td>')).join('') + '</tr>').join('') + '</table></div>';
   $('tlist').innerHTML = L.length ? L.map((t, i) => '<details class="card"' + (q || i === 0 ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:1.02em">' + esc(t.q) + '</summary>' +
     '<p style="margin:10px 0;padding:10px 12px;background:var(--chip);color:var(--chip-ink);border-radius:12px;font-weight:600">' + esc(t.a) + '</p>' +
+    (t.fig || []).map(([g, c]) => '<figure style="margin:6px 0 12px">' + g + '<figcaption class="muted" style="text-align:center">' + esc(c) + '</figcaption></figure>').join('') +
     (t.tbl ? tb(t.tbl) : '') + (t.s || []).map(([h, a]) => '<h3>' + esc(h) + '</h3>' + ul(a)).join('') +
     (t.ck ? '<h3>📝 견적 · 발주 때 확인</h3>' + ul(t.ck) : '') +
     (t.say ? '<h3>🗣 고객에게 이렇게</h3><p style="margin:4px 0">' + esc(t.say) + '</p>' : '') + '</details>').join('')
