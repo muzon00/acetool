@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="toss" data-font="neat">
+<html lang="ko" data-theme="tabler" data-font="neat">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -67,6 +67,19 @@
   --alert: #ff7b72;
   --radius: 16px; --radius-sm: 10px; --border: 1px solid var(--line); --shadow: none;
   --kpi-size: 19px;
+}
+[data-theme="tabler"] {
+  color-scheme: light;
+  --bg: #f6f8fb; --surface: #ffffff; --surface2: #f9fafb; --ink: #1d273b; --ink2: #667382; --ink3: #9ba9be;
+  --line: #e6e7e9; --grid: #eef0f3;
+  --s1: #206bc4; --s2: #f76707;
+  --accent: #d1252f; --accent-ink: #ffffff; --dark: #1d273b; --dark-ink: #ffffff;
+  --chip: #eaf1fb; --chip-ink: #1a569d;
+  --warn-bg: #fff4e5; --warn-ink: #9a5b00; --ok-bg: #e7f5ec; --ok-ink: #2b7a3e; --bad-bg: #fdecec; --bad-ink: #c92a2a;
+  --alert: #d63939;
+  --radius: 8px; --radius-sm: 6px; --border: 1px solid #e6e7e9;
+  --shadow: 0 1px 2px rgba(29, 39, 59, .04);
+  --kpi-size: 22px;
 }
 /* ===== 글씨 2종: 또박또박 / 동글동글 손글씨 ===== */
 :root, [data-font="neat"] { --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; --font-head: var(--font); --fs: 15px; --ls: -0.01em; }
@@ -986,6 +999,33 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
   body.vc-printing #a-vc .legend { font-size: 8.5px; margin: 0 !important; }
 }
 
+/* ===== 깔끔형(tabler) 디자인: 색 · 모서리 · 탭 · 표 모양만 (내용은 그대로) ===== */
+[data-theme="tabler"] .card { padding: 20px; }
+[data-theme="tabler"] h2 { font-weight: 650; letter-spacing: -.01em; }
+[data-theme="tabler"] .btn { font-weight: 600; }
+[data-theme="tabler"] .btn.primary:hover { filter: brightness(.94); }
+[data-theme="tabler"] .btn.ghost { background: var(--surface); }
+[data-theme="tabler"] .pill { border-radius: 0; padding: 10px 4px; margin: 0 10px; border-bottom: 2px solid transparent; }
+[data-theme="tabler"] .pill::before { display: none; }
+[data-theme="tabler"] .pill.on { background: none; color: var(--accent); border-bottom-color: var(--accent); box-shadow: none; font-weight: 650; }
+[data-theme="tabler"] .tabsbar { gap: 4px; padding: 6px 12px 0; }
+[data-theme="tabler"] .sidenav .secnav button, [data-theme="tabler"] .sidenav .secnav .pill { margin: 0; padding: 9px 10px; border-radius: 6px; border-bottom: 0; }
+[data-theme="tabler"] .sidenav .secnav button.on, [data-theme="tabler"] .sidenav .secnav .pill.on { background: #f1f3f6 !important; color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+[data-theme="tabler"] .kpi { padding: 16px 18px; }
+[data-theme="tabler"] .kpi .l { font-size: .78em; font-weight: 600; letter-spacing: .02em; color: var(--ink2); }
+[data-theme="tabler"] .kpi .v { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+[data-theme="tabler"] .kpi.hl .v { color: var(--s1); }
+[data-theme="tabler"] th { background: var(--surface2); color: var(--ink3); font-size: .78em; letter-spacing: .03em; }
+[data-theme="tabler"] td { font-variant-numeric: tabular-nums; }
+[data-theme="tabler"] tbody tr:hover td { background: #fafbfc; }
+[data-theme="tabler"] .seg { border-radius: 6px; }
+[data-theme="tabler"] .tag { border-radius: 4px; }
+[data-theme="tabler"] .chip { border-radius: 6px; }
+[data-theme="tabler"] .banner { border-left: 3px solid currentColor; }
+[data-theme="tabler"] .refresh-btn { background: var(--surface); color: var(--ink2); border: 1px solid var(--line); box-shadow: none; }
+[data-theme="tabler"] .logo { border-radius: 8px; }
+[data-theme="tabler"] .topbar { background: linear-gradient(var(--accent), var(--accent)) top / 100% 3px no-repeat, var(--surface); }
+
 /* 큰 모니터(1800px 넘는 화면)에서는 글씨 · 버튼을 조금 크게 */
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
@@ -1431,6 +1471,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="seg" data-font="round">동글동글 손글씨</button>
       </div>
       <div class="pref-group"><span class="pref-l">디자인</span>
+        <button class="seg" data-theme="tabler">깔끔형</button>
         <button class="seg" data-theme="classic">기존</button>
         <button class="seg" data-theme="toss">토스형</button>
         <button class="seg" data-theme="night">미드나잇</button>
@@ -1587,8 +1628,10 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 // 글씨/디자인 선택은 화면이 깜빡이지 않도록 먼저 적용
 (function () {
   try {
+    /* 새 기본 디자인(깔끔형)을 한 번은 모두에게 보여 줌 — 그 뒤로는 고른 디자인 유지 */
+    if (localStorage.getItem('pos.themeV') !== '2') { localStorage.setItem('pos.theme', 'tabler'); localStorage.setItem('pos.themeV', '2'); }
     var t = localStorage.getItem('pos.theme'), f = localStorage.getItem('pos.font');
-    if (t === 'classic' || t === 'toss' || t === 'night') document.documentElement.dataset.theme = t; else document.documentElement.dataset.theme = 'toss';
+    if (t === 'tabler' || t === 'classic' || t === 'toss' || t === 'night') document.documentElement.dataset.theme = t; else document.documentElement.dataset.theme = 'tabler';
     if (f === 'neat' || f === 'round') document.documentElement.dataset.font = f;
   } catch (e) { }
 })();
@@ -1622,7 +1665,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-08e';
+const POS_BUILD = '2026-12-08f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2807,13 +2850,13 @@ $('copyAdminLink').addEventListener('click', async () => {
 
 /* ===================== 글씨 / 디자인 선택 ===================== */
 function applyPrefs() {
-  const th = pref('theme', 'toss'), fo = pref('font', 'neat');
+  const th = pref('theme', 'tabler'), fo = pref('font', 'neat');
   document.documentElement.dataset.theme = th;
   document.documentElement.dataset.font = fo;
   document.querySelectorAll('.seg[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === th));
   document.querySelectorAll('.seg[data-font]').forEach(b => b.classList.toggle('on', b.dataset.font === fo));
 }
-document.querySelectorAll('.seg[data-theme]').forEach(b => b.addEventListener('click', () => { pref('theme', 'toss', b.dataset.theme); applyPrefs(); }));
+document.querySelectorAll('.seg[data-theme]').forEach(b => b.addEventListener('click', () => { pref('theme', 'tabler', b.dataset.theme); applyPrefs(); }));
 document.querySelectorAll('.seg[data-font]').forEach(b => b.addEventListener('click', () => { pref('font', 'neat', b.dataset.font); applyPrefs(); }));
 applyPrefs();
 
