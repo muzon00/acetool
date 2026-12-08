@@ -1622,7 +1622,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-08d';
+const POS_BUILD = '2026-12-08e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8519,11 +8519,11 @@ function mnBind(el, rerender, ctx) {
   }));
 }
 
-/* ===================== 📅 주간 회의 (매주 화요일 08:30 화상회의) =====================
+/* ===================== 📅 주간 회의 (매주 화요일 10:30 화상회의 · 기획실) =====================
    이번 달 매출 상황 점검: 회의 전 준비 체크 · 이번 달 지금까지 · 지난주(월~일) · 이번 주 예정 매출 · 할 일
    저장: pos_config/meet { 'w'+회의날짜: { chk: {키: 1}, act, todo, at } } */
-const WK = { at: '08:30' };
-function wkMeetDay(t) { const w = dowOf(t); return addDaysInt(t, (2 - w + 7) % 7); }   // 오늘이 화요일이면 오늘, 아니면 다음 화요일
+const WK = { at: '10:30', end: 12 };   // 기획실 화요일 회의 (12/8 회의에서 10:30으로 바뀜) · end시 이후면 다음 주 회의로 넘어감
+function wkMeetDay(t) { const w = dowOf(t); if (w === 2 && t === todayInt() && Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', hour12: false }).format(new Date())) % 24 >= WK.end) return addDaysInt(t, 7); return addDaysInt(t, (2 - w + 7) % 7); }   // 화요일 회의가 끝난 뒤(12시~)면 다음 주 화요일
 function wkSum(from, to) {
   const o = { n: 0, o: 0, days: 0, rows: [], mar: 0, net: 0, hasMar: false };
   for (let d = from; d <= to; d = addDaysInt(d, 1)) {
@@ -8629,7 +8629,7 @@ function renderWk() {
 
   let h = '<div class="card"><div class="bk-h"><h2>📅 ' + wd(md) + ' ' + WK.at + ' 주간 회의' + (wkNth(md) ? ' · <span class="wk-nth">' + wkNth(md) + '차</span>' : '') + ' <small class="muted" style="font-weight:600">' + dday + '</small></h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn" id="wkCopy" type="button">📋 요약 글 복사</button><button class="btn" id="wkPrint" type="button">🖨 인쇄 · PDF</button><button class="btn" id="wkVc" type="button">🎥 자세히 (발표 모드)</button></div></div>' +
-    '<p class="muted" style="margin:0 0 10px">매주 화요일 아침 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 8시 전에 ① 준비를 끝내 두세요.</p>' +
+    '<p class="muted" style="margin:0 0 10px">매주 화요일 ' + WK.at + ' 화상회의용 · ' + Mm + ' 매출 점검 · 금액은 모두 <b>VAT 별도 실매출</b>. 월요일 퇴근 전이나 화요일 10시 전에 ① 준비를 끝내 두세요.</p>' +
     '<h3 class="ea-h">🎤 한눈에 요약 (순서대로 읽으세요)</h3><ol class="mt-say">' + say.map(x => '<li>' + x + '</li>').join('') + '</ol></div>';
   h += wkNoteHtml(md);
   h += DF.html;
@@ -8882,7 +8882,7 @@ function wkQaHtml(x) {
 function wkNag() {
   if (S.role !== 'admin') return '';
   const t = todayInt(), w = dowOf(t), hr = Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', hour12: false }).format(new Date())) % 24;
-  if (!(w === 1 || (w === 2 && hr < 10))) return '';
+  if (!(w === 1 || (w === 2 && hr < 11))) return '';
   return '<div class="banner">📅 <b>' + (w === 1 ? '내일(화)' : '오늘') + ' ' + WK.at + ' 주간 회의</b> — 판매 자료 업로드 · ERP 대조 · 예정 매출 정리를 해 두세요. <button type="button" class="btn sm" id="homeWk">회의 준비하기</button></div>';
 }
 
