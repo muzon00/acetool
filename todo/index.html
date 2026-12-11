@@ -107,7 +107,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-07z';
+const BUILD = '2026-12-11a';
 (function () {
   let busy = false;
   async function check() {
@@ -232,7 +232,10 @@ $('next').addEventListener('click', () => { S.date = addDays(S.date, 1); watchDa
 $('today').addEventListener('click', () => { S.date = todayInt(); watchDay(); render(); });
 
 // 입력 중에 다른 사람 변경으로 화면을 다시 그리면 쓰던 글자가 사라지므로, 입력 칸에 글자가 있으면 다 쓸 때까지 미룸
-function busyTyping() { const a = document.activeElement; return a && a.tagName === 'INPUT' && a.type === 'text' && a.closest('#people') && a.value.trim(); }  // 전달 사항 입력 칸은 다시 그리는 곳 밖이라 해당 없음
+function busyTyping() { const a = document.activeElement; return a && a.closest('#people .add, #people .rng-row') && (a.type !== 'text' || a.value.trim()); }  /* 할 일 적는 칸 · 기간 고르는 칸을 쓰는 동안엔 다시 그리지 않음 */
+/* 다시 그려도 적던 내용 · 고른 기간이 그대로 남게 (다른 직원이 체크하면 화면을 다시 그림) */
+function saveDrafts() { const k = {}; document.querySelectorAll('#people .card[data-who]').forEach(c => { const i = c.querySelector('.add input'), sl = c.querySelector('.add select'); if (!i || (!i.value && sl.value === 'day')) return; k[c.dataset.who] = { t: i.value, k: sl.value, rs: c.querySelector('.rs').value, re: c.querySelector('.re').value }; }); return k; }
+function loadDrafts(k) { Object.keys(k).forEach(w => { const c = document.querySelector('#people .card[data-who="' + CSS.escape(w) + '"]'); if (!c) return; const v = k[w]; c.querySelector('.add input').value = v.t; c.querySelector('.add select').value = v.k; c.querySelector('.rs').value = v.rs; c.querySelector('.re').value = v.re; c.querySelector('.rng-row').classList.toggle('hide', v.k !== 'range'); }); }  // 전달 사항 입력 칸은 다시 그리는 곳 밖이라 해당 없음
 document.addEventListener('focusout', () => setTimeout(() => { if (S.pending && !busyTyping()) render(true); }, 0));
 // 산길 위 내 위치: 진행률만큼 길을 칠하고 점을 옮김 (다 하면 정상 깃발)
 function climb(r) {
@@ -244,6 +247,7 @@ function climb(r) {
 function render(force) {
   if (!force && busyTyping()) { S.pending = true; return; }
   S.pending = false;
+  const drafts = saveDrafts();
   const d = S.date, ds = dash(d), sc = S.sched[ds] || {}, today = todayInt();
   const staff = S.roster.filter(m => m.group !== '캐셔' && m.name && (!m.start || m.start <= ds) && (!m.end || m.end >= ds));
   const st = m => sc[m.id] || '', hrs = s => s === '조출' ? '조출 07~17' : s === '조출반차' ? '조출+반차' : (s === '마감' || !s) ? '10~20' : s;
@@ -290,6 +294,7 @@ function render(force) {
         '<div class="rng-row hide"><label>시작<input type="date" class="rs" value="' + dash(d) + '"></label><span>~</span><label>끝<input type="date" class="re" value="' + dash(addDays(d, 6)) + '"></label></div></div>';
   }).join('') + '</div>';
   bind();
+  loadDrafts(drafts);
   if (S.refocus) { const c = document.querySelector('#people .card[data-who="' + CSS.escape(S.refocus) + '"] .add input'); if (c) c.focus(); S.refocus = null; }
 }
 // 일정 · 전달 사항: 누구나 올리고 지움 (올린 사람 이름을 함께 남김)
@@ -316,18 +321,18 @@ function bind() {
     const who = card.dataset.who, inp = card.querySelector('.add input'), sel = card.querySelector('.add select'), btn = card.querySelector('.add button'), rr = card.querySelector('.rng-row');
     sel.addEventListener('change', () => { rr.classList.toggle('hide', sel.value !== 'range'); });
     const add = async () => {
-      const t = clean(inp.value); if (!t) { inp.focus(); return; }
+      const t = clean(inp.value); if (!t) { inp.focus(); toast('할 일 내용을 먼저 적어 주세요'); return; }
       const me = S.roster.find(m => m.id === S.me);
       btn.disabled = true;
       /* 기간 지정은 kind 'day' + 시작일 s · 끝날 e 로 저장 (매출 현황 TO DO와 같은 규칙) */
       let kind = sel.value, s0 = S.date, e0 = 0;
       if (kind === 'range') {
         const a = Number((card.querySelector('.rs').value || '').replace(/-/g, '')), b = Number((card.querySelector('.re').value || '').replace(/-/g, ''));
-        if (!a || !b) { toast('시작일과 끝날을 골라 주세요'); return; }
-        if (b < a) { toast('끝날이 시작일보다 빨라요'); return; }
+        if (!a || !b) { toast('시작일과 끝날을 골라 주세요'); btn.disabled = false; return; }
+        if (b < a) { toast('끝날이 시작일보다 빨라요'); btn.disabled = false; return; }
         kind = 'day'; s0 = a; e0 = b > a ? b : 0;
       }
-      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind, s: s0, e: e0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; S.refocus = who; render(true); toast(e0 ? '추가했어요 · ' + md(s0) + '~' + md(e0) : '추가했어요'); }
+      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind, s: s0, e: e0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; sel.value = 'day'; S.refocus = who; render(true); toast(e0 ? '추가했어요 · ' + md(s0) + '~' + md(e0) : '추가했어요'); }
       catch (e) { toast('추가 실패: ' + errMsg(e)); btn.disabled = false; }
     };
     btn.addEventListener('click', add);
