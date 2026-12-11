@@ -94,6 +94,9 @@ button, input, select { font: inherit; color: var(--ink); }
 .rng-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: .88em; flex-wrap: wrap; } .rng-row label { display: flex; gap: 4px; align-items: center; color: var(--ink2, #555); font-weight: 700; }
 .rng-row input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font: inherit; } .rng-row.hide { display: none; }
 .tag.rng { background: #e8f0ff; color: #1d4ed8; }
+.tag.kb { border: 0; cursor: pointer; font-family: inherit; } .tag.kb:hover { outline: 1.5px solid var(--s1); }
+.kedit { padding: 4px 0 10px 30px; } .kedit select { padding: 7px 8px; border: 1.5px solid var(--s1); border-radius: 10px; font: inherit; background: var(--surface2); }
+.kedit button { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); font: inherit; font-weight: 700; cursor: pointer; } .kedit .kok { background: var(--s1); color: #fff; border-color: var(--s1); }
 .add button { padding: 0 14px; border: 0; border-radius: 12px; background: var(--s1); color: #fff; font-weight: 700; cursor: pointer; min-height: 44px; }
 .muted { color: var(--ink3); font-size: .88em; }
 .sec { margin: 18px 4px 8px; font-weight: 800; color: var(--ink2); font-size: .95em; }
@@ -107,7 +110,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-11b';
 (function () {
   let busy = false;
   async function check() {
@@ -287,7 +290,7 @@ function render(force) {
         const dn = doneOf(t), ft = fut(t), mineT = t.src === 'staff', rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
         return '<div class="li' + (dn ? ' done' : '') + '" data-id="' + esc(t.id) + '"><input type="checkbox"' + (dn ? ' checked' : '') + ' aria-label="다 했음">' +
           (mineT ? '<button type="button" class="t" data-edit title="눌러서 고치기">' + esc(t.t) + '</button>' : '<span class="t">' + esc(t.t) + '</span>') +
-          '<span class="tag ' + (ft ? 'rng' : late ? 'late' : rng ? 'rng' : 'gray') + '">' + (ft ? md(t.s) + (rng ? '~' + md(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? md(t.s) + '~' + md(t.e) + (late ? ' 지남' : d <= t.e ? ' · D-' + daysBetween(d, t.e) : '') : late ? md(t.s) + '부터' : KINDS[t.kind]) + '</span>' +
+          (mineT ? '<button type="button" data-kedit title="눌러서 날짜 · 기간 바꾸기" class="tag kb ' : '<span class="tag ') + (ft ? 'rng' : late ? 'late' : rng ? 'rng' : 'gray') + '">' + (ft ? md(t.s) + (rng ? '~' + md(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? md(t.s) + '~' + md(t.e) + (late ? ' 지남' : d <= t.e ? ' · D-' + daysBetween(d, t.e) : '') : late ? md(t.s) + '부터' : KINDS[t.kind]) + (mineT ? ' ✎</button>' : '</span>') +
           (mineT ? '<button type="button" class="x" data-del aria-label="지우기">✕</button>' : '') + '</div>';
       }).join('') : '<p class="muted" style="margin:2px 0">할 일이 없어요</p>') +
       '<div class="add"><input type="text" maxlength="60" placeholder="+ ' + (p.id === 'all' ? '모두 함께 할 일' : esc(p.title.split(' ')[0]) + ' 할 일') + ' 추가" aria-label="할 일 추가"><select aria-label="기간">' + Object.keys(KINDS).map(k => '<option value="' + k + '">' + KINDS[k] + '</option>').join('') + '<option value="range">📅 기간 지정</option></select><button type="button">추가</button></div>' +
@@ -343,6 +346,31 @@ function bind() {
         const k = keyOf(t, isFut(t, S.date) ? t.s : S.date), v = e.target.checked;
         try { await setDoc(doc(db, 'pos_todo', t.id), { done: { [k]: v } }, { merge: true }); }
         catch (err) { e.target.checked = !v; toast('저장 실패: ' + errMsg(err)); }
+      });
+      const kb = li.querySelector('[data-kedit]');
+      if (kb) kb.addEventListener('click', () => {
+        /* 📅 날짜 · 기간 바꾸기 (직원이 쓴 할 일): 하루(날짜) · 이번 주 · 이번 달 · 매일 · 기간 지정 */
+        const old = card.querySelector('.kedit'); if (old) old.remove();
+        const rng = t.kind === 'day' && t.e > t.s, cur = rng ? 'range' : t.kind, s1 = t.kind === 'day' ? t.s : S.date;
+        const box = document.createElement('div'); box.className = 'rng-row kedit';
+        box.innerHTML = '<select class="kk" aria-label="기간"><option value="day">📌 하루 (날짜)</option><option value="week">이번 주</option><option value="month">이번 달</option><option value="always">매일</option><option value="range">📅 기간 지정</option></select>' +
+          '<label class="ks-l">날짜<input type="date" class="ks" value="' + dash(s1) + '"></label><span class="ke-l">~</span><label class="ke-l">끝<input type="date" class="ke" value="' + dash(rng ? t.e : addDays(s1, 6)) + '"></label>' +
+          '<button type="button" class="kok">저장</button><button type="button" class="kno">취소</button>';
+        li.after(box);
+        const kk = box.querySelector('.kk'); kk.value = cur;
+        const sync = () => { const v = kk.value; box.querySelector('.ks-l').style.display = v === 'day' || v === 'range' ? '' : 'none'; box.querySelectorAll('.ke-l').forEach(x => { x.style.display = v === 'range' ? '' : 'none'; }); box.querySelector('.ks-l').firstChild.textContent = v === 'range' ? '시작' : '날짜'; };
+        kk.addEventListener('change', sync); sync(); kk.focus();
+        box.querySelector('.kno').addEventListener('click', () => render(true));
+        box.querySelector('.kok').addEventListener('click', async () => {
+          const v = kk.value, a = Number(box.querySelector('.ks').value.replace(/-/g, '')), b = Number(box.querySelector('.ke').value.replace(/-/g, ''));
+          let rec;
+          if (v === 'day') { if (!a) { toast('날짜를 골라 주세요'); return; } rec = { kind: 'day', s: a, e: 0 }; }
+          else if (v === 'range') { if (!a || !b) { toast('시작일과 끝날을 골라 주세요'); return; } if (b < a) { toast('끝날이 시작일보다 빨라요'); return; } rec = { kind: 'day', s: a, e: b > a ? b : 0 }; }
+          else rec = { kind: v, s: v === t.kind ? t.s : S.date, e: 0 };
+          try { await setDoc(doc(db, 'pos_todo', t.id), rec, { merge: true }); toast(rec.e ? '바꿨어요 · ' + md(rec.s) + '~' + md(rec.e) : rec.kind === 'day' ? '바꿨어요 · ' + md(rec.s) : '바꿨어요 · ' + KINDS[rec.kind]); }
+          catch (err) { toast('바꾸기 실패: ' + errMsg(err)); }
+          render(true);
+        });
       });
       const ed = li.querySelector('[data-edit]');
       if (ed) ed.addEventListener('click', () => {
