@@ -1026,6 +1026,36 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
 [data-theme="tabler"] .logo { border-radius: 8px; }
 [data-theme="tabler"] .topbar { background: linear-gradient(var(--accent), var(--accent)) top / 100% 3px no-repeat, var(--surface); }
 
+/* 📦 장기재고 */
+.lts-f { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 10px; }
+.lts-f input[type=search] { flex: 1 1 260px; max-width: 420px; }
+.lts-hd, .lts-c > summary { display: grid; grid-template-columns: minmax(150px, 2fr) 70px 80px 100px minmax(120px, 1.4fr) 90px; gap: 8px; align-items: center; padding: 9px 10px; }
+.lts-hd { font-size: .78em; color: var(--ink3); border-bottom: 1px solid var(--line); }
+.lts-hd span:not(:first-child), .lts-c > summary span { text-align: right; font-variant-numeric: tabular-nums; }
+.lts-c { border-bottom: 1px solid var(--line); }
+.lts-c > summary { cursor: pointer; list-style: none; }
+.lts-c > summary::-webkit-details-marker { display: none; }
+.lts-c > summary > b:first-child::before { content: '▸ '; color: var(--ink3); }
+.lts-c[open] > summary > b:first-child::before { content: '▾ '; }
+.lts-c > summary:hover { background: var(--surface2); }
+.lts-bar { position: relative; height: 18px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.lts-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--s1); opacity: .35; }
+.lts-bar em { position: relative; font-style: normal; font-size: .82em; padding-right: 6px; line-height: 18px; }
+.lts-in { padding: 4px 10px 14px 22px; }
+.lts-sub { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; font-size: .86em; }
+.lts-t td:nth-child(n+5) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lts-t td:last-child { text-align: left; }
+.lts-code { font-size: .78em; }
+.lts-st { margin-top: 16px; }
+.lts-st > summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.lts-st .lts-t td:nth-child(n+2) { text-align: right; }
+.lts-me td { font-weight: 700; background: var(--chip); }
+@media (max-width: 700px) {
+  .lts-hd, .lts-c > summary { grid-template-columns: 1fr 64px 90px; }
+  .lts-hd span:nth-child(2), .lts-hd span:nth-child(3), .lts-hd span:nth-child(6), .lts-c > summary span:nth-child(2), .lts-c > summary span:nth-child(3), .lts-c > summary span:nth-child(6) { display: none; }
+}
+@media print { .lts-c > summary > b:first-child::before { content: ''; } }
+
 /* 큰 모니터(1800px 넘는 화면)에서는 글씨 · 버튼을 조금 크게 */
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
@@ -1148,6 +1178,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
         <button class="pill" data-tab="top">🏆 고객 TOP3</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
         <button class="pill" data-tab="p10">🔟 10대 상품</button>
+        <button class="pill" data-tab="lts">📦 장기재고</button>
         <span class="tgrp">🗓 회의</span>
         <button class="pill" data-tab="wk">📅 주간 회의(화)</button>
         <button class="pill" data-tab="plaud">🎙 회의 녹음</button>
@@ -1307,6 +1338,7 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
     </div>
 
     <div id="a-p10" class="hide"></div>
+    <div id="a-lts" class="hide"></div>
     <div id="a-plaud" class="hide"></div>
     <div id="a-guide" class="hide"></div>
     <div id="a-tree" class="hide">
@@ -1665,7 +1697,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-08f';
+const POS_BUILD = '2026-12-11a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3508,7 +3540,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'plaud', 'guide'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3522,6 +3554,7 @@ function showAdminTab(t) {
   if (t === 'p10') loadRpt('p10', 'rpt_top10_ilsan');
   if (t === 'plaud') loadPlaud();
   if (t === 'guide') loadGuide();
+  if (t === 'lts') loadLts();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
   if (t === 'next') loadNext();
@@ -7115,6 +7148,134 @@ function bindGuideUp() {
       await setDoc(doc(db, 'pos_guide', 'meta'), { n: parts.length, file: file.name.slice(0, 80), size: html.length, at: Date.now() });
       for (let k = parts.length; k < old; k++) await deleteDoc(doc(db, 'pos_guide', 'c' + k)).catch(() => { });
       toast('✅ 가이드를 올렸어요'); loadGuide(true);
+    } catch (e) { toast('⚠️ 올리지 못했어요: ' + errMsg(e)); }
+  };
+}
+/* 📦 장기재고 (본사 "2년 이상 재고리스트" 전점 파일 → 일산점 것만)
+   회사 자료라 코드에 넣지 않고 pos_ref 에 저장 (관리자만): pos_ref/lts_meta = { n, file, title, at, stores:{점포:[상품수,수량,금액]} }
+   pos_ref/lts_c0 … = { r: ['대분류\t중분류\t코드\t상품명\t브랜드\tPB\t납품예정\t수량\t개당원가', …] }
+   개당 원가 = 총재고 원가 ÷ 전점 수량 합계 (파일에 점포별 금액이 없어서) */
+const LTS = { meta: null, items: null, q: '', noDue: false, open: {}, all: {} };
+async function loadLts(force) {
+  const el = $('a-lts');
+  if (!LTS.items || force) {
+    el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+    try {
+      const m = await getDoc(doc(db, C.ref, 'lts_meta'));
+      if (!m.exists()) { LTS.meta = null; LTS.items = []; }
+      else {
+        LTS.meta = m.data();
+        const parts = await Promise.all(Array.from({ length: LTS.meta.n || 0 }, (_, i) => getDoc(doc(db, C.ref, 'lts_c' + i))));
+        LTS.items = [];
+        parts.forEach(p => (p.exists() ? p.data().r || [] : []).forEach(s => { const a = s.split('\t'); LTS.items.push({ c1: a[0], c2: a[1], code: a[2], name: a[3], brand: a[4], pb: a[5], due: a[6], qty: +a[7] || 0, unit: +a[8] || 0, amt: (+a[7] || 0) * (+a[8] || 0) }); }));
+      }
+    } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  }
+  renderLts();
+}
+function ltsUpHtml(first) {
+  return (first ? '<button class="btn primary" type="button" id="ltsUpBtn">📥 장기재고 파일 올리기</button>' : '<button class="btn ghost mt-np" type="button" id="ltsUpBtn">📥 새 파일로 바꾸기</button>') + '<input type="file" id="ltsUp" accept=".xlsx,.xls" hidden>';
+}
+function renderLts() {
+  const el = $('a-lts'), M = LTS.meta;
+  if (!M) {
+    el.innerHTML = '<div class="card"><h2>📦 장기재고 (2년 이상) · 일산점</h2><p class="muted">본사에서 받은 <b>「2년 이상 재고리스트」 전점 엑셀</b>을 올리면 일산점 재고만 뽑아서 카테고리별로 보여 줘요. 다른 점포 것은 점포별 합계만 남겨요.</p>' + ltsUpHtml(true) + '</div>';
+    bindLtsUp(); return;
+  }
+  const q = LTS.q.trim().toLowerCase();
+  const match = x => (!LTS.noDue || !x.due) && (!q || (x.name + ' ' + x.code + ' ' + x.brand + ' ' + x.c2).toLowerCase().includes(q));
+  const all = LTS.items, list = all.filter(match);
+  const sum = a => a.reduce((s, x) => s + x.amt, 0), sq = a => a.reduce((s, x) => s + x.qty, 0);
+  const tot = sum(all), dueA = all.filter(x => x.due), rest = all.filter(x => !x.due);
+  const st = M.stores || {}, stAll = Object.values(st).reduce((s, v) => s + (v[2] || 0), 0);
+  const rank = Object.entries(st).filter(([k]) => !/물류|본사|온라인/.test(k)).sort((a, b) => b[1][2] - a[1][2]).map(x => x[0]);
+  const at = M.at && M.at.toDate ? M.at.toDate() : null;
+  let h = '<div class="card lts"><div class="bk-h"><h2>📦 장기재고 (2년 이상) · 일산점</h2><span>' + ltsUpHtml(false) + ' <button class="btn mt-np" type="button" id="ltsPrint">🖨 인쇄 · PDF</button></span></div>' +
+    '<p class="muted" style="margin:-4px 0 12px">' + esc(M.title || M.file || '') + (at ? ' · ' + (at.getMonth() + 1) + '/' + at.getDate() + ' 올림' : '') + ' · 금액은 원가 (총재고 원가 ÷ 전점 수량 × 일산 수량)</p>';
+  h += '<div class="kpis">' +
+    kpi('재고 금액 (원가)', eok(tot) + '원', all.length.toLocaleString('ko-KR') + '개 상품 · ' + sq(all).toLocaleString('ko-KR') + '개', true) +
+    kpi('납품 예정 (빠질 것)', eok(sum(dueA)) + '원', dueA.length + '개 상품 · ' + [...new Set(dueA.map(x => x.due))].map(esc).join(', ')) +
+    kpi('남은 소진 대상', eok(sum(rest)) + '원', rest.length.toLocaleString('ko-KR') + '개 상품 · ' + sq(rest).toLocaleString('ko-KR') + '개') +
+    (stAll ? kpi('전점 중 일산', (tot / stAll * 100).toFixed(1) + '%', '전점 ' + eok(stAll) + '원' + (rank.indexOf('일산') >= 0 ? ' · 매장 중 ' + (rank.indexOf('일산') + 1) + '위' : '')) : '') +
+    '</div>';
+  h += '<div class="lts-f mt-np"><input type="search" id="ltsQ" placeholder="🔍 상품명 · 코드 · 브랜드 · 중분류 찾기" value="' + esc(LTS.q) + '"> <label><input type="checkbox" id="ltsNoDue"' + (LTS.noDue ? ' checked' : '') + '> 납품 예정 빼고 보기</label>' +
+    (q || LTS.noDue ? ' <span class="muted">→ ' + list.length.toLocaleString('ko-KR') + '개 · ' + eok(sum(list)) + '원</span>' : '') + '</div>';
+  /* 대분류별 */
+  const by = {}; list.forEach(x => (by[x.c1 || '(없음)'] = by[x.c1 || '(없음)'] || []).push(x));
+  const cats = Object.entries(by).sort((a, b) => sum(b[1]) - sum(a[1])), lt = sum(list) || 1;
+  h += '<div class="lts-hd"><span>카테고리 (눌러서 펼치기)</span><span>상품</span><span>수량</span><span>금액</span><span>비중</span><span>납품 예정</span></div>';
+  cats.forEach(([c, a]) => {
+    const amt = sum(a), d = sum(a.filter(x => x.due)), pct = amt / lt * 100;
+    h += '<details class="lts-c" data-c="' + esc(c) + '"' + (LTS.open[c] || q ? ' open' : '') + '><summary><b>' + esc(c) + '</b><span>' + a.length.toLocaleString('ko-KR') + '</span><span>' + sq(a).toLocaleString('ko-KR') + '</span><span><b>' + eok(amt) + '</b></span>' +
+      '<span class="lts-bar"><i style="width:' + Math.min(100, pct).toFixed(1) + '%"></i><em>' + pct.toFixed(1) + '%</em></span><span>' + (d ? eok(d) : '–') + '</span></summary>';
+    if (LTS.open[c] || q) h += ltsCatHtml(c, a);
+    h += '</details>';
+  });
+  if (!cats.length) h += '<p class="muted">찾는 상품이 없어요.</p>';
+  /* 점포별 */
+  const se = Object.entries(st).sort((a, b) => b[1][2] - a[1][2]);
+  if (se.length) h += '<details class="lts-st"><summary>🏬 점포별 2년 이상 재고 (전점 비교)</summary><div class="rpt-tw"><table class="rpt-t lts-t"><thead><tr><th>점포</th><th>상품</th><th>수량</th><th>금액 (원가)</th><th>비중</th></tr></thead><tbody>' +
+    se.map(([k, v]) => '<tr' + (k === '일산' ? ' class="lts-me"' : '') + '><td>' + esc(k) + '</td><td>' + (v[0] || 0).toLocaleString('ko-KR') + '</td><td>' + (v[1] || 0).toLocaleString('ko-KR') + '</td><td>' + eok(v[2] || 0) + '</td><td>' + (stAll ? (v[2] / stAll * 100).toFixed(1) + '%' : '') + '</td></tr>').join('') + '</tbody></table></div></details>';
+  el.innerHTML = h + '</div>';
+  bindLtsUp();
+  $('ltsPrint').onclick = () => { el.querySelectorAll('details.lts-c').forEach(d => { if (!d.open) { LTS.open[d.dataset.c] = true; } }); renderLts(); setTimeout(() => window.print(), 100); };
+  const qi = $('ltsQ'); let qt; qi.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { LTS.q = qi.value; renderLts(); const n = $('ltsQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+  $('ltsNoDue').onchange = e => { LTS.noDue = e.target.checked; renderLts(); };
+  el.querySelectorAll('details.lts-c').forEach(d => d.addEventListener('toggle', () => {
+    const c = d.dataset.c; if (d.open === !!LTS.open[c]) return; LTS.open[c] = d.open;
+    if (d.open && !d.querySelector('.lts-in')) d.insertAdjacentHTML('beforeend', ltsCatHtml(c, list.filter(x => (x.c1 || '(없음)') === c)));
+  }));
+  el.onclick = e => { const b = e.target.closest('[data-ltsall]'); if (!b) return; LTS.all[b.dataset.ltsall] = true; renderLts(); };
+}
+function ltsCatHtml(c, a) {
+  const sum = x => x.reduce((s, y) => s + y.amt, 0), tot = sum(a) || 1;
+  const sub = {}; a.forEach(x => (sub[x.c2 || '(없음)'] = sub[x.c2 || '(없음)'] || []).push(x));
+  let h = '<div class="lts-in"><div class="lts-sub">' + Object.entries(sub).sort((p, q) => sum(q[1]) - sum(p[1])).map(([k, v]) =>
+    '<span class="tag">' + esc(k) + ' <b>' + eok(sum(v)) + '</b> · ' + v.length + '개 · ' + (sum(v) / tot * 100).toFixed(0) + '%</span>').join(' ') + '</div>';
+  const items = a.slice().sort((p, q) => q.amt - p.amt), n = LTS.all[c] ? items.length : Math.min(30, items.length);
+  h += '<div class="rpt-tw"><table class="rpt-t lts-t"><thead><tr><th>#</th><th>상품명</th><th>중분류</th><th>브랜드</th><th>수량</th><th>개당 원가</th><th>금액</th><th>메모</th></tr></thead><tbody>' +
+    items.slice(0, n).map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.name) + '<div class="muted lts-code">' + esc(x.code) + (x.pb && x.pb !== 'NB' ? ' · ' + esc(x.pb) : '') + '</div></td><td>' + esc(x.c2) + '</td><td>' + esc(x.brand) + '</td><td>' + x.qty.toLocaleString('ko-KR') + '</td><td>' + won(x.unit) + '</td><td><b>' + won(x.amt) + '</b></td><td>' + (x.due ? '<span class="tag">' + esc(x.due) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  if (n < items.length) h += '<button class="btn ghost mt-np" type="button" data-ltsall="' + esc(c) + '">나머지 ' + (items.length - n).toLocaleString('ko-KR') + '개 더 보기</button>';
+  return h + '</div>';
+}
+function bindLtsUp() {
+  const b = $('ltsUpBtn'), inp = $('ltsUp'); if (!b || !inp) return;
+  b.onclick = () => inp.click();
+  inp.onchange = async () => {
+    const file = inp.files[0]; inp.value = ''; if (!file) return;
+    try {
+      toast('파일 읽는 중…');
+      const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), { type: 'array' });
+      const rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null });
+      const nm = v => String(v == null ? '' : v).replace(/\s+/g, '');
+      const hi = rows.findIndex(r => r && r.some(v => nm(v) === '대분류') && r.some(v => nm(v) === '일산'));
+      if (hi < 0) { toast('⚠️ 장기재고 파일이 아니에요 (대분류 · 일산 칸을 못 찾음)'); return; }
+      const H = rows[hi].map(nm), col = t => H.findIndex(v => v === t), colS = t => H.findIndex(v => v.startsWith(t));
+      const K = { c1: col('대분류'), c2: col('중분류'), code: col('상품코드'), name: col('상품명'), pb: colS('PB'), brand: col('브랜드'), due: colS('납품예정'), cost: colS('총재고'), mv: colS('이동가능') };
+      if ([K.c1, K.code, K.name, K.cost, K.mv].some(i => i < 0)) { toast('⚠️ 칸 이름이 달라요 (대분류 · 상품코드 · 상품명 · 총재고원가 · 이동가능수량)'); return; }
+      const SC = H.map((v, i) => i).filter(i => i > K.mv && H[i]), il = col('일산');
+      const title = (rows.slice(0, hi).flat().find(v => typeof v === 'string' && /재고/.test(v)) || '').trim();
+      const stores = {}; SC.forEach(i => { stores[H[i]] = [0, 0, 0]; });
+      const out = []; const n0 = v => typeof v === 'number' ? v : (+String(v || '').replace(/,/g, '') || 0);
+      rows.slice(hi + 1).forEach(r => {
+        if (!r || !r[K.code]) return;
+        const qs = SC.map(i => n0(r[i])), tq = qs.reduce((s, x) => s + Math.max(0, x), 0), cost = n0(r[K.cost]); if (!tq) return;
+        const unit = cost / tq;
+        SC.forEach((i, j) => { if (qs[j] > 0) { const s = stores[H[i]]; s[0]++; s[1] += qs[j]; s[2] += Math.round(unit * qs[j]); } });
+        const q = n0(r[il]); if (q <= 0) return;
+        const t = v => cleanText(v, 80).replace(/\t/g, ' ');
+        out.push([t(r[K.c1]), t(r[K.c2]), t(r[K.code]), t(r[K.name]), t(r[K.brand]), K.pb >= 0 ? t(r[K.pb]) : '', K.due >= 0 ? t(r[K.due]) : '', q, Math.round(unit)].join('\t'));
+      });
+      if (!out.length) { toast('⚠️ 일산점 재고가 한 개도 없어요'); return; }
+      const enc = new TextEncoder(), parts = []; let cur = [], sz = 0;
+      out.forEach(s => { const b2 = enc.encode(s).length + 8; if (sz + b2 > 700000 && cur.length) { parts.push(cur); cur = []; sz = 0; } cur.push(s); sz += b2; });
+      if (cur.length) parts.push(cur);
+      toast('올리는 중… (' + out.length.toLocaleString('ko-KR') + '개 상품)');
+      for (let k = 0; k < parts.length; k++) await setDoc(doc(db, C.ref, 'lts_c' + k), { r: parts[k] });
+      const old = LTS.meta ? LTS.meta.n || 0 : 0;
+      await setDoc(doc(db, C.ref, 'lts_meta'), { n: parts.length, file: cleanText(file.name, 120), title: cleanText(title, 120), stores, at: serverTimestamp(), by: S.user.email || '' });
+      for (let k = parts.length; k < old; k++) await deleteDoc(doc(db, C.ref, 'lts_c' + k)).catch(() => { });
+      toast('✅ 일산점 장기재고 ' + out.length.toLocaleString('ko-KR') + '개 상품을 올렸어요'); LTS.open = {}; LTS.all = {}; loadLts(true);
     } catch (e) { toast('⚠️ 올리지 못했어요: ' + errMsg(e)); }
   };
 }
