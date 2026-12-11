@@ -17,11 +17,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.ico?v=5" sizes="16x16 32x32 48x48 256x256">
-<link rel="icon" href="icon-32.png?v=5" type="image/png" sizes="32x32">
-<link rel="icon" href="icon-192.png?v=5" type="image/png" sizes="192x192">
-<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=10">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -350,10 +347,11 @@ body.wideq .wrap { max-width: 1530px; }
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
 @media screen and (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
+.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-07c';
+const BUILD = '2026-12-11a';
 (function () {
   let busy = false;
   async function check() {
@@ -373,7 +371,7 @@ const BUILD = '2026-12-07c';
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="r1"><h1>수주팀 · 부대토목</h1><span class="sub">흄관 · PE관 · 맨홀 · 수로관 · 그레이팅 · 경계석 · 화강블럭 · 보강토 · 경량철골</span><button type="button" class="instbtn" id="instBtn" title="바탕화면 · 시작 메뉴에 앱 아이콘 만들기">💻 바탕화면에 설치</button></div>
+    <div class="r1"><img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><h1>수주팀 · 부대토목</h1><span class="sub">흄관 · PE관 · 맨홀 · 수로관 · 그레이팅 · 경계석 · 화강블럭 · 보강토 · 경량철골</span><button type="button" class="instbtn" id="instBtn" title="바탕화면 · 시작 메뉴에 앱 아이콘 만들기">💻 바탕화면에 설치</button></div>
     <div class="tabs" id="tabs">
       <button data-t="prod"><i>📚 </i>제품 종류</button>
       <button data-t="tip"><i>💡 </i>토목 상식</button>

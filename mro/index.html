@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>유프로스 MRO 상품 · 동계 방한용품 · 견적서</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=10">
 <meta name="theme-color" content="#1e3a8a">
 <meta name="description" content="유프로스 MRO 상품 찾기 · 동계 방한용품 · 견적서 만들기 (ACE Hardware 일산점)">
 <meta property="og:type" content="website">
@@ -163,10 +164,11 @@ details.dl { position: relative; } details.dl > summary { list-style: none; } de
 .dlm { position: absolute; right: 0; top: calc(100% + 4px); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 30; min-width: 170px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .dlm button { border: 0; background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; } .dlm button:hover { background: var(--surface2); }
 body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { display: none !important; }
+.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
-<div class="top"><h1>❄️ 유프로스 MRO 상품</h1><span class="meta" id="meta">불러오는 중…</span>
+<div class="top"><img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><h1>유프로스 MRO 상품</h1><span class="meta" id="meta">불러오는 중…</span>
   <button class="btn" id="upBtn" hidden>📥 엑셀 올리기</button><input type="file" id="upFile" accept=".xlsx,.xls" hidden>
   <button class="btn" id="csvBtn">⬇️ 엑셀(CSV)</button>
   <button class="btn" id="keyBtn" hidden title="아이디 · 비밀번호 없이 들어오는 개인 링크">🔑 링크로 들어오는 사람</button>
@@ -175,7 +177,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-06q';
+const BUILD = '2026-12-11a';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });

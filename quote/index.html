@@ -17,11 +17,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.ico?v=5" sizes="16x16 32x32 48x48 256x256">
-<link rel="icon" href="icon-32.png?v=5" type="image/png" sizes="32x32">
-<link rel="icon" href="icon-192.png?v=5" type="image/png" sizes="192x192">
-<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=10">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -417,10 +414,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 .chd .qno { text-align: left; }
 .qstale { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 95; background: #fff8e1; border: 2px solid #f0b400; border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 94vw; color: #1e1e1e; }
 @media print { .qstale { display: none !important; } }
+.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-07z';
+const BUILD = '2026-12-11a';
 (function () {
   let busy = false;
   async function check() {
@@ -440,7 +438,7 @@ const BUILD = '2026-12-07z';
 <body class="wideq">
 <div class="wrap">
   <div class="top">
-    <div class="r1"><h1>홈센터 견적서</h1><span class="sub">매입원가를 넣으면 단가가 자동으로 · 거래처에는 견적서만 보내요</span><button type="button" class="instbtn" id="instBtn" title="바탕화면 · 시작 메뉴에 앱 아이콘 만들기">💻 바탕화면에 설치</button></div>
+    <div class="r1"><img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><h1>홈센터 견적서</h1><span class="sub">매입원가를 넣으면 단가가 자동으로 · 거래처에는 견적서만 보내요</span><button type="button" class="instbtn" id="instBtn" title="바탕화면 · 시작 메뉴에 앱 아이콘 만들기">💻 바탕화면에 설치</button></div>
     <div class="qmode" id="qmode"><button data-m="one" class="on">📄 견적서 (한 장)</button><button data-m="two">📑 2단계 견적서 (1차 · 최종)</button><button data-m="mg">🧩 견적 합치기 (캡처 → 최종 견적서)</button></div>
   </div>
   <section id="t-hq">

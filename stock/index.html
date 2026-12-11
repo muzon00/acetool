@@ -15,8 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png?v=10">
 <meta name="theme-color" content="#0f3d3e">
 <style>
 :root {
@@ -229,10 +229,11 @@ body { overflow-x: hidden; }
   .pptbl td, .pptbl th { padding: 6px 4px; }
   .pptbl input.ppq { width: 64px; } .pptbl input.ppl2 { width: 64px; }
 }
+.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-07z';
+const BUILD = '2026-12-11a';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -255,7 +256,8 @@ const BUILD = '2026-12-07z';
 </head>
 <body>
 <div class="top">
-  <h1>📦 장기재고 스캔 · 일산점</h1>
+    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34">
+  <h1>장기재고 스캔 · 일산점</h1>
   <div class="meta" id="meta">본사 장기재고 리스트를 불러와 주세요</div>
   <button class="btn sm" id="bCloud" type="button">☁️ 로그인 · 연동</button>
   <button class="btn sm hide" id="bPaper" type="button">📝 종이 리스트</button>
