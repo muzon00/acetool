@@ -318,6 +318,49 @@ body.admin-page .sticky-head { box-shadow: 0 10px 24px -8px rgba(49, 130, 246, .
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
 @media screen and (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
+/* ===== ACE 통일 디자인 (2026-12): 딥 네이비 상단 · 파스텔 상태 칩 · 내 칸 민트 ===== */
+[data-theme="toss"] { --border: 1px solid #e2e8f0; --shadow: 0 4px 16px rgba(15, 37, 55, .06); }
+.topbar { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); color: #fff; box-shadow: 0 -16px 0 var(--bg), 0 6px 18px rgba(15, 37, 55, .18); }
+.topbar .brand, .topbar .brand-t { color: #fff; }
+.topbar .brand-txt .sub { color: #a9c3d8; }
+.topbar .brand:hover { background: rgba(255, 255, 255, .08); }
+.topbar .logo { box-shadow: 0 0 0 2px rgba(255, 255, 255, .14); }
+.topbar .chip { background: rgba(255, 255, 255, .12); color: #e6f0f8; }
+.topbar .btn.ghost { color: #e6f0f8; border-color: rgba(255, 255, 255, .28); }
+.topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08); }
+.wrap:has(#v-main:not(.hide)) .topbar { border-bottom: 0; }
+.sticky-head { border-top: 3px solid #10B981; }
+.me-chip { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 999px; padding: 5px 12px; font-weight: 600; }
+.me-chip b { color: #064e3b; }
+[data-theme="night"] .me-chip { background: #0f2e25; color: #a7f3d0; border-color: #1f5a47; }
+[data-theme="night"] .me-chip b { color: #d1fae5; }
+.me-chip:empty { display: none; }
+.chips button.on.emp { background: #10B981; }
+.alert-line:not(:empty) { text-align: left; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; border-radius: var(--radius-sm); padding: 10px 14px; line-height: 1.7; }
+[data-theme="night"] .alert-line:not(:empty) { background: #3b1520; color: #fda4af; border-color: #6b2232; }
+/* 상태 칩: 원색 대신 부드러운 파스텔 */
+.st-조출 { background: #fef6dc; color: #8a5a00; } .st-조출 b { color: #6b4400; }
+.st-조출반차 { background: linear-gradient(90deg, #fef6dc 50%, #f3f0ff 50%); }
+.st-마감 { background: #eaf2ff; color: #1e4fa8; }
+.st-휴무 { background: #fff0f1; color: #c0263d; }
+.st-연차 { background: #e9f9f1; color: #0b7a4b; }
+.st-경조 { background: #e8f7f4; }
+.st-생일반차, .st-반차, .st-결혼기념일 { background: #f3f0ff; }
+.st-예비군, .st-시험, .st-교육, .st-건강검진 { background: #fff7e6; color: #8a5a00; }
+.st-본사회의 { background: #eaf1fb; }
+[data-theme="night"] .st-마감 { background: #1c2c4a; color: #a9c8ff; }
+[data-theme="night"] .st-휴무 { background: #3b1a20; color: #f6a7b2; }
+[data-theme="night"] .st-연차 { background: #12301f; color: #9be0b4; }
+[data-theme="night"] .st-예비군, [data-theme="night"] .st-시험, [data-theme="night"] .st-교육, [data-theme="night"] .st-건강검진 { background: #3a2f10; color: #f2d98a; }
+.emp.mine { outline: 2px solid #10B981; outline-offset: -1px; box-shadow: 0 0 0 3px rgba(16, 185, 129, .16); }
+.day.today { border: 2px solid #10B981; }
+/* 휴대폰: 바로가기 버튼이 달력을 덜 가리게 작고 반투명하게 */
+@media (max-width: 600px) {
+  .wrap { padding-bottom: 120px; }
+  .fab-bar { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .fab-more { background: #0F2537 !important; border-color: #0F2537 !important; box-shadow: 0 6px 16px rgba(15, 37, 55, .3); }
+  .fab-bar:not(.open) .fab.admin-btn { padding: 9px 14px; font-size: .88em; }
+}
 </style>
 </head>
 <body>
@@ -453,7 +496,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-12b';
+const BUILD = '2026-12-12c';
 (function () {
   let busy = false;
   async function check() {
