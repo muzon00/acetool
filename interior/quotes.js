@@ -69,7 +69,7 @@
     let el = h.querySelector('.qbar'); if (!el) { el = document.createElement('span'); el.className = 'qbar'; h.insertBefore(el, h.firstChild); }
     const cur = cfg.get(), q = cur.qid && read().find(x => x.id === cur.qid), n = read().length;
     el.innerHTML = '<button class="btn sm" type="button" data-q="list">📂 견적 목록' + (n ? ' ' + n : '') + '</button><button class="btn sm" type="button" data-q="new">＋ 새 견적</button>' +
-      '<select class="qst" data-q="st" title="이 견적의 상담 결과 (매출현황 월 전망에 들어가요)">' + Object.keys(ST).map(k => '<option value="' + k + '"' + ((q ? q.status : 'talk') === k ? ' selected' : '') + '>' + ST[k][0] + ' ' + ST[k][1] + '</option>').join('') + '</select>';
+      '<select class="qst" data-q="st" title="이 견적의 상담 결과 (관리자 통계에 들어가요)">' + Object.keys(ST).map(k => '<option value="' + k + '"' + ((q ? q.status : 'talk') === k ? ' selected' : '') + '>' + ST[k][0] + ' ' + ST[k][1] + '</option>').join('') + '</select>';
     el.querySelector('[data-q="list"]').onclick = listDlg;
     el.querySelector('[data-q="new"]').onclick = newQuote;
     el.querySelector('[data-q="st"]').onchange = e => { const st = cfg.get(), q2 = upsert(st, { status: e.target.value, force: true }); if (q2) { cfg.set(st, true); toast(ST[e.target.value][0] + ' 「' + ST[e.target.value][1] + '」로 기록했어요'); } bar(); };
@@ -87,7 +87,7 @@
         '<div class="qs">' + Object.keys(ST).map(k => '<button type="button" data-st="' + k + '"' + (q.status === k ? ' class="on"' : '') + ' title="' + ST[k][1] + '">' + ST[k][0] + '<span>' + ST[k][1] + '</span></button>').join('') + '</div>' +
         '<div class="qb"><button class="btn sm" type="button" data-qx="open">열기</button><button class="btn sm" type="button" data-qx="del" title="지우기">🗑</button></div></div>'; }).join('') + '</div>'
         : '<p class="muted">아직 저장한 견적이 없어요. 견적을 쓰면 자동으로 여기에 모여요.</p>') +
-      '<p class="muted" style="margin:10px 0 0">상담 결과(✅ 계약 · ⏸ 보류 · ❌ 안 함)를 눌러 두면 로그인한 기기에서 <b>매출현황 › 월 전망</b>에 이번 달 상담 · 계약 건수로 들어가요. 고객 이름 · 연락처는 보내지 않아요.</p></div></div>';
+      '<p class="muted" style="margin:10px 0 0">상담 결과(✅ 계약 · ⏸ 보류 · ❌ 안 함)를 눌러 두면 로그인한 기기에서 <b>관리자 통계</b>에 이번 달 상담 · 계약 건수로 들어가요. 고객 이름 · 연락처는 보내지 않아요.</p></div></div>';
     box.addEventListener('click', e => {
       const t = e.target, row = t.closest('.qrow'), id = row && row.dataset.id;
       if (t === box || t.closest('[data-qx="close"]')) { box.remove(); return; }

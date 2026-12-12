@@ -177,7 +177,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-12a';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -570,7 +570,7 @@ function bindKeys() {
     const k = b.dataset.kdel, nm = (S.cfg.keys[k] || {}).name, keys = Object.assign({}, S.cfg.keys); delete keys[k];
     const c = Object.assign({}, S.cfg, { keys }); try { S.cfg = c; save(); await window.CLOUD.pushCfg(c); await window.CLOUD.unpub(k); await pubAll(); render(); toast((nm || '') + ' 링크를 끊었어요 — 이제 못 들어와요'); } catch (e) { toast('⚠️ 실패: ' + (e.code || e.message), 4000); } }; });
 }
-function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">매출현황 · 인테리어 견적과 같은 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
+function loginHtml() { return '<div class="card login"><h2 style="margin-top:0">로그인</h2><p class="muted">근무표 · 인테리어 견적과 같은 관리자 계정이에요.</p><label>이메일<input id="em" type="email" autocomplete="username"></label><label>비밀번호<input id="pw" type="password" autocomplete="current-password"></label><button class="btn pri" id="loginGo" style="width:100%">로그인</button><p class="muted" id="lgMsg"></p></div>'; }
 function bindLogin() { $('loginGo').onclick = async () => { $('lgMsg').textContent = '로그인 중…'; try { await window.CLOUD.login($('em').value.trim(), $('pw').value); } catch (e) { $('lgMsg').textContent = '로그인 실패: ' + (e.code || e.message); } }; }
 async function setW(code, add) {
   const c = { add: Object.assign({}, S.cfg.add), rm: Object.assign({}, S.cfg.rm), sup: S.cfg.sup || {}, keys: S.cfg.keys || {} };

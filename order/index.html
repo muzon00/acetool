@@ -351,7 +351,7 @@ body.wideq .wrap { max-width: 1530px; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-12a';
 (function () {
   let busy = false;
   async function check() {
@@ -1734,7 +1734,7 @@ function draw() {
   const el = $('vLog'); if (!el) return;
   if (!V.user) {
     let em = ''; try { em = localStorage.getItem('pos.loginEmail') || ''; } catch (e) { }
-    el.innerHTML = '<details class="vbox"><summary>🔒 매입처 사진 보기 (관리자 로그인)</summary><div class="vrowf"><input type="email" id="vEm" placeholder="이메일" autocomplete="username" value="' + esc(em) + '"><input type="password" id="vPw" placeholder="비밀번호" inputmode="numeric" autocomplete="current-password"><button class="btn sm" id="vIn" type="button">로그인</button></div><p class="muted" style="margin:6px 0 0">매출 현황 관리자 계정으로 로그인하면 각 제품 칸에 매입처 사진이 나와요. 다른 사람에게는 보이지 않아요.</p><div id="vMsg" class="muted"></div></details>';
+    el.innerHTML = '<details class="vbox"><summary>🔒 매입처 사진 보기 (관리자 로그인)</summary><div class="vrowf"><input type="email" id="vEm" placeholder="이메일" autocomplete="username" value="' + esc(em) + '"><input type="password" id="vPw" placeholder="비밀번호" inputmode="numeric" autocomplete="current-password"><button class="btn sm" id="vIn" type="button">로그인</button></div><p class="muted" style="margin:6px 0 0">관리자 계정으로 로그인하면 각 제품 칸에 매입처 사진이 나와요. 다른 사람에게는 보이지 않아요.</p><div id="vMsg" class="muted"></div></details>';
     const go = async () => { $('vMsg').textContent = '로그인 중…'; oMark(true); try { await signInWithEmailAndPassword(auth, $('vEm').value.trim(), $('vPw').value); try { localStorage.setItem('pos.loginEmail', $('vEm').value.trim()); } catch (e) { } } catch (e) { $('vMsg').textContent = '로그인하지 못했어요 (이메일·비밀번호 확인)'; } };
     $('vIn').addEventListener('click', go); $('vPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     return;

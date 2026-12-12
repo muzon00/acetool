@@ -233,7 +233,7 @@ body { overflow-x: hidden; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-12a';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -336,7 +336,7 @@ const BUILD = '2026-12-11a';
 </div></div>
 <div class="dlg" id="dLogin"><div class="box">
   <h3>☁️ 핸드폰 · 노트북 연동</h3>
-  <p class="sub" id="lInfo">매출현황 · 근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.</p>
+  <p class="sub" id="lInfo">근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.</p>
   <div id="lForm"><input id="lEmail" type="email" autocomplete="username" placeholder="이메일" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);margin:4px 0">
   <input id="lPw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);margin:4px 0"></div>
   <p class="sub" id="lMsg"></p>
@@ -902,7 +902,7 @@ function cloudState(st) {
   b.textContent = st.on ? '☁️ 연동 중' : st.user ? '☁️ 권한 없음' : '☁️ 로그인 · 연동'; if (!st.on && !st.user) pendBadge();
   b.style.background = st.on ? '#16a34a' : '';
   $('lForm').classList.toggle('hide', !!st.user); $('lOut').classList.toggle('hide', !st.user); $('lGo').classList.toggle('hide', !!st.user);
-  $('lInfo').textContent = st.on ? '✅ ' + st.user + ' 로 연동 중이에요. 같은 계정으로 로그인한 핸드폰 · 노트북끼리 실사 수량 · 리스트 · 연결한 바코드가 바로 맞춰져요.' : st.user ? '⚠️ ' + st.user + ' 계정은 권한이 없어요 (매출현황 · 근무표 관리자 계정으로 로그인하세요)' : '매출현황 · 근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.';
+  $('lInfo').textContent = st.on ? '✅ ' + st.user + ' 로 연동 중이에요. 같은 계정으로 로그인한 핸드폰 · 노트북끼리 실사 수량 · 리스트 · 연결한 바코드가 바로 맞춰져요.' : st.user ? '⚠️ ' + st.user + ' 계정은 권한이 없어요 (근무표 관리자 계정으로 로그인하세요)' : '근무표와 같은 계정으로 로그인하면, 한 기기에서 스캔한 수량이 다른 기기 화면에도 바로 나와요. 두 기기가 동시에 세도 합쳐져요.';
 }
 $('bCloud').onclick = () => { $('lMsg').textContent = ''; $('dLogin').classList.add('on'); if (!$('lForm').classList.contains('hide')) $('lEmail').focus(); };
 $('lCancel').onclick = () => closeDlg();
@@ -916,7 +916,7 @@ if (S.items.length) { buildIdx(); showMain(); }
 window.addEventListener('beforeunload', () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } });
 </script>
 <script type="module">
-/* ☁️ 핸드폰 · 노트북 연동 (Firebase — 매출현황 · 근무표 · 인테리어와 같은 프로젝트 · 같은 계정)
+/* ☁️ 핸드폰 · 노트북 연동 (Firebase — 근무표 · 인테리어와 같은 프로젝트 · 같은 계정)
    stk_ilsan/list    : 리스트 (기준 · 파일 이름 · 상품 목록 JSON)
    stk_ilsan/counts  : 실사 수량 — 상품마다 칸 하나(c+상품코드). 스캔은 +1 더하기(increment)라 두 기기가 동시에 세도 합쳐짐
    stk_ilsan/learned : 연결한 바코드 (b+바코드 → 상품코드) */
