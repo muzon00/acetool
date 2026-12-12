@@ -208,12 +208,12 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
 <div class="app">
   <div class="top">
-    <div class="apptabs"><a href="index.html">🧾 상품 견적 (바코드)</a><a href="package.html" class="on">🏠 전체 인테리어 견적</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
+    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html" class="on">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <span id="qhost"></span>
     <button class="btn sm" id="cloudBtn" type="button" style="color:var(--navy);margin-left:auto">☁️ 로그인 (기기 연동)</button>
     <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button></div></details>
@@ -227,7 +227,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-12b';
+const BUILD = '2026-12-12c';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -572,7 +572,7 @@ function pkgLists() {
     if (t.dataset.lp) PKGS = arr; else EXTRAS = arr; persist(); });
   draw(); document.body.appendChild(box);
 }
-const modeBar = () => '<div class="bar" style="padding:8px 12px"><div class="mchips" style="gap:6px"><button type="button" data-mode="vendor" class="' + (MODE === 'vendor' ? 'on' : '') + '" style="min-height:40px;padding:0 14px;font-size:.95em">📑 업체 견적 → 고객 견적</button><button type="button" data-mode="pkg" class="' + (MODE === 'pkg' ? 'on' : '') + '" style="min-height:40px;padding:0 14px;font-size:.95em">🛁 욕실 PKG 견적서</button></div></div>';
+const modeBar = () => '<div class="bar" style="padding:8px 12px"><div class="mchips" style="gap:6px"><button type="button" data-mode="vendor" class="' + (MODE === 'vendor' ? 'on' : '') + '" style="min-height:40px;padding:0 14px;font-size:.95em">📑 업체 견적 → 고객 견적</button><button type="button" data-mode="pkg" class="' + (MODE === 'pkg' ? 'on' : '') + '" style="min-height:40px;padding:0 14px;font-size:.95em">🛁 욕실 PKG 견적서</button></div><span class="qslot" style="margin-left:auto"></span></div>';
 document.addEventListener('click', e => {
   const t = e.target; if (t.closest('.modal')) return;
   const md = t.closest('[data-mode]'); if (md) { MODE = md.dataset.mode; LS.set('mode', MODE); render(); return; }
@@ -661,12 +661,15 @@ addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); dd = 0
 render();
 </script>
 <script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
-<script src="quotes.js?v=2"></script>
+<script src="quotes.js?v=3"></script>
 <script src="share.js?v=1"></script>
 <script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) — 업체 견적 · 욕실 PKG 견적서를 한 건으로 묶어 보관, 목록 정보는 지금 보는 쪽 기준 */
+/* 견적 목록 · 새 견적 · 상담 결과 버튼은 상품 견적 화면처럼 견적서 바로 위 줄(모드 버튼 오른쪽)에 둠 — 화면을 다시 그려도 따라감 */
+const QH = document.getElementById('qhost');
+(function () { const put = () => { const sl = document.querySelector('#main .qslot'); if (sl && QH && QH.parentNode !== sl) sl.appendChild(QH); }; new MutationObserver(put).observe(document.getElementById('main'), { childList: true }); put(); })();
 QUOTES.init({
   page: 'pkg', label: '전체 인테리어',
-  host: () => document.getElementById('qhost'),
+  host: () => QH,
   get: () => ({ qid: PK.qid, mode: MODE, PK, PQ }),
   set: (st) => { PK = st.PK || newPK(); PQ = st.PQ || newPQ(); MODE = st.mode === 'pkg' ? 'pkg' : 'vendor'; if (st.qid) PK.qid = st.qid; else delete PK.qid; LS.set('cur', PK); LS.set('pq', PQ); LS.set('mode', MODE); render(); },
   fresh: () => { if (window.SHOT) SHOT.clear(); const p = newPK(); p.mAll = PK.mAll; p.ru = PK.ru; p.rm = PK.rm; p.info.staff = PK.info.staff || ''; const q = newPQ(); q.cust.staff = PQ.cust.staff || ''; return { mode: MODE, PK: p, PQ: q }; },

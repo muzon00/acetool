@@ -270,7 +270,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
 <style>
@@ -279,15 +279,15 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <div class="app">
   <div class="top">
-    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html" class="on">🧾 상품 견적 (바코드)</a><a href="package.html">🏠 전체 인테리어 견적</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
+    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html" class="on">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <span class="note" id="dbNote"></span>
     <button class="btn sm" id="cloudBtn" type="button" style="margin-left:auto">☁️ 로그인 (기기 연동)</button>
     <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button><button class="btn sm" type="button" data-act="upload">📥 상품 · 판매 데이터 올리기</button></div></details>
   </div>
   <div class="split" id="split">
     <section class="pane left">
-      <div class="bar"><b>견적서</b><span class="muted" id="cnt"></span><span style="margin-left:auto"></span>
-        <button class="btn pri" type="button" data-act="scan">🧾 결제 바코드</button><button class="btn" type="button" data-act="print">🖨 인쇄</button><button class="btn" type="button" data-act="share" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn" type="button" data-act="torender" title="담은 패키지 · 세트 · 제품으로 시공 후 모습 보기">🛁 시공 후</button><button class="btn ghost" type="button" data-act="clear">🗑 비우기</button></div>
+      <div class="bar lbar"><span class="muted" id="cnt"></span><span style="margin-left:auto"></span>
+        <button class="btn pri" type="button" data-act="scan">🧾 결제 바코드</button><button class="btn" type="button" data-act="share" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn" type="button" data-act="torender" title="담은 패키지 · 세트 · 제품으로 시공 후 모습 보기">🛁 시공 후</button><details class="tmore lmore"><summary class="btn" title="인쇄 · 새 견적 · 비우기">⋯</summary><div class="tmenu"><button class="btn sm" type="button" data-act="print">🖨 인쇄</button><button class="btn sm" type="button" onclick="var b=document.querySelector('.qbar [data-q=new]');if(b)b.click()">＋ 새 견적</button><button class="btn sm" type="button" data-act="clear">🗑 비우기</button></div></details></div>
       <div class="scroll paperwrap" data-drop="main"><div class="paper" id="L"></div></div>
     </section>
     <section class="pane right" id="Rp">
@@ -309,7 +309,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-12b';
+const BUILD = '2026-12-12c';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -395,7 +395,7 @@ let PL = [], PC = {};
 /* 바코드는 진짜일 때만: 샘플 상품은 그리지 않음, PMS를 안 올렸거나 전산에 없는 상품은 경고 */
 const SAMPLE_C = new Set(SAMPLE.map(p => p.c));
 function lineBc(l, h) {
-  if (SAMPLE_C.has(l.c)) return '<div class="nobc">샘플 상품 · 바코드 없음<br><small>📥 실제 상품 목록을 올려 주세요</small></div>';
+  if (SAMPLE_C.has(l.c)) return bcSvg('TEST' + l.c.slice(-4), h) + '<div class="nobc">🧪 연습용 바코드 · 결제 안 됨</div>';
   if (l.svc) return '<div class="nobc svc">시공 · 서비스<br><small>POS에서 시공비로 입력</small></div>';
   if (l.miss) return '<div class="nobc">⚠ 전산 상품 연결 안 됨<br><small>세트 창에서 🔗 연결</small></div>';
   if (!l.b) return '<div class="nobc">바코드 정보 없음<br><small>PMS를 올리면 나와요</small></div>';
@@ -496,7 +496,8 @@ function renderSide() {
   if (DB && DB.stockT) $('dbNote').textContent += ' · 재고 ' + fmtT(DB.stockT) + ' 기준' + (Object.keys(DB.soldTx || {}).length ? ' (+판매 반영)' : '');
   $('dbNote').classList.toggle('bad', !DB || !DB.bm);
   setTimeout(() => { $('dbNote').title = $('dbNote').textContent; }, 0); if (!DB) $('dbNote').textContent = '⚠ 샘플 상품이에요 — 바코드가 없어요. 📥 판매 데이터 + PMS를 올려 주세요'; else if (!DB.bm) $('dbNote').textContent += ' · ⚠ PMS 미적용 — 바코드가 전산 기준이 아니에요';
-  const info = DB ? '' : '<div class="info-strip">📥 오른쪽 위 <b>상품 · 판매 데이터 올리기</b>로 POS 판매 내역(엑셀)을 올리면 실제 인테리어 상품과 <b>자주 사는 구성</b>(욕실 1개소 · 2개소 등)이 여기 나와요.</div>';
+  let infoX = false; try { infoX = sessionStorage.getItem('int.infoX') === '1'; } catch (e) { }
+  const info = DB || infoX ? '' : '<div class="info-strip"><button type="button" class="infox" aria-label="안내 닫기" onclick="try{sessionStorage.setItem(\'int.infoX\',\'1\')}catch(e){}this.parentNode.remove()">✕</button>📥 오른쪽 위 <b>상품 · 판매 데이터 올리기</b>로 POS 판매 내역(엑셀)을 올리면 실제 인테리어 상품과 <b>자주 사는 구성</b>(욕실 1개소 · 2개소 등)이 여기 나와요.</div>';
   setHtml('info', info);
   $('BND').style.display = DB && DB.bundles && DB.bundles.length ? '' : 'none';
   if (DB && DB.bundles) setHtml('BND', DB.bundles.map((b, i) => '<button type="button" data-bnd="' + i + '">⚡ ' + esc(b.name) + '<small>판매 ' + b.n + '건 기준 · ' + b.items.length + '가지</small></button>').join(''));
@@ -996,7 +997,7 @@ document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dat
 
 /* ===== 🧾 결제 스캔: 바코드를 하나씩 크게 → POS 스캐너로 찍고 다음 ===== */
 let SC = null;
-function openScan() { if (!C.lines.length) { toast('담은 상품이 없어요'); return; } if (C.lines.some(l => SAMPLE_C.has(l.c))) { toast('샘플 상품은 바코드가 없어요 — 🗑 비우고 실제 상품을 담아 주세요'); return; } SC = { ls: C.lines.slice(), i: 0, done: new Set(), all: false }; drawScan(); }
+function openScan() { if (!C.lines.length) { toast('담은 상품이 없어요'); return; } const prac = C.lines.some(l => SAMPLE_C.has(l.c)); if (prac) toast('🧪 연습용 바코드예요 — POS에서 찍어도 결제되지 않아요'); SC = { ls: C.lines.slice(), i: 0, done: new Set(), all: false, prac }; drawScan(); }
 function drawScan() {
   let el = $('scan'); if (!el) { el = document.createElement('div'); el.id = 'scan'; el.className = 'scan'; document.body.appendChild(el); }
   const { ls, i } = SC, n = ls.length, tt = ls.reduce((s, l) => s + lineP(l) * l.q, 0), tn = ls.reduce((s, l) => s + l.q, 0), pct = Math.round(SC.done.size / n * 100);
@@ -1005,7 +1006,7 @@ function drawScan() {
   else if (i >= n) body = '<div style="font-size:3em">✅</div><div class="nm">' + n + '개 품목을 모두 스캔했어요</div><div class="qn">POS 합계가 <b>' + won(tt) + '원</b>인지 확인하세요<br><small>수량 합계 ' + tn + '개' + (ls.some(l => l.op != null) ? ' · 단가를 고친 품목은 POS에서도 같은 금액으로 바꿔 주세요' : '') + '</small></div>';
   else { const l = ls[i]; body = '<div class="nm">' + (i + 1) + '. ' + esc(l.n) + '<small>' + won(lineP(l)) + '원' + (l.op != null ? ' (단가 고침 — 원래 ' + won(l.p) + '원)' : '') + (codeTxt(l.c) ? ' · 상품코드 ' + esc(l.c) : '') + '</small></div><div class="big">' + lineBc(l, 42) + '</div>' +
     '<div class="qn">수량 <b>' + l.q + '</b>개' + (l.q > 1 ? ' — ' + l.q + '번 찍거나, 한 번 찍고 POS에서 수량 ' + l.q + ' 입력' : ' — 한 번 찍으세요') + '</div><div class="tip">화면 밝기를 최대로 올려 주세요 · 바코드가 안 읽히면 🖨 인쇄해서 찍어요</div>'; }
-  el.innerHTML = '<div class="sh"><b>🧾 결제 스캔</b><span>' + (SC.all ? '한 화면에 모두' : Math.min(i + 1, n) + ' / ' + n) + '</span><span class="muted">' + tn + '개 · ' + won(tt) + '원</span><span style="margin-left:auto"></span><button class="btn sm" type="button" data-s="all">' + (SC.all ? '하나씩 크게' : '한 화면에 모두') + '</button><button class="btn sm" type="button" data-s="close">닫기 ✕</button></div>' +
+  el.innerHTML = '<div class="sh"><b>🧾 결제 스캔</b>' + (SC.prac ? '<span class="nobc" style="display:inline-block;margin:0">🧪 연습용 · 결제 안 됨</span>' : '') + '<span>' + (SC.all ? '한 화면에 모두' : Math.min(i + 1, n) + ' / ' + n) + '</span><span class="muted">' + tn + '개 · ' + won(tt) + '원</span><span style="margin-left:auto"></span><button class="btn sm" type="button" data-s="all">' + (SC.all ? '하나씩 크게' : '한 화면에 모두') + '</button><button class="btn sm" type="button" data-s="close">닫기 ✕</button></div>' +
     '<div class="prog"><i style="width:' + pct + '%"></i></div><div class="sb">' + body + '</div>' +
     (SC.all ? '' : (i >= n ? '<div class="sf"><button class="btn" type="button" data-s="prev">◀ 다시 보기</button><button class="btn pri" type="button" data-s="close">끝내기</button></div>' : '<div class="sf"><button class="btn" type="button" data-s="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="btn pri" type="button" data-s="next">✔ 찍었어요 · 다음 ▶</button></div>'));
 }
@@ -1028,7 +1029,7 @@ document.addEventListener('keydown', e => {
 renderLeft(); renderRight();
 </script>
 <script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
-<script src="quotes.js?v=2"></script>
+<script src="quotes.js?v=3"></script>
 <script src="share.js?v=1"></script>
 <script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) */
 window.onShotChange = () => renderLeft();

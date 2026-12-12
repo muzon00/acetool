@@ -113,3 +113,44 @@ html.lite .top .litebtn { color: #6b4300 !important; }
 .pcard .ic { height: 80px; }
 .pgrid { gap: 12px; }
 html.lite .bar .btn[data-act="scan"], html.lite .top { box-shadow: none !important; }
+
+/* ===== 2026-12 정리: 위쪽을 한 줄로 · 상품이 위에서 바로 보이게 · 휴대폰에서 넘치지 않게 ===== */
+#cloudBtn { display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 34px; }
+@media (max-width: 1366px) { .top .note { max-width: 18vw; } #cloudBtn { max-width: 150px; } }
+/* 견적서 위 버튼 줄: 결제 바코드 · 보내기 · 시공 후만 밖에, 인쇄 · 새 견적 · 비우기는 ⋯ 안에 */
+.lbar { gap: 6px; }
+.lbar .btn { padding: 0 12px; }
+.lbar .qbar [data-q="new"] { display: none; }
+.lmore > summary.btn { min-width: 44px; justify-content: center; font-size: 1.15em; font-weight: 900; }
+.lmore .tmenu { min-width: 160px; }
+.lmore .tmenu .btn { min-height: 44px; font-size: .95em; }
+@media (max-width: 1280px) { .lbar #cnt { display: none; } }
+/* 오른쪽: 안내 글은 ✕로 닫기 · 세트 카드는 얇게 */
+.infox { float: right; border: 0; background: transparent; color: #7a5200; font-size: 16px; font-weight: 800; padding: 0 4px; margin-left: 6px; min-width: 32px; min-height: 28px; }
+.bundles { padding: 8px 12px; }
+.bundles button, .setbar a.boardlink { min-height: 46px !important; padding: 5px 12px !important; }
+/* 전체 인테리어: 견적 목록 · 상담 결과 칸 */
+.qslot { display: inline-flex; }
+.qslot .qbar { margin-right: 0; }
+/* 휴대폰: 탭은 옆으로 밀어 보기, 견적서 표는 칸 안에서만 옆으로 */
+@media (max-width: 600px) {
+  .top { flex-wrap: wrap; }
+  .apptabs { flex: 1 1 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .apptabs::-webkit-scrollbar { display: none; }
+  .apptabs a { white-space: nowrap; flex: none; }
+  #cloudBtn { max-width: 130px; }
+  .pdrop { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .paperwrap { padding: 8px; }
+  .paper { padding: 14px 10px; }
+  .pinfo { grid-template-columns: 1fr; }
+  .pinfo label:nth-child(odd) { border-right: 0; }
+}
+/* 작은 태블릿(가로 1100 이하): 견적서 위 버튼을 조금 좁혀 한 줄에 */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .lbar { flex-wrap: nowrap; padding: 8px 10px; }
+  .lbar .btn { padding: 0 9px; }
+  .bar .btn[data-act="scan"] { padding: 0 12px; font-size: .95em; }
+  .lbar .qbar { flex-wrap: nowrap; }
+  .lbar .qbar .btn { padding: 0 8px; }
+}
+.lmore .tmenu { right: 0; left: auto; }
