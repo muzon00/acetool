@@ -1058,7 +1058,6 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
 @media screen and (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
 /* ===== ACE 통일 디자인 (2026-12): 딥 네이비 상단 · 토스 테마 카드 테두리 복원 · KPI 숫자 강조 ===== */
-[data-theme="toss"] { --border: 1px solid #e2e8f0; --shadow: 0 4px 16px rgba(15, 37, 55, .06); }
 html[data-theme] .topbar { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); color: #fff; border: 0; box-shadow: 0 -16px 0 var(--bg), 0 6px 18px rgba(15, 37, 55, .18); }
 html[data-theme] .topbar .brand, html[data-theme] .topbar .brand-t { color: #fff; }
 html[data-theme] .topbar .brand-txt .sub { color: #a9c3d8; }
@@ -1070,6 +1069,52 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
 .kpi .v { font-weight: 800; letter-spacing: -.5px; }
 .kpi .s { font-weight: 600; }
 .kpi.hl { box-shadow: var(--shadow), inset 0 3px 0 #10B981; }
+/* ===== 하이브리드 콕핏 (2026-12): 위 = 어두운 유리 콕핏(목표 진행), 아래 = 흰 분석 카드 ===== */
+[data-theme="toss"] { --bg: #F3F6FB; --border: 1px solid rgba(15, 23, 42, .08); --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06); }
+.kpi .v, .gfacts b, .ck-kv, .hb-v, .hm-d small, table td { font-variant-numeric: tabular-nums; }
+.card.cockpit { --surface: rgba(255, 255, 255, .06); --surface2: rgba(255, 255, 255, .07); --ink: #f1f5f9; --ink2: #a9bdd3; --ink3: #7d93ab; --line: rgba(255, 255, 255, .12); --grid: rgba(255, 255, 255, .1);
+  --s1: #34d399; --s2: #fbbf24; --ok-ink: #6ee7b7; --bad-ink: #fda4af; --g-time: #60a5fa;
+  color: var(--ink); border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 18px 40px -12px rgba(7, 17, 32, .55);
+  background: radial-gradient(circle at 88% -10%, rgba(16, 185, 129, .22), transparent 45%), radial-gradient(circle at -5% 110%, rgba(59, 130, 246, .2), transparent 50%), linear-gradient(135deg, #071120 0%, #0d213b 100%); }
+.card.cockpit h2, .card.cockpit b { color: var(--ink); }
+.card.cockpit .muted { color: var(--ink2); }
+.card.cockpit a { color: #93c5fd; }
+.card.cockpit .gm.up em { background: #f1f5f9; color: #0d213b; }
+.card.cockpit .gm.down em { background: rgba(255, 255, 255, .1); color: #dbe6f2; border-color: rgba(255, 255, 255, .2); }
+.card.cockpit .gm b { border-left-color: #e2e8f0; }
+.card.cockpit .gb-o { border-left-color: #0d213b; }
+.card.cockpit .gfacts > div { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
+.ck-eye { display: flex; align-items: center; gap: 8px; font-size: .78em; font-weight: 700; color: #8fb3d4; letter-spacing: .2px; margin: -2px 0 8px; }
+.ck-live { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, .18); flex: none; }
+.ck-deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ck-k { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 12px 14px; min-width: 0; backdrop-filter: blur(6px); }
+.ck-kt { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .8em; color: #a9bdd3; font-weight: 600; }
+.ck-kt em { font-style: normal; font-size: .9em; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ck-kt em.mint { background: rgba(52, 211, 153, .16); color: #6ee7b7; } .ck-kt em.blue { background: rgba(96, 165, 250, .16); color: #93c5fd; }
+.ck-kt em.amber { background: rgba(251, 191, 36, .16); color: #fcd34d; } .ck-kt em.rose { background: rgba(251, 113, 133, .16); color: #fda4af; }
+.ck-kv { font-size: 1.45em; font-weight: 800; letter-spacing: -.5px; margin: 4px 0 2px; color: #fff; }
+.ck-kf { display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; font-size: .78em; color: #8fa6bf; }
+.ck-sp { width: 92px; height: 26px; flex: none; }
+@media (max-width: 900px) { .ck-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 매출 달력 히트맵 + 선택일 브리핑(어두운 카드) */
+.hm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.hm-h, .hm { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.hm-h span { text-align: center; font-size: .78em; color: var(--ink2); padding: 2px 0 4px; }
+.hm-d { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; min-height: 58px; padding: 5px 6px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; font: inherit; color: var(--ink); min-width: 0; }
+.hm-d b { font-size: .82em; } .hm-d.sun b { color: var(--bad-ink); } .hm-d.sat b { color: var(--chip-ink); }
+.hm-d small { font-size: .72em; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-d.l1 { background: #ecfdf5; border-color: #d1fae5; } .hm-d.l2 { background: #a7f3d0; border-color: #6ee7b7; } .hm-d.l3 { background: #34d399; border-color: #10b981; }
+.hm-d.l3 small, .hm-d.l3 b { color: #064e3b; }
+.hm-d.pl { outline: 2px dashed #3b82f6; outline-offset: -3px; }
+.hm-d.on { box-shadow: 0 0 0 2px #0d213b; }
+[data-theme="night"] .hm-d.l1 { background: #0f2e25; border-color: #1f5a47; } [data-theme="night"] .hm-d.l2 { background: #136b4f; border-color: #1f8a66; } [data-theme="night"] .hm-d.l3 { background: #10b981; }
+.hm-brief { text-align: left; border-radius: 16px; padding: 16px; color: #f1f5f9; min-height: 180px; background: radial-gradient(circle at 100% 0%, rgba(16, 185, 129, .2), transparent 50%), linear-gradient(135deg, #071120, #0d213b); box-shadow: 0 12px 28px -10px rgba(7, 17, 32, .5); }
+.hb-d { font-size: .85em; color: #8fb3d4; font-weight: 700; }
+.hb-v { font-size: 1.5em; font-weight: 800; margin: 4px 0 10px; letter-spacing: -.5px; }
+.hb-r { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .88em; color: #a9bdd3; }
+.hb-r b { color: #fff; } .hb-r b.up { color: #6ee7b7; } .hb-r b.dn { color: #fda4af; } .hb-p b { color: #93c5fd; }
+@media (max-width: 760px) { .hm-wrap { grid-template-columns: 1fr; } .hm-d { min-height: 46px; padding: 4px; } .hm-d small { font-size: .62em; } }
+@media print { .card.cockpit { --surface: #fff; --surface2: #f7f8fa; --ink: #111827; --ink2: #4b5563; --ink3: #6b7280; --line: #e5e7eb; --grid: #eef0f3; background: #fff !important; box-shadow: none !important; color: #111827; } .card.cockpit .ck-k { background: #fff; border-color: #e5e7eb; } .ck-kv { color: #111827; } .hm-brief { background: #fff !important; color: #111827; border: 1px solid #e5e7eb; } }
 </style>
 </head>
 <body>
@@ -1707,7 +1752,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-12a';
+const POS_BUILD = '2026-12-12b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3172,6 +3217,7 @@ function goalCard(d) {
   const ring = '<svg class="gauge" viewBox="0 0 160 160" role="img" aria-label="달성률 ' + pct(d.achieve) + '">' +
     '<circle cx="80" cy="80" r="' + R + '" fill="none" stroke="var(--grid)" stroke-width="14"/>' +
     '<circle cx="80" cy="80" r="' + R + '" fill="none" stroke="var(--s1)" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (a * C).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 80 80)"/>' +
+    '<circle class="g-in" cx="80" cy="80" r="47" fill="none" stroke="var(--grid)" stroke-width="6"/><circle class="g-in" cx="80" cy="80" r="47" fill="none" stroke="var(--g-time, #60a5fa)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (el * 2 * Math.PI * 47).toFixed(1) + ' ' + (2 * Math.PI * 47).toFixed(1) + '" transform="rotate(-90 80 80)"><title>시간 경과율 ' + pct(d.elapsed) + '</title></circle>' +
     '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>' +
     '<text x="80" y="78" text-anchor="middle" class="g-v">' + pct(d.achieve) + '</text>' +
     '<text x="80" y="100" text-anchor="middle" class="g-l">달성률</text></svg>';
@@ -3214,10 +3260,52 @@ function goalCard(d) {
   // 제목 옆에 목표 매총이익 · 목표 매총율 (조회 때 함께 보도록)
   const tgx = (S.targets || {})[d.ym], gpT = gpTarget(tgx), grT = tgx && tgx.gr !== null && tgx.gr !== undefined ? tgx.gr : null;
   const tgExtra = (gpT ? '<span class="g-tg">목표 매총이익 <b>' + won(gpT) + '</b>' + (tgx && !tgx.gp ? ' <small>(매출×매총율)</small>' : '') + '</span>' : '') + (grT !== null ? '<span class="g-tg">목표 매총율 <b>' + grT + '%</b></span>' : '');
-  return '<div class="card" data-sec="목표"><h2 class="g-title"><span>목표 진행 · ' + won(T) + '</span>' + tgExtra + '</h2><div class="goal">' + ring +
+  return '<div class="card cockpit" data-sec="목표"><div class="ck-eye"><span class="ck-live"></span>ACE 일산점 매출 콕핏 · ' + ymLabel(d.ym) + (d.lastDay ? ' · ' + d.lastDay + '일까지 반영' : '') + '</div><h2 class="g-title"><span>목표 진행 · ' + won(T) + '</span>' + tgExtra + '</h2><div class="goal">' + ring +
     '<div class="goal-r"><p class="muted" style="margin:0 0 8px">' + (!d.lastDay ? '아직 이 달 매출 자료가 없어요 · 목표와 하루 필요 금액을 미리 보는 화면이에요' : ahead ? '오늘까지 목표선보다 <b>' + eok(d.cum.total - T * d.elapsed) + ' 앞서</b> 있어요' : '오늘까지 목표선보다 <b>' + eok(T * d.elapsed - d.cum.total) + ' 부족</b>해요') + (d.lastDay ? ' (시간 경과 ' + pct(d.elapsed) + ')' : '') + '</p>' +
-    payLine(d) + bar + sub + '<div class="gfacts">' + facts.map(f => '<div><span class="muted">' + f[0] + '</span><b' + (f[2] || '') + '>' + f[1] + '</b></div>').join('') + '</div>' + stockLine() + '</div></div></div>';
+    payLine(d) + bar + sub + '<div class="gfacts">' + facts.map(f => '<div><span class="muted">' + f[0] + '</span><b' + (f[2] || '') + '>' + f[1] + '</b></div>').join('') + '</div>' + stockLine() + '</div></div>' + ckDeck(d, usePlan ? withW : fb ? fb.total : null) + '</div>';
 }
+/* 콕핏 아래 유리 KPI 4칸 (값은 위 목표 카드 · 요약 KPI와 같은 계산) + 작은 추세선 */
+function ckSpark(vals, col) {
+  const v = vals.filter(x => x !== null && isFinite(x)); if (v.length < 2) return '';
+  const mn = Math.min(...v), mx = Math.max(...v), W = 92, H = 26, sx = W / (v.length - 1), sy = mx > mn ? (H - 4) / (mx - mn) : 0;
+  const pts = v.map((x, i) => (i * sx).toFixed(1) + ',' + (H - 2 - (x - mn) * sy).toFixed(1)).join(' ');
+  return '<svg class="ck-sp" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function ckDeck(d, estTotal) {
+  const days = (d.daily || []).filter(x => x.has), T = d.target;
+  let c = 0; const cum = days.map(x => (c += x.n + x.o)), day = days.map(x => x.n + x.o);
+  const card = (l, badge, bc, v, sub, sp) => '<div class="ck-k"><div class="ck-kt"><span>' + l + '</span>' + (badge ? '<em class="' + bc + '">' + badge + '</em>' : '') + '</div><div class="ck-kv">' + v + '</div><div class="ck-kf"><span>' + sub + '</span>' + (sp || '') + '</div></div>';
+  let h = card('확정 실매출', T ? pct(d.achieve, 0) : '', 'mint', eok(d.cum.total), '일평균 ' + eok(d.avgPerDay), ckSpark(cum, '#34d399'));
+  h += card('예상 마감', estTotal && T ? '목표 ' + pct(estTotal / T, 0) : '', estTotal && T && estTotal >= T ? 'mint' : 'amber', estTotal ? eok(estTotal) : '-', T ? '목표 ' + eok(T) : '', '');
+  h += card('남은 하루 필요', d.ended ? '마감' : d.remainDays + '일 남음', 'blue', d.needPerDay === null || d.needPerDay === undefined ? '-' : eok(d.needPerDay), '현재 일평균 ' + eok(d.avgPerDay), ckSpark(day, '#60a5fa'));
+  if (d.prev && d.prev.same) { const r = d.cum.total / d.prev.same - 1; h += card('전월 같은 기간 대비', (r >= 0 ? '▲ ' : '▼ ') + Math.abs(r * 100).toFixed(1) + '%', r >= 0 ? 'mint' : 'rose', (r >= 0 ? '+' : '−') + eok(Math.abs(d.cum.total - d.prev.same)), '전월 ' + eok(d.prev.same), ''); }
+  else h += card('전월 같은 기간 대비', '', '', '-', '전월 자료 없음', '');
+  return '<div class="ck-deck">' + h + '</div>';
+}
+/* 매출 달력 (히트맵): 날마다 매출 크기를 3단계 민트로, 예정 매출이 있는 날은 파란 점선 — 날짜를 누르면 옆 브리핑이 바뀜 */
+function heatCard(d) {
+  const ym = d.ym, dim = dimOf(ym), off = dowOf(ym * 100 + 1), D = {}; (d.daily || []).forEach(x => { D[x.day] = x; });
+  const vals = (d.daily || []).filter(x => x.has).map(x => x.n + x.o).sort((a, b) => a - b);
+  if (!vals.length) return '';
+  const q1 = vals[Math.floor(vals.length / 3)], q2 = vals[Math.floor(vals.length * 2 / 3)], plan = (S.planSum || {})[ym] || {};
+  let cells = ''; for (let i = 0; i < off; i++) cells += '<span class="hm-e"></span>';
+  for (let k = 1; k <= dim; k++) {
+    const x = D[k], v = x && x.has ? x.n + x.o : null, lv = v === null ? 0 : v >= q2 ? 3 : v >= q1 ? 2 : 1, pl = plan[k] && plan[k].amt > 0, w = dowOf(ym * 100 + k);
+    cells += '<button type="button" class="hm-d l' + lv + (pl ? ' pl' : '') + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') + '" data-hm="' + k + '"><b>' + k + '</b><small>' + (v === null ? (pl ? '예정' : '') : eok(v)) + '</small></button>';
+  }
+  S.hmD = d; const sel = d.lastDay || (vals.length ? (d.daily.filter(x => x.has).pop() || {}).day : 1);
+  return '<div class="card" data-sec="매출 달력"><h2>매출 달력 <small class="muted" style="font-weight:500;font-size:.75em">진할수록 많이 판 날 · 파란 점선 = 예정 매출</small></h2><div class="hm-wrap"><div><div class="hm-h">' + DOWK.map(n => '<span>' + n + '</span>').join('') + '</div><div class="hm" id="hmCal">' + cells + '</div></div><div class="hm-brief" id="hmBrief">' + hmBrief(d, sel) + '</div></div></div>';
+}
+function hmBrief(d, k) {
+  const x = (d.daily || []).find(y => y.day === k), p = ((S.planSum || {})[d.ym] || {})[k], w = DOWK[dowOf(d.ym * 100 + k)];
+  const v = x && x.has ? x.n + x.o : null, avg = d.avgPerDay || 0;
+  let h = '<div class="hb-d">' + (d.ym % 100) + '월 ' + k + '일 (' + w + ')</div>';
+  if (v === null) h += '<div class="hb-v">매출 자료 없음</div>';
+  else h += '<div class="hb-v">' + won(v) + '</div><div class="hb-r"><span>내판</span><b>' + eok(x.n) + '</b></div><div class="hb-r"><span>외판</span><b>' + eok(x.o) + '</b></div>' + (avg ? '<div class="hb-r"><span>이달 일평균 대비</span><b class="' + (v >= avg ? 'up' : 'dn') + '">' + (v >= avg ? '▲ ' : '▼ ') + Math.abs((v / avg - 1) * 100).toFixed(0) + '%</b></div>' : '');
+  if (p && p.amt > 0) h += '<div class="hb-r hb-p"><span>예정 매출</span><b>' + (p.n || 1) + '건 · ' + eok(p.amt) + '</b></div>';
+  return h;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.hm-d'); if (!b || !S.hmD) return; const k = Number(b.dataset.hm), br = $('hmBrief'); if (br) br.innerHTML = hmBrief(S.hmD, k); document.querySelectorAll('.hm-d.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
 
 /* ===================== 달력 ===================== */
 // 말 그대로 달력: 금액 없이 날짜·휴무·일정만. 매장 일정(모두 보임, 관리자만 등록)과 개인 일정(본인만 보임)
@@ -3502,6 +3590,7 @@ function renderHome(d) {
   h += '<div class="card" data-sec="누적 매출"><h2>누적 매출 추이</h2><div class="legend"><span><i class="line" style="border-color:var(--s1)"></i>이번 달 누적</span>' +
     (hasPrev ? '<span><i class="line" style="border-color:var(--ink3)"></i>전월 누적</span>' : '') +
     (d.target ? '<span><i class="dot" style="border-color:var(--ink2)"></i>목표 진행선</span>' : '') + (fb ? '<span><i class="dash" style="border-color:var(--s1)"></i>예상(기본)</span>' : '') + '</div><div id="chCum">' + ch1.html + '</div></div>';
+  h += heatCard(d);
   // 시간별 매출 · 지점 비교 · 본사 참고자료는 홈에서 뺌 (필요 없음)
   const sm = d.sms;
   h += pbCard(sm, S.smsCache[d.ym] || [], d.ym);
