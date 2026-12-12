@@ -230,10 +230,28 @@ body { overflow-x: hidden; }
   .pptbl input.ppq { width: 64px; } .pptbl input.ppl2 { width: 64px; }
 }
 .alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+/* ===== ACE 통일 디자인 (2026-12): 딥 네이비 상단 · 스캔 결과 큰 배너 · 큰 버튼 ===== */
+.top { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); box-shadow: 0 4px 14px rgba(15, 37, 55, .18); }
+.card { box-shadow: 0 4px 16px rgba(15, 37, 55, .06); }
+/* 방금 스캔한 결과: 상태 줄을 진한 색 배너로 크게 */
+.hit > .st { display: block; padding: 12px 14px; border-radius: 12px; color: #fff !important; font-size: 1.3em; text-align: center; letter-spacing: -.3px; }
+.hit > .st.ok { background: var(--ok); }
+.hit > .st.short { background: var(--short); }
+.hit > .st.over, .hit > .st.zero { background: var(--over); }
+.hit > .st.none { background: var(--ink2); }
+.hit.ok, .hit.short, .hit.over, .hit.unk, .hit.zero { border-width: 3px; }
+.hit.unk .cat { display: inline-block; background: var(--unk); color: #fff; font-weight: 800; padding: 6px 12px; border-radius: 10px; font-size: 1em; }
+.bar { height: 12px; }
+.bar i { background: linear-gradient(90deg, #10B981, var(--pri)); }
+/* 휴대폰: 엄지로 누르기 쉽게 */
+@media (max-width: 640px) {
+  .acts .btn { min-height: 52px; font-size: 1.02em; }
+  .hit > .st { font-size: 1.15em; padding: 11px 12px; }
+}
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-12a';
+const BUILD = '2026-12-12b';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
