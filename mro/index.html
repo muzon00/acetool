@@ -165,6 +165,20 @@ details.dl { position: relative; } details.dl > summary { list-style: none; } de
 .dlm button { border: 0; background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; } .dlm button:hover { background: var(--surface2); }
 body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { display: none !important; }
 .alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+/* ===== ACE 통일 디자인 (2026-12): 딥 네이비 상단 · 카드 그림자 · 방한용품 강조 ===== */
+.top { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); box-shadow: 0 4px 14px rgba(15, 37, 55, .2); }
+.card, .qbar, .pane.right { box-shadow: 0 4px 16px rgba(15, 37, 55, .06); }
+.tabs button { transition: background .15s; }
+.tabs button.on, .seg button.on { background: #0F2537; border-color: #0F2537; color: #fff; }
+.tabs button[data-tab="w"]:not(.on), .seg button[data-pt="w"]:not(.on) { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+.btn.pri { background: #0F2537; border-color: #0F2537; }
+.pi { padding: 10px 12px; }
+.pi .pa .btn.sm { padding: 6px 11px; font-size: .86em; }
+.paperwrap { background: #e3e8ef; }
+@media (prefers-color-scheme: dark) {
+  .tabs button[data-tab="w"]:not(.on), .seg button[data-pt="w"]:not(.on) { background: #0c2a3d; color: #7dd3fc; border-color: #155e75; }
+  .tabs button.on, .seg button.on, .btn.pri { background: #1d4a6b; border-color: #2b6a96; }
+}
 </style>
 </head>
 <body>
@@ -177,7 +191,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-12a';
+const BUILD = '2026-12-12b';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
