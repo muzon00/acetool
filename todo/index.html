@@ -23,92 +23,143 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할 일">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#0f2537">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root { --bg: #f2f4f6; --surface: #fff; --surface2: #f9fafb; --line: #e5e8eb; --ink: #191f28; --ink2: #4e5968; --ink3: #8b95a1; --s1: #3182f6; --chip: #e8f3ff; --chip-ink: #1b64da; --ok: #0b7a3e; --ok-bg: #e8f8ef; --warn-bg: #fff8e1; --warn-ink: #8a5a00; --bad: #d22030; --late-bg: #fff1e6; --late-ink: #b25e00; }
+:root { --bg: #f3f5f8; --surface: #fff; --surface2: #f8fafc; --line: #e2e8f0; --ink: #1e293b; --ink2: #475569; --ink3: #64748b; --navy: #0f2537; --s1: #2563eb; --chip: #eff6ff; --chip-ink: #1d4ed8; --mint: #10b981; --mint-ink: #047857; --mint-soft: #ecfdf5; --ok: #0b7a3e; --ok-bg: #e8f8ef; --warn-bg: #fffbeb; --warn-ink: #b45309; --bad: #dc2626; --bad-soft: #fef2f2; --late-bg: #fff1e6; --late-ink: #b25e00; --shadow: 0 4px 14px rgba(15, 37, 55, .06); }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
-body { font: 16px/1.5 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+body { font: 15px/1.5 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; color: var(--ink); }
-.wrap { max-width: 720px; margin: 0 auto; padding: 12px 12px 90px; }
+.wrap { max-width: 1260px; margin: 0 auto; padding: 16px 16px 90px; }
 /* 오른쪽 아래 바로가기 (근무표와 같은 모양) */
 .fab-bar { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; gap: 8px; }
 .fab { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 10px 16px; font-size: .9em; font-weight: 600; text-decoration: none; box-shadow: 0 6px 18px rgba(16, 24, 40, .14); }
 .fab:hover { border-color: var(--s1); }
 .hide { display: none !important; }
-.top { position: relative; overflow: hidden; background: #14213d; color: #fff; border-radius: 0 0 28px 28px; margin: -12px -12px 14px; padding: 18px 18px 146px; }
-.top .scene { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 140px; }  /* 아래쪽 띠: 산 능선 · 해 · 정상 깃발 (넓은 화면에선 산이 옆으로 이어짐) */
-.top > *:not(.scene) { position: relative; }
-.top .kick { margin-top: 12px; font-size: .78em; font-weight: 800; letter-spacing: .1em; color: #fca311; }
-.top .sub { font-size: .9em; opacity: .85; }
-.top .r1 { display: flex; align-items: center; gap: 8px; font-size: .9em; opacity: .95; flex-wrap: wrap; }
-.top .r1 select { margin-left: auto; background: rgba(20,33,61,.55); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 6px 12px; min-height: 36px; }
-.top .r1 select option { color: #191f28; }
-.top h1 { margin: 4px 0 4px; font-size: 1.6em; font-weight: 900; line-height: 1.3; letter-spacing: -.01em; }
-.top h1 em { font-style: normal; color: #fca311; }
-.top .nav { display: flex; gap: 6px; margin-top: 10px; }
-.top .nav button { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
-.card { background: var(--surface); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
-.card h2 { margin: 0 0 8px; font-size: 1.05em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.card h2 .tag { font-size: .72em; }
-.card h2 .cnt { margin-left: auto; font-size: .8em; font-weight: 600; color: var(--ink3); }
-.card.me { outline: 2px solid var(--s1); }
-.card.off { opacity: .6; }
-.tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78em; font-weight: 600; background: var(--chip); color: var(--chip-ink); white-space: nowrap; }
-.tag.gray { background: var(--bg); color: var(--ink2); }
+.muted { color: var(--ink3); font-size: .88em; }
+
+/* ===== 위쪽 배너 (슬림): 왼쪽 인사 · 날짜 / 오른쪽 정상 진행률 · 미니 요약 ===== */
+.top { background: linear-gradient(135deg, #0f2537 0%, #173652 60%, #1d4a6b 100%); color: #fff; border-radius: 20px; padding: 18px 24px; box-shadow: 0 12px 28px rgba(15, 37, 55, .18); display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: center; }
+.top .r1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.app-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.12); padding: 5px 12px; border-radius: 999px; font-size: .8em; font-weight: 700; color: #e2e8f0; }
+.app-chip img { width: 20px; height: 20px; border-radius: 6px; }
+#dateTxt::before { content: "📅 "; }
+.top h1 { margin: 2px 0 4px; font-size: 1.6em; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; }
+.top h1 em { font-style: normal; color: #fbbf24; }
+.top .sub { font-size: .88em; color: #cbd5e1; margin-bottom: 12px; }
+.dnav { display: inline-flex; gap: 4px; background: rgba(255,255,255,.12); padding: 4px; border-radius: 10px; }
+.dnav button { border: 0; background: transparent; color: #fff; font-size: .85em; font-weight: 700; padding: 7px 12px; border-radius: 7px; cursor: pointer; min-height: 36px; }
+.dnav button:hover { background: rgba(255,255,255,.12); }
+.dnav button#today { background: var(--mint); }
+.summit { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 12px 18px 14px; }
+.summit .scene { display: block; width: 100%; height: 62px; margin: 0 0 6px; border-radius: 10px; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.ph span { font-size: .78em; font-weight: 800; letter-spacing: .06em; color: #94a3b8; }
+.ph b { font-size: 1.55em; font-weight: 800; color: #34d399; }
+.ptrack { height: 10px; background: rgba(255,255,255,.14); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.ptrack i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #34d399, #fbbf24); border-radius: 999px; transition: width .4s; }
+.mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.mstats div { background: rgba(15, 37, 55, .45); padding: 7px 4px; border-radius: 10px; }
+.mstats b { display: block; font-size: 1.1em; font-weight: 800; color: #fff; }
+.mstats b.g { color: #34d399; } .mstats b.y { color: #fbbf24; }
+.mstats small { font-size: .74em; color: #94a3b8; }
+
+/* ===== 이름 칩 바 (누르면 내 칸이 맨 앞으로) · 바로가기 ===== */
+.bar { margin: 14px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { border: 1px solid var(--line); background: var(--surface2); color: var(--ink2); font-size: .84em; font-weight: 600; padding: 6px 13px; border-radius: 999px; cursor: pointer; min-height: 34px; }
+.chip:hover { border-color: var(--navy); }
+.chip small { font-weight: 500; color: var(--ink3); margin-left: 2px; }
+.chip.duty::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); margin-right: 6px; vertical-align: 1px; }
+.chip.rest { opacity: .6; }
+.chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.chip.on small { color: #cbd5e1; }
+.qnav { display: flex; gap: 8px; }
+.qpill { text-decoration: none; background: var(--mint-soft); color: var(--mint-ink); border: 1px solid #a7f3d0; font-size: .84em; font-weight: 700; padding: 7px 12px; border-radius: 9px; }
+
+/* ===== 2단: 왼쪽 일정 · 전달 사항 / 오른쪽 직원별 할 일 ===== */
+.dash { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { margin: 0 0 8px; font-size: 1.02em; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.card h2 .tag { font-size: .7em; }
+.card h2 .cnt { margin-left: auto; font-size: .8em; font-weight: 800; color: var(--mint); }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78em; font-weight: 700; background: var(--mint-soft); color: var(--mint-ink); white-space: nowrap; }
+.tag.gray { background: #f1f5f9; color: var(--ink2); }
 .tag.late { background: var(--late-bg); color: var(--late-ink); }
-.nt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
-.nt:first-of-type { border-top: 0; }
-.nt .d { flex: none; min-width: 74px; font-weight: 700; color: var(--chip-ink); font-size: .92em; }
-.nt .d small { display: block; font-weight: 600; color: var(--late-ink); }
-.nt .t { flex: 1; min-width: 0; word-break: break-all; white-space: pre-wrap; }
-.nt .x { flex: none; border: 0; background: transparent; color: var(--ink3); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; }
-.nt .x:hover { color: var(--bad); background: var(--surface2); }
-.nt .by { display: block; font-size: .78em; color: var(--ink3); margin-top: 2px; }
+.tag.me { background: var(--mint); color: #fff; }
+.nt-card { padding: 0; overflow: hidden; }
+.nt-card .ch { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.nt-card .ch h2 { margin: 0; }
+.cpill { background: var(--chip); color: var(--chip-ink); font-size: .76em; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.cpill:empty { display: none; }
+.ntl { padding: 6px 12px; }
+.nt { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 11px 8px; border-bottom: 1px solid #f1f5f9; border-radius: 12px; }
+.nt:last-child { border-bottom: 0; }
+.nt:hover { background: var(--surface2); }
+.nt.today { background: var(--warn-bg); }
+.ntag { font-size: .74em; font-weight: 800; padding: 4px 9px; border-radius: 6px; white-space: nowrap; margin-top: 1px; }
+.ntag.keep { background: var(--chip); color: var(--chip-ink); }
+.ntag.due { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #fde68a; }
+.ntag.hot { background: var(--bad-soft); color: var(--bad); border: 1px solid #fecaca; }
+.nt .t { font-size: .93em; font-weight: 600; line-height: 1.45; word-break: break-all; white-space: pre-wrap; }
+.nt .by { font-size: .76em; color: var(--ink3); margin-top: 2px; }
+.x { flex: none; border: 0; background: transparent; color: #cbd5e1; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: .95em; }
+.x:hover { color: var(--bad); background: var(--bad-soft); }
+.composer { padding: 12px 16px 14px; background: var(--surface2); border-top: 1px solid var(--line); }
+.composer .add { margin-top: 0; }
+.composer .muted { margin: 8px 0 0; font-size: .76em; }
 .nt-add { flex-wrap: wrap; }
-.nt-add #ntT { flex: 1 1 200px; }
-.nt-add #ntK { padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-height: 44px; }
-.nt-add #ntD { padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-height: 44px; }
-.nt.today { background: var(--warn-bg); border-radius: 12px; padding: 10px; margin: 2px -6px; border-top: 0; }
+.nt-add #ntT { flex: 1 1 200px; background: var(--surface); }
+.nt-add #ntK, .nt-add #ntD { padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--surface); min-height: 42px; }
 .who { display: flex; flex-wrap: wrap; gap: 6px; }
-.who span { background: var(--bg); border-radius: 999px; padding: 5px 11px; font-size: .88em; }
-.who span.off { background: var(--warn-bg); color: var(--warn-ink); }
-.pbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 0 0 4px; }
-.pbar i { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
-.li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--line); }
+.who span { background: var(--surface2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: .85em; }
+.who span.off { background: var(--warn-bg); border-color: #fde68a; color: var(--warn-ink); }
+.sec { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 2px 4px 10px; }
+.sec b { font-size: 1.02em; font-weight: 800; color: var(--navy); }
+.sec .muted { font-size: .78em; }
+.people { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.people .card { margin-bottom: 0; }
+.pc.me { border: 1.5px solid var(--mint); background: linear-gradient(180deg, #fff 0%, #f5fdf9 100%); }
+.pc.off { opacity: .6; }
+.pbar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 0 0 8px; }
+.pbar i { display: block; height: 100%; background: var(--mint); border-radius: 999px; }
+.li { display: flex; align-items: center; gap: 9px; padding: 7px 2px; border-top: 1px solid #f1f5f9; font-size: .93em; }
 .li:first-of-type { border-top: 0; }
-.li > input[type=checkbox] { width: 24px; height: 24px; flex: none; margin: 0; cursor: pointer; }
+.li > input[type=checkbox] { width: 20px; height: 20px; flex: none; margin: 0; cursor: pointer; accent-color: var(--mint); }
 .li .t { flex: 1; min-width: 0; word-break: break-all; text-align: left; border: 0; background: transparent; padding: 0; font: inherit; color: inherit; }
 .li button.t { cursor: text; }
-.li.done .t { color: var(--ink3); text-decoration: line-through; }
-.li .x { flex: none; border: 0; background: transparent; color: var(--ink3); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 1em; }
-.li .x:hover { color: var(--bad); background: var(--surface2); }
+.li.done .t { color: #94a3b8; text-decoration: line-through; }
 .li input.ed { flex: 1; min-width: 0; padding: 6px 8px; border: 1.5px solid var(--s1); border-radius: 8px; }
-.add { display: flex; gap: 6px; margin-top: 8px; }
-.add input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); }
-.add select { padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.rng-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: .88em; flex-wrap: wrap; } .rng-row label { display: flex; gap: 4px; align-items: center; color: var(--ink2, #555); font-weight: 700; }
+.add { display: flex; gap: 6px; margin-top: 10px; }
+.add input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--surface2); }
+.add input:focus { outline: 2px solid #bfdbfe; border-color: var(--s1); }
+.add select { flex: none; width: 92px; padding: 0 4px; border: 1px solid #cbd5e1; border-radius: 10px; background: var(--surface); }
+.nt-add select#ntK { width: auto; }
+.add button { padding: 0 14px; border: 0; border-radius: 10px; background: var(--s1); color: #fff; font-weight: 700; cursor: pointer; min-height: 42px; }
+.rng-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; font-size: .86em; flex-wrap: wrap; } .rng-row label { display: flex; gap: 4px; align-items: center; color: var(--ink2); font-weight: 700; }
 .rng-row input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font: inherit; } .rng-row.hide { display: none; }
-.tag.rng { background: #e8f0ff; color: #1d4ed8; }
+.tag.rng { background: var(--chip); color: var(--chip-ink); }
 .tag.kb { border: 0; cursor: pointer; font-family: inherit; } .tag.kb:hover { outline: 1.5px solid var(--s1); }
 .kedit { padding: 4px 0 10px 30px; } .kedit select { padding: 7px 8px; border: 1.5px solid var(--s1); border-radius: 10px; font: inherit; background: var(--surface2); }
 .kedit button { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); font: inherit; font-weight: 700; cursor: pointer; } .kedit .kok { background: var(--s1); color: #fff; border-color: var(--s1); }
-.add button { padding: 0 14px; border: 0; border-radius: 12px; background: var(--s1); color: #fff; font-weight: 700; cursor: pointer; min-height: 44px; }
-.muted { color: var(--ink3); font-size: .88em; }
-.sec { margin: 18px 4px 8px; font-weight: 800; color: var(--ink2); font-size: .95em; }
+.foot { margin: 12px 4px 0; font-size: .8em; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #191f28; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .92em; display: none; z-index: 50; max-width: calc(100% - 32px); }
-@media (min-width: 900px) { .wrap { max-width: 980px; } .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .people .card { margin-bottom: 0; } }
+/* 핸드폰: 배너 한 줄 · 할 일 칸 한 줄 */
+@media (max-width: 720px) { .wrap { padding: 10px 10px 90px; } .top { grid-template-columns: 1fr; padding: 16px; gap: 14px; } .top h1 { font-size: 1.4em; } .summit .scene { height: 46px; } .qnav { width: 100%; } .qpill { flex: 1; text-align: center; } }
+@media (min-width: 721px) { .people { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 721px) and (max-width: 959px) { .top { grid-template-columns: 1fr 1fr; } }
+/* PC (960px 이상): 왼쪽 전달 사항 · 오른쪽 직원별 할 일 2열 */
+@media (min-width: 960px) { .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; } .colL { position: sticky; top: 12px; } }
 
 /* 큰 모니터(1800px 넘는 화면)에서는 글씨 · 버튼을 조금 크게 */
 @media screen and (min-width: 1800px) { html { zoom: 1.12; --z: 1.12; } }
 @media screen and (min-width: 2200px) { html { zoom: 1.3; --z: 1.3; } }
 @media screen and (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
-.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-11c';
+const BUILD = '2026-12-12a';
 (function () {
   let busy = false;
   async function check() {
@@ -127,34 +178,48 @@ const BUILD = '2026-12-11c';
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <!-- 정상을 향해: 해 · 산 능선 · 정상 깃발, 산길 위 점이 내 진행률만큼 올라감 -->
-    <svg class="scene" viewBox="-300 0 990 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <circle cx="335" cy="38" r="34" fill="#fca311" opacity=".14"></circle>
-      <circle cx="335" cy="38" r="22" fill="#fca311" opacity=".95"></circle>
-      <path d="M-300 150 L-300 90 L-150 70 L-40 95 L60 80 L120 98 L190 45 L250 85 L300 60 L380 92 L480 70 L600 100 L690 85 L690 150 Z" fill="#22335c"></path>
-      <path d="M-300 150 L-300 120 L-150 108 L-40 125 L60 110 L140 122 L210 82 L262 52 L300 70 L350 100 L450 112 L560 104 L690 120 L690 150 Z" fill="#2e4374"></path>
-      <path d="M262 52 L262 16" stroke="#fff" stroke-width="2.5"></path>
-      <path d="M262 16 L284 23 L262 30 Z" fill="#fca311"></path>
-      <path id="trail" d="M20 140 C 80 136, 120 130, 160 118 S 230 75, 262 56" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" opacity=".6"></path>
-      <path id="trailDone" d="M20 140 C 80 136, 120 130, 160 118 S 230 75, 262 56" fill="none" stroke="#fca311" stroke-width="3.5" stroke-linecap="round"></path>
-      <circle id="climber" cx="20" cy="140" r="7" fill="#fca311" stroke="#fff" stroke-width="3"></circle>
-    </svg>
-    <div class="r1"><span style="display:inline-flex;align-items:center;gap:8px"><img class="alogo" src="icon-192.png?v=10" alt="" width="28" height="28" style="width:28px;height:28px">ACE 일산점 · 할 일</span><select id="meSel" aria-label="보기: 전체 또는 내 이름"><option value="">👥 전체</option></select></div>
-    <div class="kick">TODAY'S SUMMIT</div>
-    <h1 id="hello">불러오는 중…</h1>
-    <div class="sub" id="helloSub"></div>
-    <div class="nav"><button id="prev" type="button" aria-label="전날">◀</button><button id="today" type="button">오늘</button><button id="next" type="button" aria-label="다음 날">▶</button><span id="dateTxt" style="align-self:center;margin-left:6px;font-weight:700"></span></div>
+  <header class="top">
+    <div>
+      <div class="r1"><span class="app-chip"><img src="icon-192.png?v=10" alt="" width="20" height="20">ACE 일산점 · 할 일</span><span class="app-chip" id="dateTxt"></span></div>
+      <h1 id="hello">불러오는 중…</h1>
+      <div class="sub" id="helloSub"></div>
+      <div class="dnav"><button id="prev" type="button" aria-label="전날">◀ 전날</button><button id="today" type="button">오늘</button><button id="next" type="button" aria-label="다음 날">다음 날 ▶</button></div>
+    </div>
+    <div class="summit">
+      <!-- 정상을 향해: 해 · 산 능선 · 정상 깃발, 산길 위 점이 진행률만큼 올라감 -->
+      <svg class="scene" viewBox="-300 0 990 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <circle cx="335" cy="38" r="34" fill="#fca311" opacity=".14"></circle>
+        <circle cx="335" cy="38" r="22" fill="#fca311" opacity=".95"></circle>
+        <path d="M-300 150 L-300 90 L-150 70 L-40 95 L60 80 L120 98 L190 45 L250 85 L300 60 L380 92 L480 70 L600 100 L690 85 L690 150 Z" fill="#22335c"></path>
+        <path d="M-300 150 L-300 120 L-150 108 L-40 125 L60 110 L140 122 L210 82 L262 52 L300 70 L350 100 L450 112 L560 104 L690 120 L690 150 Z" fill="#2e4374"></path>
+        <path d="M262 52 L262 16" stroke="#fff" stroke-width="2.5"></path>
+        <path d="M262 16 L284 23 L262 30 Z" fill="#fca311"></path>
+        <path id="trail" d="M20 140 C 80 136, 120 130, 160 118 S 230 75, 262 56" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" opacity=".6"></path>
+        <path id="trailDone" d="M20 140 C 80 136, 120 130, 160 118 S 230 75, 262 56" fill="none" stroke="#fca311" stroke-width="3.5" stroke-linecap="round"></path>
+        <circle id="climber" cx="20" cy="140" r="7" fill="#fca311" stroke="#fff" stroke-width="3"></circle>
+      </svg>
+      <div class="ph"><span>TODAY'S SUMMIT 진행률</span><b id="pPct">0%</b></div>
+      <div class="ptrack"><i id="pFill"></i></div>
+      <div class="mstats"><div><b id="stTot">0</b><small>전체 할 일</small></div><div><b id="stDone" class="g">0</b><small>완료</small></div><div><b id="stLeft" class="y">0</b><small>남음</small></div></div>
+    </div>
+  </header>
+
+  <!-- 이름 칩: 누르면 그 사람 칸이 맨 앞으로 (다시 누르면 전체) -->
+  <div class="bar"><div class="chips" id="chips"></div><select id="meSel" class="hide" aria-label="보기: 전체 또는 내 이름"><option value="">👥 전체</option></select><div class="qnav"><a class="qpill" href="../sch/">📅 근무표 열기</a></div></div>
+
+  <div class="dash">
+    <div class="colL">
+      <section class="card nt-card"><div class="ch"><h2>📢 일정 · 전달 사항 <span class="cpill" id="ntCnt"></span></h2></div><div class="ntl" id="notices"><p class="muted">불러오는 중…</p></div>
+        <div class="composer"><div class="add nt-add"><input type="text" id="ntT" maxlength="120" placeholder="+ 모두에게 전달할 내용" aria-label="전달 사항"><select id="ntK" aria-label="기간"><option value="always">🔁 계속</option><option value="date">📅 날짜 지정</option></select><input type="date" id="ntD" class="hide" aria-label="날짜"><button type="button" id="ntAdd">올리기</button></div>
+        <p class="muted">누구나 올리고 지울 수 있어요. <b>🔁 계속</b>은 지울 때까지 계속 보이고, <b>📅 날짜 지정</b>은 그날까지 D-day로 보이다가 지나면 사라져요.</p></div></section>
+      <section class="card"><h2>👷 오늘 근무</h2><div class="who" id="whoLine"></div></section>
+    </div>
+    <div class="colR">
+      <div class="sec"><b>📋 직원별 할 일</b><span class="muted">체크하면 모든 기기에 바로 반영 · 내 칸에서 직접 추가 · 수정</span></div>
+      <div id="people"></div>
+      <p class="muted foot">매니저가 배정한 할 일은 체크만 할 수 있어요. 내가 쓴 할 일은 글자를 눌러 고치고 ✕로 지울 수 있어요. 매출 같은 숫자는 이 페이지에 나오지 않아요.</p>
+    </div>
   </div>
-
-  <div class="card"><h2>📢 일정 · 전달 사항<span class="cnt" id="ntCnt"></span></h2><div id="notices"><p class="muted">불러오는 중…</p></div>
-    <div class="add nt-add"><input type="text" id="ntT" maxlength="120" placeholder="+ 모두에게 전달할 내용" aria-label="전달 사항"><select id="ntK" aria-label="기간"><option value="always">🔁 계속</option><option value="date">📅 날짜 지정</option></select><input type="date" id="ntD" class="hide" aria-label="날짜"><button type="button" id="ntAdd">올리기</button></div>
-    <p class="muted" style="margin:6px 0 0;font-size:.8em">누구나 올리고 지울 수 있어요. <b>🔁 계속</b>은 지울 때까지 계속 보이고, <b>📅 날짜 지정</b>은 그날까지 D-day로 보이다가 지나면 사라져요.</p></div>
-  <div class="card"><h2>👷 오늘 근무</h2><div class="who" id="whoLine"></div></div>
-
-  <p class="sec">✅ 할 일 <span class="muted" style="font-weight:500">· 내 칸에서 직접 추가·수정할 수 있어요</span></p>
-  <div id="people"></div>
-  <p class="muted" style="margin:12px 4px 0">매니저가 배정한 할 일은 체크만 할 수 있어요. 내가 쓴 할 일은 글자를 눌러 고치고 ✕로 지울 수 있어요. 매출 같은 숫자는 이 페이지에 나오지 않아요.</p>
 </div>
 <div class="fab-bar"><a class="fab" href="../sch/">📅 근무표</a></div>
 <div id="toast" role="status"></div>
@@ -227,7 +292,10 @@ function fillMe() {
   // 첫 칸 "전체" = 매장 전체 보기 (이름을 고르면 그 사람 기준으로 보고, 내 칸이 위로 옴)
   $('meSel').innerHTML = '<option value=""' + (S.me ? '' : ' selected') + '>👥 전체</option>' + staff.map(m => '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(tName(m)) + '</option>').join('');
 }
-$('meSel').addEventListener('change', e => { S.me = e.target.value; try { S.me ? localStorage.setItem('todo.me', S.me) : localStorage.removeItem('todo.me'); } catch (x) { } render(); });
+function setMe(v) { S.me = v || ''; $('meSel').value = S.me; try { S.me ? localStorage.setItem('todo.me', S.me) : localStorage.removeItem('todo.me'); } catch (x) { } render(); }
+$('meSel').addEventListener('change', e => setMe(e.target.value));
+/* 이름 칩: 누르면 그 사람 칸이 맨 앞으로, 다시 누르면 전체 */
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-me]'); if (!b) return; setMe(b.dataset.me === S.me ? '' : b.dataset.me); });
 $('prev').addEventListener('click', () => { S.date = addDays(S.date, -1); watchDay(); render(); });
 $('next').addEventListener('click', () => { S.date = addDays(S.date, 1); watchDay(); render(); });
 $('today').addEventListener('click', () => { S.date = todayInt(); watchDay(); render(); });
@@ -264,25 +332,36 @@ function render(force) {
   $('dateTxt').textContent = md(d) + ' (' + DOW[dowOf(d)] + ')' + (d === today ? ' · 오늘' : '');
   const left = mine.length - md2, ratio = mine.length ? md2 / mine.length : 0;
   $('hello').innerHTML = !mine.length ? '오늘은 할 일이 없어요' : left ? '정상까지 <em>' + left + '개</em> 남았어요' : '정상 도착! <em>다 했어요</em>';
-  $('helloSub').textContent = (me ? tName(me) + '님 · ' : '매장 전체 · ') + '할 일 ' + mine.length + '개 중 ' + md2 + '개 완료 · ' + Math.round(ratio * 100) + '%' + (me ? '' : ' · 오른쪽 위에서 이름을 고르면 내 칸이 위로 와요');
+  $('helloSub').textContent = (me ? tName(me) + '님 · ' : '매장 전체 · ') + '할 일 ' + mine.length + '개 중 ' + md2 + '개 완료' + (me ? '' : ' · 아래 이름을 누르면 내 칸이 맨 앞으로 와요');
   climb(ratio);
+  $('pPct').textContent = Math.round(ratio * 100) + '%'; $('pFill').style.width = (ratio * 100).toFixed(1) + '%';
+  $('stTot').textContent = mine.length; $('stDone').textContent = md2; $('stLeft').textContent = left;
+  /* 이름 칩: 출근(초록 점) → 쉬는 사람 */
+  const cl = s => s === '조출' ? '조출' : s === '조출반차' ? '조출+반차' : (s === '마감' || !s) ? '마감' : s;
+  $('chips').innerHTML = '<button type="button" class="chip' + (me ? '' : ' on') + '" data-me="">👥 전체 보기' + (on.length ? ' <small>' + on.length + '명 근무</small>' : '') + '</button>' +
+    on.map(m => '<button type="button" class="chip duty' + (me && me.id === m.id ? ' on' : '') + '" data-me="' + esc(m.id) + '">' + esc(tName(m)) + ' <small>' + esc(cl(st(m))) + '</small></button>').join('') +
+    off.map(m => '<button type="button" class="chip rest' + (me && me.id === m.id ? ' on' : '') + '" data-me="' + esc(m.id) + '">' + esc(tName(m)) + ' <small>' + esc(st(m)) + '</small></button>').join('');
   // 일정 · 전달 사항: 날짜 없는 공지 + 오늘 이후 일정 (지난 일정은 숨김)
   const nts = S.notices.filter(n => !n.d || n.d >= d).sort((a, b) => (a.d || 0) - (b.d || 0) || String(a.id).localeCompare(String(b.id)));
   $('ntCnt').textContent = nts.length ? nts.length + '개' : '';
   $('notices').innerHTML = nts.length ? nts.map(n => {
     const left = n.d ? daysBetween(d, n.d) : null;
-    return '<div class="nt' + (n.d === d ? ' today' : '') + '"><span class="d">' + (n.d ? md(n.d) + ' (' + DOW[dowOf(n.d)] + ')<small>' + (left === 0 ? '오늘' : 'D-' + left) + '</small>' : '🔁 계속') + '</span><span class="t">' + esc(n.t) + (n.by ? '<span class="by">' + esc(String(n.by).split('@')[0]) + '</span>' : '') + '</span><button type="button" class="x" data-ntdel="' + esc(n.id) + '" aria-label="지우기">✕</button></div>';
+    /* 배지: 날짜 지정(기한) = 주황 📌 D-n · 3일 안이면 빨강 / 계속 = 파랑 */
+    const by = n.by ? String(n.by).split('@')[0] : '';
+    return '<div class="nt' + (n.d === d ? ' today' : '') + '"><span class="ntag ' + (n.d ? (left <= 3 ? 'hot' : 'due') : 'keep') + '">' + (n.d ? '📌 ' + (left === 0 ? '오늘' : 'D-' + left) : '🔁 계속') + '</span><div><div class="t">' + esc(n.t) + '</div><div class="by">' + (n.d ? md(n.d) + ' (' + DOW[dowOf(n.d)] + ')까지' : '지울 때까지') + (by ? ' · ' + esc(by) : '') + '</div></div><button type="button" class="x" data-ntdel="' + esc(n.id) + '" aria-label="지우기">✕</button></div>';
   }).join('') : '<p class="muted" style="margin:0">전달 사항이 없어요.</p>';
   $('whoLine').innerHTML = on.map(m => '<span><b>' + esc(tName(m)) + '</b> ' + esc(hrs(st(m))) + '</span>').join('') + off.map(m => '<span class="off">' + esc(tName(m)) + ' · ' + esc(st(m)) + '</span>').join('') || '<span class="muted">근무표를 불러오는 중…</span>';
   // 사람별 칸: 모두 함께 → 내 칸 → 출근자 → 쉬는 사람
-  const order = [{ id: 'all', title: '모두 함께', sub: '' }];
+  /* 고른 사람(내 칸)이 맨 앞 → 모두 함께 → 출근자 → 쉬는 사람 */
+  const order = [];
   const add = (m, offTxt) => order.push({ id: m.id, title: tName(m), sub: offTxt || hrs(st(m)), off: !!offTxt });
   if (me) add(me, OFF.includes(st(me)) ? st(me) : '');
+  order.push({ id: 'all', title: '모두 함께', sub: '' });
   on.filter(m => !me || m.id !== me.id).forEach(m => add(m));
   off.filter(m => !me || m.id !== me.id).forEach(m => add(m, st(m)));
   $('people').innerHTML = '<div class="people">' + order.map(p => {
     const tsAll = list(p.id), ts = tsAll.filter(t => !fut(t)), n = ts.filter(doneOf).length, isMe = me && p.id === me.id;
-    return '<div class="card' + (isMe ? ' me' : '') + (p.off ? ' off' : '') + '" data-who="' + esc(p.id) + '"><h2>' + esc(p.title) + (p.sub ? ' <span class="tag' + (p.off ? ' gray' : '') + '">' + esc(p.sub) + '</span>' : '') + (isMe ? ' <span class="tag">나</span>' : '') + '<span class="cnt">' + (ts.length ? n + ' / ' + ts.length : '') + '</span></h2>' +
+    return '<div class="card pc' + (isMe ? ' me' : '') + (p.off ? ' off' : '') + '" data-who="' + esc(p.id) + '"><h2>' + esc(p.title) + (p.sub ? ' <span class="tag' + (p.off ? ' gray' : '') + '">' + esc(p.sub) + '</span>' : '') + (isMe ? ' <span class="tag me">내 칸</span>' : '') + '<span class="cnt">' + (ts.length ? n + ' / ' + ts.length + ' (' + Math.round(n / ts.length * 100) + '%)' : '') + '</span></h2>' +
       (ts.length ? '<div class="pbar"><i style="width:' + (n / ts.length * 100).toFixed(1) + '%"></i></div>' : '') +
       (tsAll.length ? tsAll.map(t => {
         const dn = doneOf(t), ft = fut(t), mineT = t.src === 'staff', rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
