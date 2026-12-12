@@ -1752,7 +1752,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-12b';
+const POS_BUILD = '2026-12-12c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3260,7 +3260,7 @@ function goalCard(d) {
   // 제목 옆에 목표 매총이익 · 목표 매총율 (조회 때 함께 보도록)
   const tgx = (S.targets || {})[d.ym], gpT = gpTarget(tgx), grT = tgx && tgx.gr !== null && tgx.gr !== undefined ? tgx.gr : null;
   const tgExtra = (gpT ? '<span class="g-tg">목표 매총이익 <b>' + won(gpT) + '</b>' + (tgx && !tgx.gp ? ' <small>(매출×매총율)</small>' : '') + '</span>' : '') + (grT !== null ? '<span class="g-tg">목표 매총율 <b>' + grT + '%</b></span>' : '');
-  return '<div class="card cockpit" data-sec="목표"><div class="ck-eye"><span class="ck-live"></span>ACE 일산점 매출 콕핏 · ' + ymLabel(d.ym) + (d.lastDay ? ' · ' + d.lastDay + '일까지 반영' : '') + '</div><h2 class="g-title"><span>목표 진행 · ' + won(T) + '</span>' + tgExtra + '</h2><div class="goal">' + ring +
+  return '<div class="card cockpit" data-sec="목표"><div class="ck-eye"><span class="ck-live"></span>ACE 일산점 매출 한눈에 보기 · ' + ymLabel(d.ym) + (d.lastDay ? ' · ' + d.lastDay + '일까지 반영' : '') + '</div><h2 class="g-title"><span>목표 진행 · ' + won(T) + '</span>' + tgExtra + '</h2><div class="goal">' + ring +
     '<div class="goal-r"><p class="muted" style="margin:0 0 8px">' + (!d.lastDay ? '아직 이 달 매출 자료가 없어요 · 목표와 하루 필요 금액을 미리 보는 화면이에요' : ahead ? '오늘까지 목표선보다 <b>' + eok(d.cum.total - T * d.elapsed) + ' 앞서</b> 있어요' : '오늘까지 목표선보다 <b>' + eok(T * d.elapsed - d.cum.total) + ' 부족</b>해요') + (d.lastDay ? ' (시간 경과 ' + pct(d.elapsed) + ')' : '') + '</p>' +
     payLine(d) + bar + sub + '<div class="gfacts">' + facts.map(f => '<div><span class="muted">' + f[0] + '</span><b' + (f[2] || '') + '>' + f[1] + '</b></div>').join('') + '</div>' + stockLine() + '</div></div>' + ckDeck(d, usePlan ? withW : fb ? fb.total : null) + '</div>';
 }
