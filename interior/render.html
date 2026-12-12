@@ -33,10 +33,10 @@ body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgu
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.top { background: var(--red); border-bottom: 3px solid var(--red-d); color: #fff; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.apptabs { display: flex; gap: 4px; background: rgba(0,0,0,.16); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
-.apptabs a { color: #ffe3e6; text-decoration: none; font-weight: 800; padding: 7px 12px; border-radius: 8px; font-size: .92em; white-space: nowrap; }
-.apptabs a.on { background: #fff; color: var(--red); }
+.top { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); border-bottom: 3px solid #E11D48; color: #fff; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.apptabs { display: flex; gap: 4px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
+.apptabs a { color: #c9d7e6; text-decoration: none; font-weight: 800; padding: 7px 12px; border-radius: 8px; font-size: .92em; white-space: nowrap; }
+.apptabs a.on { background: #E11D48; color: #fff; }
 .main { flex: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 12px; padding: 12px; max-width: 1500px; width: 100%; margin: 0 auto; }
 @media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); } .side { order: 2; } }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
@@ -785,7 +785,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-07z';
+const BUILD = '2026-12-12b';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

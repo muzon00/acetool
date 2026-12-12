@@ -101,7 +101,7 @@ body.fs .exitfs { display: block; }
 .btn { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 14px; min-height: 40px; font-weight: 700; } .btn.pri { background: var(--navy); color: #fff; border-color: var(--navy); } .muted { color: var(--ink3); }
 .tools .instbtn.ready { background: #ffd24d; color: #1d3557; border-color: #ffd24d; }
 </style>
-<link rel="stylesheet" href="theme.css?v=1">
+<link rel="stylesheet" href="theme.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -236,7 +236,7 @@ setWide(wide); show(cur);
 })();
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (전체 화면으로 보는 중이 아닐 때) */
-const BUILD = '2026-12-07z';
+const BUILD = '2026-12-12b';
 (function () { const check = async () => { if (document.body.classList.contains('fs') || document.querySelector('.modal')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('board.reloadTo') !== m[1]) { sessionStorage.setItem('board.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

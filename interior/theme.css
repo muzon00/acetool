@@ -11,14 +11,14 @@
 body { background: var(--bg); color: var(--ink); }
 
 /* ── 맨 위 헤더: 빨간 띠 + 아래 진한 선 ── */
-.top { background: var(--red) !important; border-bottom: 3px solid var(--red-d); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
-.apptabs { background: rgba(0, 0, 0, .16) !important; border-radius: 10px !important; }
-.apptabs a { color: #ffe3e6 !important; letter-spacing: -.2px; }
-.apptabs a.on { background: #fff !important; color: var(--red) !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.top { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%) !important; border-bottom: 3px solid #E11D48; box-shadow: 0 2px 10px rgba(15, 37, 55, .2); }
+.apptabs { background: rgba(255, 255, 255, .08) !important; border-radius: 12px !important; }
+.apptabs a { color: #c9d7e6 !important; letter-spacing: -.2px; }
+.apptabs a.on { background: #E11D48 !important; color: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 .top .btn { background: #fff; color: var(--ink) !important; border-color: #fff; }
-.top .btn:hover { background: #fff5f6; }
+.top .btn:hover { background: #f1f5f9; }
 .top .note { color: #fff; }
-.top .note.bad { background: #fff4c2 !important; color: #6b4a00 !important; }
+.top .note.bad { background: rgba(255, 214, 102, .16) !important; color: #ffe08a !important; border-radius: 999px; padding: 3px 10px; }
 .litebtn { border-color: rgba(255, 255, 255, .5) !important; background: rgba(0, 0, 0, .14) !important; color: #fff !important; }
 html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; }
 .instbtn.ready, .tools .instbtn.ready { background: #ffd24d !important; color: #1e1e1e !important; border-color: #ffd24d !important; }
@@ -105,3 +105,11 @@ table.qt th { background: #f4f4f4; }
 .top .litebtn { color: #fff !important; }
 html.lite .top .litebtn { color: #6b4300 !important; }
 .top .instbtn.ready { color: #1e1e1e !important; }
+
+/* ===== ACE 통일 디자인 (2026-12): 결제 바코드 버튼 강조 · 태블릿 터치 크게 ===== */
+.bar .btn[data-act="scan"] { background: #E11D48 !important; border-color: #E11D48 !important; color: #fff !important; min-height: 48px; padding: 0 18px; font-size: 1.02em; box-shadow: 0 4px 12px rgba(225, 29, 72, .28); }
+.paper { border-radius: 12px; }
+.pcard .add { width: 42px; height: 42px; font-size: 24px; }
+.pcard .ic { height: 80px; }
+.pgrid { gap: 12px; }
+html.lite .bar .btn[data-act="scan"], html.lite .top { box-shadow: none !important; }
