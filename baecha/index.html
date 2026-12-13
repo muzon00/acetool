@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배차 정리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%9A%3C/text%3E%3C/svg%3E">
+<style>
+:root{--navy:#0F2537;--mint:#10b981;--red:#dc2626;--line:#e2e8f0;--bg:#f4f7fb;--mut:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:#0f172a;font-size:15px}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}
+.wip{background:#fbbf24;color:#422006;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px}
+header label{margin-left:auto;font-size:13px;opacity:.9}
+header input{width:90px;padding:4px 6px;border-radius:6px;border:0;font-size:14px}
+main{max-width:1400px;margin:0 auto;padding:16px}
+.safe{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,37,55,.06)}
+.card h2{margin:0 0 10px;font-size:17px}
+.drop{border:2px dashed #94a3b8;border-radius:12px;padding:22px;text-align:center;color:var(--mut);cursor:pointer;background:#f8fafc}
+.drop.on{border-color:var(--mint);background:#ecfdf5;color:#065f46}
+.drop b{color:#0f172a;font-size:16px}
+.how{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#eef2ff;border-radius:99px;padding:4px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
+.chip select{font-size:13px}
+.chip button{border:0;background:none;cursor:pointer;color:var(--red);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.mint{background:var(--mint);color:#fff;border-color:var(--mint)}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.sum div{background:#f1f5f9;border-radius:8px;padding:6px 12px;font-size:14px}
+.sum b{font-size:16px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#f1f5f9;font-weight:600;white-space:nowrap}
+td[contenteditable]{min-width:40px;outline:none}
+td[contenteditable]:focus{background:#fffbeb;box-shadow:inset 0 0 0 2px #fbbf24}
+td.num{text-align:right;white-space:nowrap}
+tr.miss td{background:#fef2f2}
+tr.miss td.need{background:#fecaca}
+tr.orph td{background:#fffbeb}
+tr.cxl td{color:#94a3b8;text-decoration:line-through;background:#f8fafc}
+tr.off td{opacity:.45}
+.st{font-size:12px;white-space:nowrap}
+.raw{white-space:pre-wrap;font-size:12.5px;color:#334155;background:#f8fafc}
+.mut{color:var(--mut);font-size:13px}
+.vt{display:flex;align-items:center;gap:8px;margin:18px 0 6px}
+.vt h3{margin:0;font-size:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;display:none;z-index:9}
+.cmp td.k{font-weight:600;white-space:nowrap}
+.ok{color:#047857}.bad{color:var(--red)}.warn{color:#b45309}
+@media print{header,.safe,.drop,.how,.bar,.files,#cmpCard{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚚 배차 정리</h1><span class="wip">🛠 아직 보완 중</span>
+  <label>점포 <input id="store" value="일산점"></label>
+</header>
+<main>
+  <div class="safe">🔒 이 화면은 <b>파일을 인터넷으로 보내지 않습니다.</b> 이 PC의 브라우저 안에서만 읽고 정리하며, 창을 닫으면 내용이 사라집니다.</div>
+
+  <div class="card">
+    <h2>① 카톡 대화 파일 넣기</h2>
+    <div class="drop" id="drop"><b>여기에 카톡 대화 파일을 끌어다 놓으세요</b><br>또는 눌러서 파일 고르기 (로드 · 영광 여러 개 한꺼번에 가능)</div>
+    <input type="file" id="fi" multiple accept=".txt,.csv" hidden>
+    <div class="how">카톡 PC에서 배차방 열기 → 오른쪽 위 <b>☰</b> → <b>대화 내용</b> → <b>대화 내보내기</b> → 저장된 파일을 여기로.<br>파일 이름에 「영광」 · 「로드」가 있으면 업체가 자동으로 정해집니다. 아니면 옆 칸에서 고르세요.</div>
+    <div class="files" id="files"></div>
+  </div>
+
+  <div class="card" id="outCard" hidden>
+    <h2>② 정리 결과</h2>
+    <div class="bar">
+      <label>달 <select id="ym"></select></label>
+      <button class="btn mint" id="dl">📥 엑셀 받기</button>
+      <span class="mut">칸을 눌러 바로 고칠 수 있습니다 · 빨간 줄 = 업체 답장(차량 · 금액)을 못 찾음 · 노란 줄 = 요청 글을 못 찾음 · 회색 = 취소</span>
+    </div>
+    <div id="out"></div>
+  </div>
+
+  <div class="card" id="cmpCard" hidden>
+    <h2>③ 월말 확인 (엑셀과 맞춰 보기)</h2>
+    <div class="drop" id="drop2"><b>본사 · 업체 엑셀 파일을 끌어다 놓으세요</b><br>「일산점」 시트의 로드 · 영광 칸과 위 결과를 맞춰 봅니다</div>
+    <input type="file" id="fi2" accept=".xlsx,.xls" hidden>
+    <div id="cmp"></div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+const BUILD = '2026-12-13a';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const won = n => (n || 0).toLocaleString('ko-KR');
+const p2 = n => String(n).padStart(2, '0');
+const toast = t => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 2200); };
+
+const storeIn = $('store');
+try { storeIn.value = localStorage.getItem('baecha.store') || '일산점'; } catch (e) { }
+storeIn.addEventListener('change', () => { try { localStorage.setItem('baecha.store', storeIn.value.trim()); } catch (e) { } });
+
+/* ---------- 카톡 내보내기 읽기 (맥 CSV · 윈도우 TXT · 휴대폰 TXT) ---------- */
+function parseCSV(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f.replace(/\r$/, '')); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function hm(ap, h, m) { h = +h; if (ap === '오후' && h < 12) h += 12; if (ap === '오전' && h === 12) h = 0; return [h, +m]; }
+function parseKakao(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const out = [];
+  if (/^Date,User,Message/.test(text)) {
+    parseCSV(text).slice(1).forEach(r => {
+      const m = (r[0] || '').match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return;
+      out.push({ t: new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)), u: r[1] || '', m: r[2] || '' });
+    });
+    return out;
+  }
+  let day = null, last = null;
+  for (const line of text.split(/\r?\n/)) {
+    let m;
+    if ((m = line.match(/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/))) { day = [+m[1], +m[2], +m[3]]; last = null; continue; }
+    if (day && (m = line.match(/^\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s?(.*)$/))) {
+      const [h, mi] = hm(m[2], m[3], m[4]);
+      last = { t: new Date(day[0], day[1] - 1, day[2], h, mi), u: m[1], m: m[5] }; out.push(last); continue;
+    }
+    if ((m = line.match(/^(\d{4})[.년]\s*(\d{1,2})[.월]\s*(\d{1,2})[.일]?\.?\s*(오전|오후)\s*(\d{1,2}):(\d{2}),\s*(.+?)\s:\s(.*)$/))) {
+      const [h, mi] = hm(m[4], m[5], m[6]);
+      last = { t: new Date(+m[1], m[2] - 1, +m[3], h, mi), u: m[7], m: m[8] }; out.push(last); continue;
+    }
+    if (/^(\d{4})[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\.?\s*(오전|오후)\s*\d{1,2}:\d{2}$/.test(line)) { last = null; continue; }
+    if (last) last.m += '\n' + line;
+  }
+  return out;
+}
+
+/* ---------- 글 읽기 규칙 ---------- */
+const PLATE = /([가-힣]{2})?\s?(\d{2,3})\s?([가-힣])\s?(\d{4})/;
+const PHONE = /0\d{1,2}[-\s.]*\d{3,4}[-\s.]*\d{4}/;
+const PHONE_G = /0\d{1,2}[-\s.]*\d{3,4}[-\s.]*\d{4}/g;
+function shortName(u) {
+  const t = u.replace(/\(.*?\)/g, ' ').split(/\s+/).filter(w => /^[가-힣]{2,4}$/.test(w) && !/(님|점|운수|센터)$/.test(w));
+  return t.length ? t[t.length - 1] : u.trim();
+}
+function amountOf(m) {
+  let a = m.match(/(\d+(?:\.\d+)?)\s*만\s*원/);
+  if (a) return Math.round(parseFloat(a[1]) * 10000);
+  a = m.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*원/);
+  return a ? +a[1].replace(/,/g, '') : 0;
+}
+function isReply(m) {
+  if (/(상차|하차|출발지|도착지)/.test(m)) return false;
+  if (/\d\s*[~∼-]\s*\d+\s*만/.test(m)) return false;
+  return amountOf(m) > 0 && (PLATE.test(m) || PHONE.test(m));
+}
+function isRequest(m) {
+  if (!(/(상차|출발)/.test(m) && /(하차|도착)/.test(m))) return false;
+  if (/얼마/.test(m) && !/부탁|요청/.test(m)) return false;
+  return true;
+}
+function replyInfo(m) {
+  const pm = m.match(PLATE);
+  let plate = '', name = '';
+  if (pm) {
+    plate = (pm[1] || '') + pm[2] + pm[3] + pm[4];
+    const after = m.slice(pm.index + pm[0].length).match(/^\s*([가-힣]{2,4}(?:\/[가-힣]{2,4})?)/);
+    if (after) name = after[1];
+  }
+  if (!name) { const b = m.match(/([가-힣]{2,4})\s*0\d{1,2}[-\s.]?\d{3,4}/); if (b && !/운임|착불|기사/.test(b[1])) name = b[1]; }
+  return { plate, name, amt: amountOf(m), cod: /착불/.test(m) };
+}
+const CAR = /(다마스|라보|오토바이|윙바디|\d+(?:\.\d+)?\s*톤)/;
+function carNorm(s) { s = (s || '').replace(/\s/g, ''); const t = s.match(/^(\d+(?:\.\d+)?)톤/); return t ? t[1] : s; }
+function carOf(m) {
+  let a = m.match(/요청차량\s*[:：]\s*([^\n]+)/);
+  if (a) { const c = a[1].match(CAR); if (c) return carNorm(c[1]); }
+  a = m.match(/(\d+(?:\.\d+)?)\s*톤\s*(?:차량|호루|윙)/); if (a) return a[1];
+  a = m.match(/(다마스|라보|오토바이)/); if (a) return a[1];
+  a = m.match(/(\d+(?:\.\d+)?)\s*톤/); return a && !/무게/.test(m.slice(Math.max(0, a.index - 6), a.index)) ? a[1] : '';
+}
+function carHint(m) {
+  const a = m.match(/(\d+(?:\.\d+)?)\s*톤\s*(?:차량|호루)?\s*(?:으로|로)?\s*(?:진행|가능합니다|배차)|(다마스|라보|오토바이)\s*(?:로|으로|면)?\s*(?:진행|될까요|배차)/);
+  return a ? (a[1] || a[2]) : '';
+}
+function cleanPlace(v) {
+  return v.replace(PHONE_G, '').replace(/^[\s*★\-:：]+/, '').replace(/^(도착지|하차지)\s*[:：]\s*/, '').replace(/\s{2,}/g, ' ').replace(/[\s,/]+$/, '').trim();
+}
+function loadOf(m) {
+  let a = m.match(/([가-힣]+(?:점|센터))\s*출발/); if (a) return a[1];
+  a = m.match(/(?:상차지?|출발지)\s*[:：]?\s*([^\n]*)/);
+  if (!a) return '';
+  let v = a[1];
+  if (!v.trim()) { const rest = m.slice(a.index + a[0].length).split('\n').find(l => l.trim()); v = rest || ''; }
+  v = v.split(/[(（]/)[0];
+  return cleanPlace(v);
+}
+function dropOf(m) {
+  const lines = m.split('\n');
+  let i = lines.findIndex(l => /(하차지?|도착지)\s*[:：]?/.test(l) && !/하차지분|하차하시는/.test(l));
+  if (i < 0) return { place: '', cust: '' };
+  let v = lines[i].replace(/^.*?(하차지?|도착지)\s*[:：]?/, '');
+  let j = i + 1;
+  if (!cleanPlace(v)) { while (j < lines.length && !lines[j].trim()) j++; v = lines[j] || ''; j++; }
+  let place = cleanPlace(v);
+  const nx = lines[j] || '';
+  if (nx.trim() && !PHONE.test(nx) && !/[:：]/.test(nx) && !/^\s*[*★\-]/.test(nx) && nx.trim().length <= 30 && !/(톤|kg|박스|포|수량|무게)/.test(nx)) place += ' ' + nx.trim();
+  let cust = '';
+  for (let k = i; k < Math.min(lines.length, i + 5); k++) {
+    if (k > i && /^\s*\*/.test(lines[k])) break;
+    if (!PHONE.test(lines[k])) continue;
+    let n = lines[k].replace(PHONE_G, '').replace(/^.*?(하차지?|도착지)\s*[:：]?/, '').replace(/[*★\-:：]/g, ' ').replace(/님/g, '').replace(/\s{2,}/g, ' ').trim();
+    if (k === i) n = n.replace(place, '').trim();
+    if (n && n.length <= 15 && !/(번호|담당자|현장|매장|\d)/.test(n)) { cust = n; break; }
+    const nl = (lines[k + 1] || '').trim();
+    if (!n && nl && nl.length <= 12 && !/[\d*★:：]/.test(nl) && !/(톤|다마스|라보|부탁|신용|착불)/.test(nl)) { cust = nl.replace(/님/g, '').trim(); break; }
+    if (!n) break;
+  }
+  return { place, cust };
+}
+function creditOf(m) {
+  const a = m.match(/비용구분\s*[:：]\s*([^\n]+)/); const s = a ? a[1] : m;
+  if (/신용\s*후\s*청구/.test(s)) return '신용후청구';
+  if (/착불/.test(s)) return '착불';
+  if (/신용/.test(s)) return '신용';
+  return '';
+}
+function shipDate(m, t0) {
+  const y = t0.getFullYear(), c = [];
+  let r, re = /(\d{1,2})\s*\/\s*(\d{1,2})\s*\(/g;
+  while ((r = re.exec(m))) c.push(new Date(y, r[1] - 1, +r[2]));
+  re = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;
+  while ((r = re.exec(m))) c.push(new Date(y, r[1] - 1, +r[2]));
+  re = /(?:^|[^\d/월])(\d{1,2})\s*일\s*(?=[(（]|오전|오후|\d|\s*\d)/g;
+  while ((r = re.exec(m))) c.push(new Date(y, t0.getMonth(), +r[1]));
+  const d0 = new Date(y, t0.getMonth(), t0.getDate());
+  const ok = c.filter(d => d >= d0 && d - d0 <= 7 * 864e5);
+  return ok.length ? new Date(Math.max(...ok)) : null;
+}
+const mmdd = d => d ? p2(d.getMonth() + 1) + p2(d.getDate()) : '';
+
+/* ---------- 요청 글 ↔ 업체 답장 짝 맞추기 ---------- */
+function build(msgs, vendor) {
+  msgs = msgs.slice().sort((a, b) => a.t - b.t);
+  const rows = [];
+  const open = () => rows.filter(r => r.req && !r.rep && !r.cxl);
+  for (const x of msgs) {
+    const m = x.m || '';
+    if (/메시지가 삭제|님을 초대|공지가 등록|\[예시\]|010-0000-0000/.test(m)) continue;
+    if (isRequest(m)) {
+      const d = dropOf(m);
+      rows.push({ vendor, req: x, rep: null, who: shortName(x.u), from: loadOf(m), to: d.place, cust: d.cust, car: carOf(m), credit: creditOf(m), plate: '', driver: '', amt: 0, cxl: false, on: true });
+      continue;
+    }
+    if (isReply(m)) {
+      const ri = replyInfo(m), cand = open().filter(r => x.t - r.req.t <= 3 * 864e5);
+      let r = cand[cand.length - 1];
+      if (!r) { r = { vendor, req: null, rep: null, who: '', from: '', to: '', cust: '', car: '', credit: '', plate: '', driver: '', amt: 0, cxl: false, on: true }; rows.push(r); }
+      r.rep = x; r.plate = ri.plate; r.driver = ri.name; r.amt = ri.amt; if (ri.cod) r.credit = '착불';
+      continue;
+    }
+    if (/취소/.test(m) && !/취소\s*(안|아니)/.test(m)) {
+      const last = rows.filter(r => { const lt = (r.rep || r.req).t; return x.t - lt <= 30 * 6e4 && x.t >= lt; }).pop();
+      if (last) { last.cxl = true; last.on = false; }
+      continue;
+    }
+    const h = carHint(m);
+    if (h) { const o = open(); if (o.length) o[o.length - 1].car = carNorm(h); }
+  }
+  rows.forEach(r => {
+    const t = (r.req || r.rep).t;
+    r.ym = t.getFullYear() * 100 + t.getMonth() + 1;
+    r.rd = mmdd((r.req || r.rep).t);
+    r.sd = mmdd((r.req && shipDate(r.req.m, r.req.t)) || (r.rep && r.rep.t) || r.req.t);
+  });
+  return rows;
+}
+
+/* ---------- 화면 ---------- */
+const FILES = []; let ROWS = [];
+const COLS = {
+  '로드': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']],
+  '영광': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['plate', '차량번호'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']]
+};
+COLS['기타'] = COLS['영광'];
+const vendorOfName = n => /영광/.test(n) ? '영광' : /로드/.test(n) ? '로드' : '기타';
+
+function addFiles(list) {
+  [...list].forEach(f => {
+    const rd = new FileReader();
+    rd.onload = () => {
+      const msgs = parseKakao(String(rd.result));
+      if (!msgs.length) { toast('⚠️ ' + f.name + ' : 카톡 대화 파일이 아닌 것 같아요'); return; }
+      FILES.push({ name: f.name, vendor: vendorOfName(f.name), msgs });
+      rebuild();
+    };
+    rd.readAsText(f, 'utf-8');
+  });
+}
+function rebuild() {
+  ROWS = [];
+  FILES.forEach(f => ROWS.push(...build(f.msgs, f.vendor)));
+  $('files').innerHTML = FILES.map((f, i) => `<span class="chip">📄 ${esc(f.name)} · ${f.msgs.length}줄 <select data-v="${i}">${['영광', '로드', '기타'].map(v => `<option${v === f.vendor ? ' selected' : ''}>${v}</option>`).join('')}</select><button data-x="${i}" title="빼기">✕</button></span>`).join('');
+  const yms = [...new Set(ROWS.map(r => r.ym))].sort().reverse();
+  const cur = $('ym').value;
+  $('ym').innerHTML = yms.map(y => `<option value="${y}">${String(y).slice(0, 4)}년 ${+String(y).slice(4)}월</option>`).join('');
+  if (yms.includes(+cur)) $('ym').value = cur;
+  $('outCard').hidden = !ROWS.length; $('cmpCard').hidden = !ROWS.length;
+  render();
+}
+function monthRows(v) { const ym = +$('ym').value; return ROWS.filter(r => r.ym === ym && (!v || r.vendor === v)); }
+function render() {
+  const ym = +$('ym').value; if (!ym) { $('out').innerHTML = ''; return; }
+  let h = '';
+  ['영광', '로드', '기타'].forEach(v => {
+    const rs = monthRows(v); if (!rs.length) return;
+    const cols = COLS[v], on = rs.filter(r => r.on);
+    const cr = on.filter(r => r.credit !== '착불').reduce((a, r) => a + (r.amt || 0), 0);
+    const cod = on.filter(r => r.credit === '착불').reduce((a, r) => a + (r.amt || 0), 0);
+    const miss = rs.filter(r => r.on && !r.rep).length, orph = rs.filter(r => r.on && !r.req).length;
+    h += `<div class="vt"><h3>${v === '기타' ? '업체 미지정' : v}</h3><button class="btn" data-copy="${v}">📋 엑셀에 붙여넣기용 복사</button></div>
+      <div class="sum"><div>건수 <b>${on.length}</b>건</div><div>신용 합계 <b>${won(cr)}</b>원</div>${cod ? `<div>착불 (손님 부담) ${won(cod)}원</div>` : ''}${miss ? `<div class="bad">🔴 답장 못 찾음 ${miss}건</div>` : ''}${orph ? `<div class="warn">🟡 요청 글 못 찾음 ${orph}건</div>` : ''}</div>
+      <div class="tw"><table><tr><th>포함</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th>상태</th><th>원문</th></tr>`;
+    rs.forEach(r => {
+      const i = ROWS.indexOf(r);
+      const cls = r.cxl ? 'cxl' : !r.rep ? 'miss' : !r.req ? 'orph' : '';
+      const st = r.cxl ? '⚪ 취소' : !r.rep ? '🔴 답장 없음' : !r.req ? '🟡 요청 글 없음' : '✅';
+      h += `<tr class="${cls}${r.on ? '' : ' off'}"><td><input type="checkbox" data-on="${i}"${r.on ? ' checked' : ''}></td>`
+        + cols.map(([k]) => `<td contenteditable data-i="${i}" data-k="${k}" class="${k === 'amt' ? 'num' : ''}${(!r.rep && ['plate', 'driver', 'amt'].includes(k)) ? ' need' : ''}">${k === 'amt' ? (r.amt ? won(r.amt) : '') : esc(r[k])}</td>`).join('')
+        + `<td class="st">${st}</td><td><button class="btn" data-raw="${i}" style="padding:2px 8px">🔍</button></td></tr>`
+        + `<tr hidden id="raw${i}"><td></td><td colspan="${cols.length + 2}" class="raw">${r.req ? `<b>요청 · ${esc(r.req.u)} · ${r.req.t.toLocaleString('ko-KR')}</b>\n${esc(r.req.m)}` : ''}${r.rep ? `\n\n<b>답장 · ${esc(r.rep.u)} · ${r.rep.t.toLocaleString('ko-KR')}</b>\n${esc(r.rep.m)}` : ''}</td></tr>`;
+    });
+    h += '</table></div>';
+  });
+  $('out').innerHTML = h;
+}
+function rowVals(r, v) { return COLS[v].map(([k]) => k === 'amt' ? (r.amt || '') : (r[k] || '')); }
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.raw != null) { const el = $('raw' + t.dataset.raw); el.hidden = !el.hidden; }
+  if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); rebuild(); }
+  if (t.dataset.copy) {
+    const v = t.dataset.copy, rs = monthRows(v).filter(r => r.on);
+    const tsv = rs.map(r => rowVals(r, v).join('\t')).join('\n');
+    navigator.clipboard.writeText(tsv).then(() => toast(`📋 ${v} ${rs.length}줄 복사됨 — 엑셀 칸에 붙여 넣으세요`), () => toast('복사가 안 됐어요. 표를 드래그해서 복사하세요'));
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.v != null) { FILES[+t.dataset.v].vendor = t.value; rebuild(); }
+  if (t.dataset.on != null) { ROWS[+t.dataset.on].on = t.checked; render(); }
+  if (t.id === 'ym') render();
+});
+document.addEventListener('focusout', e => {
+  const t = e.target; if (t.dataset.k == null) return;
+  const r = ROWS[+t.dataset.i], k = t.dataset.k, v = t.textContent.trim();
+  r[k] = k === 'amt' ? (+v.replace(/[^\d]/g, '') || 0) : v;
+  render();
+});
+
+function dz(el, input, fn) {
+  el.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { fn(input.files); input.value = ''; });
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('on'); });
+  el.addEventListener('dragleave', () => el.classList.remove('on'));
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('on'); fn(e.dataTransfer.files); });
+}
+dz($('drop'), $('fi'), addFiles);
+dz($('drop2'), $('fi2'), fs => fs[0] && readCmp(fs[0]));
+
+/* ---------- 엑셀 받기 (본사 「점포」 시트 모양) ---------- */
+$('dl').addEventListener('click', () => {
+  if (typeof XLSX === 'undefined') { toast('엑셀 도구를 못 불러왔어요. 인터넷 연결 후 새로고침'); return; }
+  const ym = +$('ym').value, L = monthRows('로드').filter(r => r.on), Y = monthRows('영광').filter(r => r.on);
+  const n = Math.max(L.length, Y.length), aoa = [];
+  const tot = rs => rs.filter(r => r.credit !== '착불').reduce((a, r) => a + (r.amt || 0), 0);
+  aoa.push(['로드', '', '', '', '', '', String(ym % 100) + '월', tot(L), '', '', '', '영광', '', '', '', '', '', '', String(ym % 100) + '월', tot(Y)]);
+  aoa.push([...COLS['로드'].map(c => c[1]), '', ...COLS['영광'].map(c => c[1])]);
+  for (let i = 0; i < n; i++) aoa.push([...(L[i] ? rowVals(L[i], '로드') : Array(10).fill('')), '', ...(Y[i] ? rowVals(Y[i], '영광') : Array(11).fill(''))]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [6, 6, 8, 10, 34, 12, 8, 7, 9, 8, 2, 6, 6, 8, 10, 34, 12, 12, 8, 7, 9, 8].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, (storeIn.value || '점포').slice(0, 28));
+  XLSX.writeFile(wb, `배차정리_${storeIn.value}_${String(ym).slice(2, 4)}년${+String(ym).slice(4)}월.xlsx`);
+});
+
+/* ---------- 월말 확인 ---------- */
+function readCmp(f) {
+  if (typeof XLSX === 'undefined') { toast('엑셀 도구를 못 불러왔어요. 인터넷 연결 후 새로고침'); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    const wb = XLSX.read(rd.result, { type: 'array' });
+    const st = storeIn.value.trim();
+    const names = wb.SheetNames;
+    const sn = names.find(n => n.trim() === st) || names.find(n => n.includes(st)) || names[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+    const hr = aoa.findIndex(r => r.some(c => String(c).trim() === '요청일자'));
+    if (hr < 0) { $('cmp').innerHTML = `<p class="bad">「${esc(sn)}」 시트에서 「요청일자」 칸을 못 찾았어요.</p>`; return; }
+    const H = aoa[hr].map(c => String(c).trim()), starts = H.map((c, i) => c === '요청일자' ? i : -1).filter(i => i >= 0);
+    const ex = [];
+    starts.forEach((s, bi) => {
+      const end = starts[bi + 1] || H.length;
+      const label = String((aoa[hr - 1] || [])[s] || '').trim();
+      const v = /영광/.test(label) ? '영광' : /로드/.test(label) ? '로드' : (bi === 0 ? '로드' : '영광');
+      const col = k => { const i = H.slice(s, end).indexOf(k); return i < 0 ? -1 : s + i; };
+      const c = { rd: col('요청일자'), plate: col('차량번호'), driver: col('성명'), amt: col('공급가액'), to: col('하차지') };
+      aoa.slice(hr + 1).forEach(r => {
+        const rdv = String(r[c.rd] || '').trim(); const amt = +String(r[c.amt] || '').replace(/[^\d.]/g, '') || 0;
+        if (!rdv && !amt) return;
+        ex.push({ v, rd: rdv.padStart(4, '0'), plate: c.plate >= 0 ? String(r[c.plate]).replace(/\s/g, '') : '', driver: c.driver >= 0 ? String(r[c.driver]).trim() : '', amt, to: c.to >= 0 ? String(r[c.to]).trim() : '' });
+      });
+    });
+    const have = new Set(FILES.map(f => f.vendor)), skip = [...new Set(ex.filter(e => !have.has(e.v)).map(e => e.v))];
+    const exAll = ex.length; for (let i = ex.length - 1; i >= 0; i--) if (!have.has(ex[i].v)) ex.splice(i, 1);
+    const mine = monthRows().filter(r => r.on).map(r => ({ r, used: false }));
+    const res = { same: [], diff: [], onlyEx: [], onlyKa: [] };
+    ex.forEach(e => {
+      const pool = mine.filter(m => !m.used && m.r.vendor === e.v);
+      let hit = pool.find(m => e.plate && m.r.plate && m.r.plate.replace(/\s/g, '') === e.plate)
+        || pool.find(m => e.driver && m.r.driver === e.driver && m.r.amt === e.amt)
+        || pool.find(m => m.r.rd === e.rd && m.r.amt === e.amt);
+      if (!hit) { res.onlyEx.push(e); return; }
+      hit.used = true;
+      (hit.r.amt === e.amt ? res.same : res.diff).push({ e, r: hit.r });
+    });
+    mine.filter(m => !m.used).forEach(m => res.onlyKa.push(m.r));
+    const line = (v, rd, to, drv, amt) => `<tr><td>${esc(v)}</td><td>${esc(rd)}</td><td>${esc(to)}</td><td>${esc(drv)}</td><td class="num">${won(amt)}</td></tr>`;
+    let h = `<p>「${esc(sn)}」 시트 ${exAll}줄 중 ${ex.length}줄 ↔ 카톡 정리 ${mine.length}줄${skip.length ? ` <span class="mut">(${skip.join(' · ')} 카톡 파일을 안 넣어서 ${skip.join(' · ')} 칸은 비교하지 않았어요)</span>` : ''}</p><div class="sum"><div class="ok">✅ 같음 <b>${res.same.length}</b></div><div class="bad">❗ 금액 다름 <b>${res.diff.length}</b></div><div class="warn">📄 엑셀에만 있음 <b>${res.onlyEx.length}</b></div><div class="warn">💬 카톡에만 있음 <b>${res.onlyKa.length}</b></div></div>`;
+    const th = '<tr><th>업체</th><th>요청일</th><th>하차지</th><th>기사</th><th>금액</th></tr>';
+    if (res.diff.length) h += `<h3 class="bad">❗ 금액 다름</h3><div class="tw"><table class="cmp"><tr><th>업체</th><th>요청일</th><th>하차지</th><th>기사</th><th>엑셀 금액</th><th>카톡 금액</th></tr>${res.diff.map(d => `<tr><td>${d.e.v}</td><td>${esc(d.e.rd)}</td><td>${esc(d.e.to)}</td><td>${esc(d.e.driver)}</td><td class="num">${won(d.e.amt)}</td><td class="num">${won(d.r.amt)}</td></tr>`).join('')}</table></div>`;
+    if (res.onlyEx.length) h += `<h3 class="warn">📄 엑셀에만 있음 (카톡방에 없는 건 · 다른 방에서 요청했는지 확인)</h3><div class="tw"><table class="cmp">${th}${res.onlyEx.map(e => line(e.v, e.rd, e.to, e.driver, e.amt)).join('')}</table></div>`;
+    if (res.onlyKa.length) h += `<h3 class="warn">💬 카톡에만 있음 (엑셀에 빠졌는지 확인)</h3><div class="tw"><table class="cmp">${th}${res.onlyKa.map(r => line(r.vendor, r.rd, r.to, r.driver, r.amt)).join('')}</table></div>`;
+    if (!res.diff.length && !res.onlyEx.length && !res.onlyKa.length) h += '<p class="ok"><b>🎉 모두 맞습니다.</b></p>';
+    $('cmp').innerHTML = h;
+  };
+  rd.readAsArrayBuffer(f);
+}
+window.BC = { parseKakao, build };
+</script>
+</body>
+</html>
