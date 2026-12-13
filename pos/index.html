@@ -810,7 +810,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .mt-tg { display: inline-block; white-space: nowrap; font-weight: 700; font-size: .85em; padding: 2px 8px; border-radius: 999px; background: var(--bg); color: var(--ink2); }
 .mt-tg.up, .mt-tg.dip { background: var(--ok-bg); color: var(--ok-ink); } .mt-tg.down, .mt-tg.peak { background: var(--bad-bg); color: var(--bad-ink); }
 @media print {
-  body.mt-printing #adminHead, body.mt-printing #adminAlert, body.mt-printing #v-admin > p.muted, body.mt-printing .mt-np, body.mt-printing #a-meet textarea { display: none !important; }
+  body.mt-printing #adminHead, body.mt-printing #adminAlert, body.mt-printing #v-admin > p.muted, body.mt-printing .mt-np, body.mt-printing #a-meet textarea, body.mt-printing #a-goal textarea, body.mt-printing #a-goal input, body.mt-printing #gmNav { display: none !important; }
   body.mt-printing .mt-pv { display: block !important; }
   body.mt-printing #a-meet .card, body.mt-printing #a-next .card { break-inside: avoid; box-shadow: none; }
   body.mt-printing #a-next textarea { display: none !important; }
@@ -1235,13 +1235,12 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
         <button class="pill" data-tab="p10">🔟 10대 상품</button>
         <button class="pill" data-tab="lts">📦 장기재고</button>
         <span class="tgrp">🗓 회의</span>
+        <button class="pill" data-tab="goal">🏁 월 목표 회의</button>
         <button class="pill" data-tab="wk">📅 주간 회의(화)</button>
         <button class="pill" data-tab="plaud">🎙 회의 녹음</button>
         <button class="pill" data-tab="next">📈 월 전망</button>
         <button class="pill" data-tab="bplan">🎯 사업계획</button>
-        <button class="pill" data-tab="meet">📝 회의 자료</button>
         <button class="pill" data-tab="brief">🗣 회의 전달</button>
-        <button class="pill" data-tab="vc">🎥 마감 회의</button>
         <span class="tgrp">⚙️ 설정</span>
         <button class="pill" data-tab="settings">목표·설정</button>
         <button class="pill" data-tab="vip">회원 명단</button>
@@ -1255,6 +1254,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
 
     <p class="muted center" style="margin:0 0 12px">상세 분석(마진·담당자·거래처)과 시공 분석은 홈 화면 아래쪽에 관리자에게만 보입니다.</p>
 
+    <div id="gmNav" class="hide"></div>
     <div id="a-upload">
       <!-- 🔎 ERP 대조: 본사 ERP 메인 화면의 일산점 월 · 일 결제금액(VAT 포함)과 여기 올린 POS 자료가 맞는지 -->
       <div class="card" id="erpCard">
@@ -1447,6 +1447,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
     <div id="a-final" class="hide"></div>
     <div id="a-bplan" class="hide"></div>
     <div id="a-meet" class="hide"></div>
+    <div id="a-goal" class="hide"></div>
     <div id="a-brief" class="hide"></div>
     <div id="a-sga" class="hide"></div>
     <div id="a-margin" class="hide"></div>
@@ -1754,7 +1755,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13c';
+const POS_BUILD = '2026-12-13d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3644,12 +3645,12 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide', 'fb'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide', 'fb', 'goal'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
   if (S.view === 'admin') setHash('#admin/' + t); // 새로고침해도 이 탭으로
-  document.querySelectorAll('#adminTabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'final' && b.dataset.tab === 'next')));   /* 최종 발표자료는 월 전망 안 */
+  document.querySelectorAll('#adminTabs .pill').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'final' && b.dataset.tab === 'next') || (b.dataset.tab === 'goal' && (t === 'meet' || t === 'vc'))));   /* 최종 발표자료는 월 전망 안 */
   ATABS.forEach(x => $('a-' + x).classList.toggle('hide', x !== t));
   if (t === 'download') renderDownloads();
   if (t === 'plans') loadPlansTab();
@@ -3659,6 +3660,8 @@ function showAdminTab(t) {
   if (t === 'plaud') loadPlaud();
   if (t === 'guide') loadGuide();
   if (t === 'fb') loadFb();
+  gmNav(t);
+  if (t === 'goal') loadGoalM();
   if (t === 'lts') loadLts();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
@@ -7263,6 +7266,130 @@ function bindGuideUp() {
    pos_ref/lts_c0 … = { r: ['대분류\t중분류\t코드\t상품명\t브랜드\tPB\t납품예정\t수량\t개당원가', …] }
    개당 원가 = 총재고 원가 ÷ 전점 수량 합계 (파일에 점포별 금액이 없어서) */
 const LTS = { meta: null, items: null, q: '', noDue: false, open: {}, all: {} };
+/* ===================== 🏁 월 목표 회의 (매달 1번 · 전체 회의) =====================
+   ① 지난달 리뷰 · 이번 달 계획 = 📝 회의 자료(a-meet)  ② 이번 달 마감 예상 = 🎥 마감 회의(a-vc)  ③ 내년 방향 · 목표 = 아래 (a-goal)
+   세 화면 위에 같은 전환 줄(gmNav)이 나옴. 점장이 적는 방향 · 계획은 pos_config/goalm 에 { y2027: {...} } 로 저장 (관리자만 씀) */
+const GMT = { memo: null, lts: null, y: 0 };
+function gmLabels() {
+  const today = todayInt(), cur = ymOf(today), R = today % 100 >= 20 ? cur : addMonths(cur, -1), N = addMonths(R, 1);
+  const Y = Math.floor(cur / 100), ty = GMT.y || (cur % 100 >= 10 ? Y + 1 : Y);
+  return { meet: '① ' + (R % 100) + '월 리뷰 · ' + (N % 100) + '월 계획', vc: '② ' + (cur % 100) + '월 마감 예상', goal: '③ ' + String(ty).slice(2) + '년 방향 · 목표' };
+}
+function gmNav(t) {
+  const n = $('gmNav'); if (!n) return;
+  const on = t === 'goal' || t === 'meet' || t === 'vc';
+  n.classList.toggle('hide', !on); if (!on) return;
+  const L = gmLabels();
+  n.innerHTML = '<div class="card gm-nav mt-np"><div class="bk-h"><h2>🏁 월 목표 회의 <small class="muted" style="font-weight:600">· 매달 1번 전체 회의</small></h2></div>' +
+    '<p class="muted" style="margin:0 0 8px">발표 순서대로 ① → ② → ③ 을 누르세요. 화면마다 <b>🖨 인쇄 · PDF</b> 와 노란 칸 <b>💬 이렇게 말하세요</b> 가 있어요.</p>' +
+    '<div class="nx-sw" role="tablist">' + ['meet', 'vc', 'goal'].map(k => '<button type="button" data-gm="' + k + '" class="' + (t === k ? 'on' : '') + '">' + L[k] + '</button>').join('') + '</div></div>';
+  n.querySelectorAll('[data-gm]').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.gm)));
+}
+async function loadGoalM() {
+  const el = $('a-goal');
+  el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+  try { await loadBase(); await loadDetail(); await loadRef(); }
+  catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  try { await loadPlans(true); } catch (e) { S.plans = S.plans || []; }
+  try { const s = await getDoc(doc(db, C.config, 'goalm')); GMT.memo = s.exists() ? s.data() : {}; } catch (e) { GMT.memo = {}; }
+  try { const m = await getDoc(doc(db, C.ref, 'lts_meta')); GMT.lts = m.exists() ? m.data() : null; } catch (e) { GMT.lts = null; }
+  renderGoalM();
+}
+const GMT_F = [
+  ['dir', '🧭 한 줄 방향', '예) 매장은 손님 수를 늘리고, 외판은 남는 돈(마진)을 지키는 한 해'],
+  ['n', '🏬 매장 (내판)', '예) 단골 마스터 관리 · 주말 행사 · 객수 하루 ○명 → ○명'],
+  ['o', '🚚 외판 · 수주팀', '예) 관계사 · B2B 거래처 ○곳 → ○곳 · 마진율 ○% 지키기'],
+  ['c', '🛁 인테리어 시공', '예) 태블릿 상담 · 시공 월 ○건 → ○건'],
+  ['s', '📦 재고 · 마진', '예) 2년 이상 장기재고 ○억 소진 · PB 비중 늘리기'],
+  ['ask', '🙏 본사에 부탁할 것', '예) 장기재고 반품 · 이동 승인, 인력 지원'],
+  ['risk', '⚠️ 걱정되는 점', '예) 관계사 물량 감소 · 인건비']
+];
+function renderGoalM() {
+  const el = $('a-goal'), today = todayInt(), cur = ymOf(today), Y = Math.floor(cur / 100);
+  if (!GMT.y) GMT.y = cur % 100 >= 10 ? Y + 1 : Y;
+  const ty = GMT.y, by = ty - 1, yy = v => String(v).slice(2) + '년';
+  eaCache = {};
+  /* 기준 연도(by) 달마다: 끝난 달은 실적, 이번 달은 예상 마감(마감 회의와 같은 값), 남은 달은 목표 */
+  const months = [], tgOf = ym => ((S.targets || {})[ym] || {}).total || 0;
+  let bTot = 0, bN = 0, bO = 0, bT = 0, hit = 0, cnt = 0, net = 0, mar = 0, netN = 0, marN = 0, netO = 0, marO = 0, nAct = 0, nEst = 0, nTg = 0;
+  for (let m = 1; m <= 12; m++) {
+    const ym = by * 100 + m, T = tgOf(ym); let r;
+    if (ym < cur) { const a = eaAgg(ym, 31); r = { ym, tot: a.tot, n: a.n, o: a.o, k: a.days ? '실적' : '자료 없음' }; if (a.det) { net += a.net.n + a.net.o; mar += a.mar.n + a.mar.o; netN += a.net.n; marN += a.mar.n; netO += a.net.o; marO += a.mar.o; } if (a.days) nAct++; }
+    else if (ym === cur) { const d = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], ym, today, [], (S.settings || {}).smsVat); let f = null; try { f = closeEst(d, '기본'); } catch (e) { } r = { ym, tot: f ? f.total : d.cum.total, n: f ? f.n : d.cum.n, o: f ? f.o : d.cum.o, k: '예상' }; nEst++; }
+    else { r = { ym, tot: T || 0, n: 0, o: 0, k: T ? '목표' : '-' }; if (T) nTg++; }
+    r.T = T; months.push(r); bTot += r.tot || 0; bN += r.n || 0; bO += r.o || 0; bT += T;
+    if (T && r.k !== '목표' && r.k !== '-') { cnt++; if (r.tot >= T) hit++; }
+  }
+  const pyTot = [...Array(12)].reduce((s, _, i) => s + eaAgg((by - 1) * 100 + i + 1, 31).tot, 0);
+  const done = months.filter(r => r.k === '실적' && r.T);
+  const best = done.slice().sort((a, b) => b.tot / b.T - a.tot / a.T)[0], worst = done.slice().sort((a, b) => a.tot / a.T - b.tot / b.T)[0];
+  /* 목표 연도(ty) 목표: 🎯 사업계획 → 목표·설정 → 직접 적은 값 */
+  const memo = (GMT.memo || {})['y' + ty] || {};
+  const plan = (S.ref || []).find(x => x.kind === 'plan' && x.store === '일산' && Number(x.year) === ty);
+  let G = 0, GN = 0, GO = 0, GG = 0, gSrc = '', gMon = null;
+  if (plan && plan.rows && plan.rows.tot) { G = bpSum(plan.rows.tot.s); GG = bpSum(plan.rows.tot.g); GN = plan.rows.n ? bpSum(plan.rows.n.s) : 0; GO = plan.rows.o ? bpSum(plan.rows.o.s) : 0; gSrc = '🎯 본사 사업계획'; gMon = plan.rows.tot.s; }
+  else { const t2 = [...Array(12)].reduce((s, _, i) => s + tgOf(ty * 100 + i + 1), 0); if (t2) { G = t2; gSrc = '목표·설정'; gMon = [...Array(12)].map((_, i) => tgOf(ty * 100 + i + 1)); } else if (Number(memo.goal) > 0) { G = Number(memo.goal); gSrc = '직접 적은 목표'; } }
+  const W = mtWon, rate = net ? mar / net : null, rN = netN ? marN / netN : null, rO = netO ? marO / netO : null;
+  const gap = G ? G - bTot : null, grow = G && bTot ? G / bTot - 1 : null;
+  let ltsAmt = 0; if (GMT.lts && GMT.lts.stores) Object.keys(GMT.lts.stores).forEach(k => { if (k.indexOf('일산') >= 0) ltsAmt = (GMT.lts.stores[k] || [])[2] || 0; });
+  const baseNote = (nAct ? nAct + '달 실적' : '') + (nEst ? ' + ' + (cur % 100) + '월 예상' : '') + (nTg ? ' + 남은 ' + nTg + '달 목표' : '');
+
+  let h = '<div class="card"><div class="bk-h"><h2>③ ' + yy(ty) + ' 일산점 방향 · 목표</h2><div class="mt-np" style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select id="gmY" aria-label="목표 연도">' + [Y, Y + 1].map(v => '<option value="' + v + '"' + (v === ty ? ' selected' : '') + '>' + v + '년 목표</option>').join('') + '</select>' +
+    '<button class="btn primary" id="gmPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
+    '<p class="muted" style="margin:0 0 10px">' + yy(by) + ' 결과(' + baseNote + ')를 바탕으로 ' + yy(ty) + ' 목표와 방향을 정리해요. 금액은 VAT 별도. 아래 흰 칸에 점장님 생각을 적고 <b>💾 저장</b>하면 다음 달에도 남아요.</p>';
+  const say = [];
+  say.push(yy(by) + ' 일산점 매출은 <b>' + W(bTot) + '</b>' + (nEst || nTg ? '(예상 포함)' : '') + (bT ? ', 목표 ' + W(bT) + '의 <b>' + pct(bTot / bT, 0) + '</b>' : '') + (pyTot ? ', ' + yy(by - 1) + ' 대비 <b>' + chgTxt(bTot / pyTot - 1) + '</b>' : '') + '입니다.');
+  if (cnt) say.push('목표를 넘긴 달은 ' + cnt + '달 중 <b>' + hit + '달</b>입니다.' + (best && worst && best !== worst ? ' 가장 잘한 달은 ' + (best.ym % 100) + '월(' + pct(best.tot / best.T, 0) + '), 가장 아쉬운 달은 ' + (worst.ym % 100) + '월(' + pct(worst.tot / worst.T, 0) + ').' : ''));
+  if (rate !== null) say.push('남는 돈(매총율)은 <b>' + pct(rate) + '</b> — 매장 ' + (rN !== null ? pct(rN) : '-') + ', 외판 ' + (rO !== null ? pct(rO) : '-') + '입니다.');
+  if (G) say.push(yy(ty) + ' 목표는 <b>' + W(G) + '</b>(' + gSrc + ')로, ' + yy(by) + '보다 <b>' + (gap >= 0 ? W(gap) + ' 더' : W(-gap) + ' 적게') + '</b>(' + chgTxt(grow) + ') 팔아야 합니다. 한 달 평균 <b>' + W(G / 12) + '</b>' + (bTot ? '(올해 ' + W(bTot / 12) + ')' : '') + '입니다.');
+  else say.push(yy(ty) + ' 목표가 아직 없어요. 🎯 사업계획에 본사 파일을 올리거나 아래 칸에 목표 금액을 적어 주세요.');
+  if (ltsAmt) say.push('2년 이상 장기재고가 <b>' + W(ltsAmt) + '</b> 있습니다. 이걸 줄이는 것도 ' + yy(ty) + '의 숙제입니다.');
+  if (memo.dir) say.push(yy(ty) + ' 방향: <b>' + esc(memo.dir) + '</b>');
+  h += '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + say.map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
+
+  /* 1. 올해 돌아보기 */
+  h += '<div class="card"><h2>1. ' + yy(by) + ' 돌아보기</h2><div class="kpis">' +
+    kpi(yy(by) + ' 매출', W(bTot), (nEst || nTg ? '예상 포함 · ' : '') + '매장 ' + W(bN) + ' · 외판 ' + W(bO), true) +
+    kpi('목표 달성', bT ? pct(bTot / bT, 0) : '-', bT ? '목표 ' + W(bT) : '목표·설정에 목표가 없어요') +
+    kpi(yy(by - 1) + ' 대비', pyTot ? chgTxt(bTot / pyTot - 1) : '-', pyTot ? yy(by - 1) + ' ' + W(pyTot) : '작년 자료 없음') +
+    kpi('매총율', rate !== null ? pct(rate) : '-', rate !== null ? '매장 ' + (rN !== null ? pct(rN) : '-') + ' · 외판 ' + (rO !== null ? pct(rO) : '-') : '상세 자료가 없어요') + '</div>' +
+    table(['달', '목표', '매출', '달성률', '구분'], months.map(r => [(r.ym % 100) + '월', r.T ? W(r.T) : '-', r.k === '-' ? '-' : W(r.tot), r.T && r.k !== '목표' && r.k !== '-' ? '<b style="color:' + (r.tot >= r.T ? 'var(--ok-ink)' : 'var(--bad-ink)') + '">' + pct(r.tot / r.T, 0) + '</b>' : '-', r.k])) +
+    (cnt ? '<p class="mt-easy">💬 <b>쉽게 말하면</b> · 목표를 넘긴 달이 ' + cnt + '달 중 <b>' + hit + '달</b>이에요.' + (rate !== null ? ' 100원어치 팔면 <b>' + Math.round(rate * 100) + '원</b>이 남았어요.' : '') + '</p>' : '') + '</div>';
+
+  /* 2. 내년 목표 · 차이 */
+  h += '<div class="card"><h2>2. ' + yy(ty) + ' 목표와 차이</h2>';
+  if (G) {
+    h += '<div class="kpis">' + kpi(yy(ty) + ' 목표', W(G), gSrc, true) + kpi('늘려야 할 금액', gap !== null ? (gap >= 0 ? '+' : '−') + W(Math.abs(gap)) : '-', grow !== null ? yy(by) + ' 대비 ' + chgTxt(grow) : '') +
+      kpi('한 달 평균 필요', W(G / 12), bTot ? yy(by) + ' 한 달 평균 ' + W(bTot / 12) : '') +
+      kpi('목표 매총', GG ? W(GG) : '-', GG ? '매총율 ' + pct(GG / G) : '사업계획을 올리면 나와요') + '</div>';
+    if (GN || GO) h += table(['구분', yy(by) + (nEst || nTg ? ' (예상 포함)' : ''), yy(ty) + ' 목표', '차이', '늘어나는 비율'], [['매장 (내판)', bN, GN], ['외판 (B2B)', bO, GO]].map(([l, a, b]) => [l, W(a), W(b), (b - a >= 0 ? '+' : '−') + W(Math.abs(b - a)), a ? chgTxt(b / a - 1) : '-']));
+    if (gMon) h += '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">달마다 목표 보기</summary>' + table(['달', yy(ty) + ' 목표', yy(by) + ' 같은 달', '차이'], gMon.map((v, i) => { const b0 = months[i]; return [(i + 1) + '월', W(Number(v) || 0), b0.k === '-' ? '-' : W(b0.tot), b0.k === '-' ? '-' : chgTxt(chg(Number(v) || 0, b0.tot))]; })) + '</details>';
+    h += '<p class="mt-easy">💬 <b>쉽게 말하면</b> · ' + yy(ty) + '에는 한 달에 <b>' + W(G / 12) + '</b>씩 팔아야 해요.' + (bTot ? ' 올해보다 한 달에 <b>' + W(Math.abs(G - bTot) / 12) + '</b> ' + (G >= bTot ? '더' : '덜') + ' 팔면 돼요.' : '') + '</p>';
+  } else {
+    h += '<p class="muted">' + yy(ty) + ' 목표가 아직 없어요. 🎯 사업계획 탭에 본사 사업계획 파일을 올리면 자동으로 나와요. 아직 없으면 아래에 목표 금액을 적어 두세요.</p>';
+  }
+  h += '<label class="muted" style="display:block;margin-top:8px">직접 적는 ' + yy(ty) + ' 목표 (원, 사업계획이 없을 때만 써요) <input id="gmGoal" inputmode="numeric" style="width:200px;margin-left:6px" value="' + (Number(memo.goal) > 0 ? Number(memo.goal) : '') + '"></label></div>';
+
+  /* 3. 방향 · 실행 계획 (점장 작성) */
+  h += '<div class="card"><h2>3. ' + yy(ty) + ' 나아갈 방향 · 실행 계획</h2><p class="muted" style="margin-top:-4px">회의에서 말할 내용을 칸마다 짧게 적으세요. 흐린 글씨는 예시예요.' + (ltsAmt ? ' (참고: 2년 이상 장기재고 ' + W(ltsAmt) + ')' : '') + '</p>' +
+    GMT_F.map(([k, l, ph]) => '<div style="margin-top:10px"><b>' + l + '</b>' + (k === 'dir' ? '<input class="mt-memo gm-f" data-k="dir" style="min-height:0" maxlength="120" placeholder="' + esc(ph) + '" value="' + esc(memo.dir || '') + '">' : '<textarea class="mt-memo gm-f" data-k="' + k + '" maxlength="1500" placeholder="' + esc(ph) + '">' + esc(memo[k] || '') + '</textarea>') + '<div class="mt-pv"></div></div>').join('') +
+    '<p style="margin-top:12px" class="mt-np"><button class="btn primary" id="gmSave" type="button">💾 저장</button> <span class="muted" id="gmMsg">' + (memo.at && memo.at.toDate ? '마지막 저장 ' + memo.at.toDate().toLocaleString('ko-KR') : '') + '</span></p></div>';
+  el.innerHTML = h;
+  $('gmY').addEventListener('change', e => { GMT.y = Number(e.target.value); renderGoalM(); gmNav('goal'); });
+  $('gmSave').addEventListener('click', async function () {
+    const v = {}; el.querySelectorAll('.gm-f').forEach(t => { v[t.dataset.k] = String(t.value || '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, t.dataset.k === 'dir' ? 120 : 1500); });
+    const g = Number(String($('gmGoal').value).replace(/[^0-9]/g, '')); v.goal = g > 0 ? g : 0;
+    this.disabled = true; $('gmMsg').textContent = '저장 중…';
+    try { await setDoc(doc(db, C.config, 'goalm'), { ['y' + ty]: Object.assign(v, { at: serverTimestamp() }) }, { merge: true }); GMT.memo = GMT.memo || {}; GMT.memo['y' + ty] = Object.assign({}, v, { at: { toDate: () => new Date() } }); renderGoalM(); toast('✅ 저장했어요'); }
+    catch (er) { this.disabled = false; $('gmMsg').textContent = '저장 실패: ' + errMsg(er); }
+  });
+  $('gmPrint').addEventListener('click', () => {
+    el.querySelectorAll('.gm-f').forEach(t => { const p = t.nextElementSibling; if (p) p.textContent = t.value.trim() ? '📝 ' + t.value : '(적지 않음)'; });
+    document.body.classList.add('mt-printing');
+    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('mt-printing'), 500); }, 50);
+  });
+}
 /* ===== 💬 직원 의견 (근무표 · 할 일 · 인테리어 · MRO · 장기재고의 「불편한 점 보내기」) — 관리자만 읽음 ===== */
 const FB = { rows: null, f: 'open' };
 const FB_APP = { sch: '📅 근무표', todo: '✅ 할 일', interior: '🛋 인테리어', mro: '🔧 MRO', stock: '📦 장기재고' };
