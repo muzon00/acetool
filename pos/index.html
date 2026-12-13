@@ -1755,7 +1755,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13g';
+const POS_BUILD = '2026-12-13h';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3661,6 +3661,7 @@ function showAdminTab(t) {
   if (t === 'guide') loadGuide();
   if (t === 'fb') loadFb();
   gmNav(t);
+  mgaBar();
   if (t === 'goal') loadGoalM();
   if (t === 'lts') loadLts();
   if (t === 'eval') loadEval();
@@ -3761,6 +3762,7 @@ async function homeAdminParts(d) {
     if (S.sum !== d || !$('hDetail')) return;
     const det = buildDetail(S.detail, d.ym, d.lastDay);
     renderAnalysis(d, det, $('hDetail'));
+    try { const L = mgaScan(mgaRecent(7), null), nb = L.filter(x => x.lv === 'bad').length; if (L.length) { $('hDetail').insertAdjacentHTML('afterbegin', '<div class="banner bad" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>🚨 <b>최근 7일 매총율 이상 ' + L.length + '건</b>' + (nb ? ' · 마이너스 마진 ' + nb + '건' : '') + ' — 담당자에게 확인해 주세요.</span><button class="btn sm" type="button" id="mgaHome">⚠️ 자세히 보기</button></div>'); const b = $('mgaHome'); if (b) b.onclick = () => { location.hash = '#admin/margin'; }; } } catch (e) { }
     // 예정 목록 · 상세 자료가 다 온 뒤 목표 진행 칸을 다시 그려서 예상 마감을 마감 회의와 같은 값으로 맞춤
     try { const gc = document.querySelector('#homeBody .card.cockpit'); if (gc) { const w = document.createElement('div'); w.innerHTML = goalCard(d); if (w.firstElementChild) gc.replaceWith(w.firstElementChild); } } catch (e) { }
     // 목표 진행 칸: 현재 마진 금액 · 마진율 (상세 자료의 순매출 기준)
@@ -4708,8 +4710,11 @@ async function doRegister() {
       const sum = await summaryFor(lastYm);
       brief = briefHtml(briefBase(sum, lastD), briefDetail(lastD), '📋 ' + mdLabel(lastD) + '(' + DOWK[dowOf(lastD)] + ') 주요 내용 · 특이 사항');
     } catch (e) { brief = ''; }
+    let mga = '', mgaN = 0;
+    try { const ds0 = p.stats.dates, L = mgaScan(ds0, p.stats.prodByDay); mgaN = L.length; mga = mgaHtml(L, '올린 자료 (' + mdLabel(ds0[0]) + (ds0.length > 1 ? ' ~ ' + mdLabel(ds0[ds0.length - 1]) : '') + ')'); } catch (e) { mga = ''; }
     $('preview').innerHTML = '<div class="card"><div class="banner ' + (ok ? 'ok' : 'bad') + '"><b>' + (ok ? '등록 완료 · 검산 일치' : '검산 불일치 — 다시 올려 주세요') + '</b><br>올린 파일 합계 ' + won(v.fileNet) + '<br>저장된 합계 ' + won(v.savedNet) + (Math.round(v.fileNet) !== v.savedNet ? ' <small>(파일 금액에 소수점이 있어 줄마다 원 단위로 반올림한 차이 ' + won(v.savedNet - Math.round(v.fileNet)) + ')</small>' : '') + (ok ? '<br>날짜별 검산: ' + p.stats.dates.length + '일 모두 상세 자료·일별 합계가 1원까지 일치' : '<br>' + v.bad.slice(0, 10).map(esc).join('<br>')) + '<br>같은 날짜의 기존 데이터 ' + r.removed.toLocaleString('ko-KR') + '행을 교체했습니다' + (matched ? '<br>예정 매출 ' + matched + '건이 POS에 잡혀 자동 완료됐습니다' : '') + '</div>' +
-      '<button class="btn primary" id="goAnalysis">홈에서 상세 분석 보기</button>' + regDiffHtml(r.changes) + '</div>' + topCard(p.stats) + brief;
+      '<button class="btn primary" id="goAnalysis">홈에서 상세 분석 보기</button>' + regDiffHtml(r.changes) + '</div>' + mga + topCard(p.stats) + brief;
+    if (mgaN) toast('🚨 매총율 이상 ' + mgaN + '건 — 아래 빨간 칸을 확인해 주세요');
     $('goAnalysis').addEventListener('click', () => goHomeSec(lastYm, '상세 분석'));
     if ($('goTopTab')) $('goTopTab').addEventListener('click', () => showAdminTab('top'));
     S.parsed = null; fileIn.value = ''; $('upText').value = ''; S.logs = null; renderDataStatus();
@@ -8138,6 +8143,62 @@ function renderClose() {
    달마다 판관비를 올리거나(엑셀·CSV) 직접 적어 두면, 그달 마진(매출총이익)과 견줘 손익분기점(BEP)을 넘었는지 봄
    BEP 매출 = 판관비 ÷ 마진율 · 영업이익 = 마진 − 판관비 (마진은 상세 판매 내역의 마진 열) */
 let SGA = { ym: 0, draft: null, file: '', note: '' };
+/* ===================== 🚨 매총율 이상 알림 =====================
+   매출 자료를 올리면 바로 · 관리자 화면 위 · 홈 상세 분석 위에 경고를 띄움
+   - 하루 전체 매총율이 최근 30일 평균보다 7%p 넘게 다름
+   - 거래처 · 분류 줄: 마이너스 마진(5만원 이상) · 매총율 5% 미만(30만원 이상, 관계사 · 수주팀은 빼고) · 70% 넘음(30만원 이상 → 원가 누락 의심)
+   - 상품 줄(올릴 때만 볼 수 있음): 마이너스 마진(3만원 이상) · 70% 넘음(10만원 이상) */
+const MGA = { low: 0.05, high: 0.7, min: 300000, dayGap: 0.07 };
+function mgaDay(d) { const rs = ((S.detail || {})[ymOf(d)] || {})[dayOf(d)] || []; let v = 0, m = 0; rs.forEach(r => { v += Number(r.n) || 0; m += Number(r.r) || 0; }); return { v, m, rs }; }
+function mgaScan(dates, prodByDay) {
+  const out = [], set = new Set((dates || []).map(Number)), all = [];
+  Object.keys(S.detail || {}).forEach(ym => Object.keys(S.detail[ym] || {}).forEach(dd => { if ((S.detail[ym][dd] || []).length) all.push(Number(ym) * 100 + Number(dd)); }));
+  all.sort((a, b) => a - b);
+  [...set].sort((a, b) => a - b).forEach(d => {
+    const a = mgaDay(d); if (!a.v) return;
+    const base = all.filter(x => x < d).slice(-30).map(mgaDay), bv = base.reduce((s, x) => s + x.v, 0), bm = base.reduce((s, x) => s + x.m, 0);
+    const r = a.m / a.v, br = bv ? bm / bv : null;
+    if (br !== null && base.length >= 5 && Math.abs(r - br) >= MGA.dayGap) out.push({ d, lv: r < br ? 'bad' : 'warn', what: '하루 전체 매총율', who: '그날 전체', v: a.v, m: a.m, why: '평소(최근 ' + base.length + '일 ' + pct(br) + ')보다 ' + (r < br ? '낮아요' : '높아요') });
+    a.rs.forEach(x => {
+      const v = Number(x.n) || 0, m = Number(x.r) || 0; if (v <= 0) return;
+      const aff = x.g === 'o' && (vcSJ(x.m || '') || vcIsAff(x.c || '')), rr = m / v;
+      const who = (x.g === 'n' ? '내판' : '외판') + (x.c ? ' · ' + x.c : '') + (x.m ? ' · ' + x.m : '') + (x.k ? ' · ' + x.k : '');
+      if (m < 0 && v >= 50000) out.push({ d, lv: 'bad', what: '마이너스 마진', who, v, m, why: '원가보다 싸게 팔았어요' + (aff ? ' (관계사 · 수주팀)' : '') });
+      else if (v >= MGA.min && rr < MGA.low && !aff) out.push({ d, lv: 'warn', what: '매총율 5% 미만', who, v, m, why: '할인이 크거나 원가를 확인해야 해요' });
+      else if (v >= MGA.min && rr > MGA.high) out.push({ d, lv: 'warn', what: '매총율 70% 넘음', who, v, m, why: '원가가 빠졌거나 입력 실수일 수 있어요' });
+    });
+  });
+  if (prodByDay) Object.keys(prodByDay).forEach(dk => {
+    const d = Number(dk); if (!set.has(d)) return;
+    Object.values(prodByDay[dk] || {}).forEach(x => {
+      const v = Number(x.n) || 0, m = Number(x.r) || 0; if (v <= 0) return;
+      if (m < 0 && v >= 30000) out.push({ d, lv: 'bad', what: '상품 마이너스 마진', who: (x.nm || '') + (x.sm ? ' (' + x.sm + ')' : ''), v, m, why: '원가보다 싸게 팔았어요' });
+      else if (v >= 100000 && m / v > MGA.high) out.push({ d, lv: 'warn', what: '상품 매총율 70% 넘음', who: x.nm || '', v, m, why: '원가가 빠졌을 수 있어요' });
+    });
+  });
+  return out.sort((a, b) => (a.lv === b.lv ? 0 : a.lv === 'bad' ? -1 : 1) || b.d - a.d || a.m / a.v - b.m / b.v);
+}
+function mgaHtml(list, title, more) {
+  if (!list.length) return '<div class="banner ok">✅ ' + title + ' — 매총율이 이상한 거래가 없어요.</div>';
+  const nb = list.filter(x => x.lv === 'bad').length, show = list.slice(0, 40);
+  return '<div class="card mga-card" style="border:2px solid var(--bad-ink)"><h2 style="color:var(--bad-ink)">🚨 ' + title + ' — 매총율 이상 ' + list.length + '건' + (nb ? ' (마이너스 ' + nb + '건)' : '') + '</h2>' +
+    '<p class="muted" style="margin-top:-4px">아래 거래를 담당자에게 확인해 주세요. 원가 입력 실수 · 할인 과다 · 행사 손실일 수 있어요.</p>' +
+    table(['날짜', '무엇', '어디 · 누구', '매출', '매총이익', '매총율', '확인할 점'], show.map(x => [mdLabel(x.d), '<b style="color:var(--' + (x.lv === 'bad' ? 'bad' : 'warn') + '-ink)">' + x.what + '</b>', esc(x.who), eok(x.v), '<span style="color:var(--' + (x.m < 0 ? 'bad-ink' : 'ink') + ')">' + eok(x.m) + '</span>', pct(x.m / x.v), x.why])) +
+    (list.length > show.length ? '<p class="muted">… 외 ' + (list.length - show.length) + '건은 ⚠️ 마진 점검 탭에서 보세요.</p>' : '') + (more || '') + '</div>';
+}
+function mgaRecent(n) {
+  const all = []; Object.keys(S.detail || {}).forEach(ym => Object.keys(S.detail[ym] || {}).forEach(dd => { if ((S.detail[ym][dd] || []).length) all.push(Number(ym) * 100 + Number(dd)); }));
+  return all.sort((a, b) => a - b).slice(-(n || 7));
+}
+let MGA_BUSY = 0;
+async function mgaBar() {
+  const el = $('adminAlert'); if (!el || MGA_BUSY) return; MGA_BUSY = 1;
+  try { await loadDetail(); } catch (e) { MGA_BUSY = 0; return; }
+  MGA_BUSY = 0;
+  const ds = mgaRecent(7), list = mgaScan(ds, null);
+  el.innerHTML = list.length ? '<div class="banner bad" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>🚨 <b>최근 ' + ds.length + '일 매총율 이상 ' + list.length + '건</b>' + (list.filter(x => x.lv === 'bad').length ? ' · 마이너스 마진 ' + list.filter(x => x.lv === 'bad').length + '건' : '') + ' — 담당자에게 확인해 주세요.</span><button class="btn sm" type="button" id="mgaGo">⚠️ 마진 점검에서 보기</button></div>' : '';
+  const g = $('mgaGo'); if (g) g.onclick = () => showAdminTab('margin');
+}
 /* ===================== ⚠️ 마진 점검: 마진이 낮거나 마이너스인 거래 · 거래처 + 매총율이 왜 바뀌었나(비중 · 마진율) ===================== */
 const MG = { ym: 0 };
 async function loadMargin() {
@@ -8176,6 +8237,7 @@ function renderMargin() {
       '<br><small>비중 효과: 마진 낮은 외판 · 수주팀 매출이 늘거나 줄어서 생긴 차이 · 마진율 효과: 같은 구분 안에서 마진을 덜(더) 남겨서 생긴 차이</small></div>';
   }
   h += '</div>';
+  try { h += mgaHtml(mgaScan(mgaRecent(7), null), '최근 7일'); } catch (e) { }
   /* 낮은 마진 거래처 (외판 · 수주팀): 매출 30만원 이상, 매총율 5% 미만 또는 마이너스 */
   const low = A.cust.filter(c => c.v >= 300000 && (c.m < 0 || c.m / c.v < 0.05)).sort((a, b) => a.m / a.v - b.m / b.v).slice(0, 20);
   const avgO = rate(A.seg.o) || 0;
