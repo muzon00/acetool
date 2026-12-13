@@ -1754,7 +1754,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13b';
+const POS_BUILD = '2026-12-13c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3758,6 +3758,8 @@ async function homeAdminParts(d) {
     if (S.sum !== d || !$('hDetail')) return;
     const det = buildDetail(S.detail, d.ym, d.lastDay);
     renderAnalysis(d, det, $('hDetail'));
+    // 예정 목록 · 상세 자료가 다 온 뒤 목표 진행 칸을 다시 그려서 예상 마감을 마감 회의와 같은 값으로 맞춤
+    try { const gc = document.querySelector('#homeBody .card.cockpit'); if (gc) { const w = document.createElement('div'); w.innerHTML = goalCard(d); if (w.firstElementChild) gc.replaceWith(w.firstElementChild); } } catch (e) { }
     // 목표 진행 칸: 현재 마진 금액 · 마진율 (상세 자료의 순매출 기준)
     const marT = det.mar.n + det.mar.o, netT = det.net.n + det.net.o, gm = document.querySelector('#homeBody .gmar');
     if (gm && netT) { gm.innerHTML = '현재 마진 <b>' + won(marT) + '</b> · 마진율 <b>' + pct(marT / netT) + '</b>' + expMarHtml(d, det); gm.classList.remove('hide'); }
