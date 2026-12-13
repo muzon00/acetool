@@ -588,7 +588,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13i';
+const BUILD = '2026-12-13j';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -850,7 +850,13 @@ const COLS = {
   '영광': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['plate', '차량번호'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']]
 };
 COLS['기타'] = COLS['영광'];
-const vendorOfName = n => /영광/.test(n) ? '영광' : /로드/.test(n) ? '로드' : '기타';
+const vendorOfName = (n, text) => {
+  if (/영광/.test(n)) return '영광'; if (/로드/.test(n)) return '로드';
+  const head = String(text || '').slice(0, 300), cnt = w => (String(text || '').match(new RegExp(w, 'g')) || []).length;
+  if (/영광/.test(head)) return '영광'; if (/로드/.test(head)) return '로드';
+  const y = cnt('영광'), l = cnt('로드');
+  return y > l ? '영광' : l > y ? '로드' : '기타';
+};
 
 function addFiles(list) {
   if (IS_DEMO) { FILES.length = 0; IS_DEMO = false; }
@@ -859,7 +865,7 @@ function addFiles(list) {
     rd.onload = () => {
       const msgs = parseKakao(String(rd.result));
       if (!msgs.length) { toast('⚠️ ' + f.name + ' : 카톡 대화 파일이 아닌 것 같아요'); return; }
-      FILES.push({ name: f.name, vendor: vendorOfName(f.name), msgs });
+      FILES.push({ name: f.name, vendor: vendorOfName(f.name, rd.result), msgs });
       rebuild();
     };
     rd.readAsText(f, 'utf-8');
