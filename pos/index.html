@@ -1754,7 +1754,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13a';
+const POS_BUILD = '2026-12-13b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3228,6 +3228,9 @@ function goalCard(d) {
   const pa = d.ended ? { n: 0 } : planAgg(d.ym, d.lastDay), usePlan = pa.n > 0;
   const nRest = fb ? Math.max(0, fb.n - d.cum.n) : 0;
   const withW = d.cum.total + (pa.amt || 0) + nRest; /* 예정 매출은 적은 금액 그대로 (확률 없음) */
+  /* 예상 마감 숫자는 주간 회의 · 마감 회의 · 월 전망과 같은 값(closeEst 확정 기준)으로 맞춤 */
+  let ce = null; try { ce = closeEst(d, '기본'); } catch (e) { }
+  const est = ce && ce.total ? ce.total : (usePlan ? withW : fb ? fb.total : null);
   const mx = Math.max(T, fb ? fb.total : 0, d.cum.total, usePlan ? withW : 0) * 1.02;
   const P = v => (Math.max(0, v) / mx * 100).toFixed(2) + '%';
   // 표시 깃발: 위 = 목표, 아래 = 오늘까지 목표선 (오른쪽 끝에 가까우면 깃발을 왼쪽으로 펼침)
@@ -3244,14 +3247,14 @@ function goalCard(d) {
   const good = v => v >= T ? ' style="color:var(--ok-ink)"' : '';
   const facts = usePlan ? [
     ['지금 부족', gap > 0 ? won(gap) : '목표 달성 (+' + eok(-gap) + ')'],
-    ['예정 건 다 받으면', gapTxt(withW), good(withW)],
+    ['예정 건 다 받으면', gapTxt(est), good(est)],
     ['남은 영업일', d.ended ? '마감' : d.remainDays + '일'],
-    ['예상 마감', eok(withW) + ' (' + pct(withW / T, 0) + ')', good(withW)]
+    ['예상 마감', eok(est) + ' (' + pct(est / T, 0) + ')', good(est)]
   ] : [
     ['남은 금액', gap > 0 ? won(gap) : '목표 달성 (+' + eok(-gap) + ')'],
     ['남은 영업일', d.ended ? '마감' : d.remainDays + '일'],
     ['하루 필요', d.needPerDay === null ? '-' : won(d.needPerDay)],
-    ['예상 마감', fb ? eok(fb.total) + ' (' + pct(fb.rate) + ')' : '-']
+    ['예상 마감', est ? eok(est) + ' (' + pct(est / T, 0) + ')' : '-']
   ];
   let sub = '';
   if (d.targetN || d.targetO) {
@@ -3264,7 +3267,7 @@ function goalCard(d) {
   const tgExtra = (gpT ? '<span class="g-tg">목표 매총이익 <b>' + won(gpT) + '</b>' + (tgx && !tgx.gp ? ' <small>(매출×매총율)</small>' : '') + '</span>' : '') + (grT !== null ? '<span class="g-tg">목표 매총율 <b>' + grT + '%</b></span>' : '');
   return '<div class="card cockpit" data-sec="목표"><div class="ck-eye"><span class="ck-live"></span>ACE 일산점 매출 한눈에 보기 · ' + ymLabel(d.ym) + (d.lastDay ? ' · ' + d.lastDay + '일까지 반영' : '') + '</div><h2 class="g-title"><span>목표 진행 · ' + won(T) + '</span>' + tgExtra + '</h2><div class="goal">' + ring +
     '<div class="goal-r"><p class="muted" style="margin:0 0 8px">' + (!d.lastDay ? '아직 이 달 매출 자료가 없어요 · 목표와 하루 필요 금액을 미리 보는 화면이에요' : ahead ? '오늘까지 목표선보다 <b>' + eok(d.cum.total - T * d.elapsed) + ' 앞서</b> 있어요' : '오늘까지 목표선보다 <b>' + eok(T * d.elapsed - d.cum.total) + ' 부족</b>해요') + (d.lastDay ? ' (시간 경과 ' + pct(d.elapsed) + ')' : '') + '</p>' +
-    payLine(d) + bar + sub + '<div class="gfacts">' + facts.map(f => '<div><span class="muted">' + f[0] + '</span><b' + (f[2] || '') + '>' + f[1] + '</b></div>').join('') + '</div>' + stockLine() + '</div></div>' + ckDeck(d, usePlan ? withW : fb ? fb.total : null) + '</div>';
+    payLine(d) + bar + sub + '<div class="gfacts">' + facts.map(f => '<div><span class="muted">' + f[0] + '</span><b' + (f[2] || '') + '>' + f[1] + '</b></div>').join('') + '</div>' + stockLine() + '</div></div>' + ckDeck(d, est) + '</div>';
 }
 /* 콕핏 아래 유리 KPI 4칸 (값은 위 목표 카드 · 요약 KPI와 같은 계산) + 작은 추세선 */
 function ckSpark(vals, col) {
