@@ -408,7 +408,38 @@
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
   }
 
+  /* 업체별 날짜 확인판 (왼쪽 영광 · 오른쪽 로드) */
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .bcol { border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 14px; background: #fff; min-width: 0; }
+  .bcol-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .bcol-h h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+  .bcol-sum { font-size: 12.5px; color: #475569; }
+  .bcol-sum b { color: var(--ink); }
+  .dhead { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #475569; margin: 12px 2px 4px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
+  .bhead, .brow { display: grid; grid-template-columns: 78px minmax(0, 1fr) 92px 136px; gap: 6px; align-items: center; }
+  .bhead { font-size: 11px; color: #94a3b8; font-weight: 700; padding: 0 4px; }
+  .brow { padding: 6px 4px; border-radius: 10px; }
+  .brow + .brow { border-top: 1px solid #f1f5f9; }
+  .brow input, .brow select { width: 100%; min-width: 0; font: inherit; font-size: 13px; padding: 6px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .brow input.amt { text-align: right; font-weight: 700; }
+  .brow select.cr-신용 { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; font-weight: 700; }
+  .brow select.cr-신용후청구 { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; font-weight: 700; }
+  .brow select.cr-착불 { background: #fff7ed; border-color: #fed7aa; color: #9a3412; font-weight: 700; }
+  .brow select.cr- { background: #fff1f2; border-color: #fda4af; color: #be123c; font-weight: 700; }
+  .brow .chg, td.chg { box-shadow: inset 0 0 0 2px #f59e0b !important; background: #fffbeb !important; }
+  .brow.miss { background: #fff1f2; } .brow.orph { background: #fffbeb; } .brow.cxl { opacity: .45; text-decoration: line-through; }
+  .brow.off { opacity: .42; }
+  .bnote { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11.5px; color: #64748b; }
+  .bnote:empty { display: none; }
+  .mod-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 800; font-size: 11.5px; }
+  .undo { border: 0; background: none; color: #2563eb; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0 2px; }
+  .mod-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13.5px; }
+  .mod-bar[hidden] { display: none; }
+  details.full { margin-top: 6px; }
+  details.full > summary { cursor: pointer; font-weight: 800; color: var(--navy); padding: 10px 4px; font-size: 14px; }
+
   @media (max-width: 960px) {
+    .board { grid-template-columns: 1fr; }
     .req-panel, .req-grid.split-both, .how-steps { grid-template-columns: 1fr; }
     .preview-col { position: static; }
     .kpi-strip { grid-template-columns: repeat(2, 1fr); }
@@ -418,6 +449,9 @@
   }
   @media (max-width: 540px) {
     .rf { grid-template-columns: 1fr; gap: 4px; }
+    .bhead { display: none; }
+    .brow { grid-template-columns: 1fr 1fr; }
+    .brow .to { grid-column: 1 / -1; order: -1; }
   }
   @media print {
     .cockpit, .drop, .how-steps, .bar, .files, #cmpCard, #uploadCard, #reqCard { display: none !important; }
@@ -523,14 +557,18 @@
         <button class="btn mint" id="dl" type="button">📥 본사 양식 엑셀 받기</button>
       </div>
       <div class="legend-line">
-        <span>💡 표 안의 칸을 눌러 바로 수정할 수 있습니다</span>
+        <span>💡 칸을 눌러 고치면 <b>✏️ 수정됨</b> 표시가 붙고, 받는 엑셀에도 자동으로 들어갑니다</span>
         <span class="dot-tag"><i style="background:#fda4af;"></i>답장 못 찾음</span>
         <span class="dot-tag"><i style="background:#fde68a;"></i>요청 글 못 찾음</span>
         <span class="dot-tag"><i style="background:#cbd5e1;"></i>취소</span>
       </div>
     </div>
 
-    <div id="out"></div>
+    <div class="mod-bar" id="modBar" hidden></div>
+    <div id="board"></div>
+    <details class="full" id="fullTbl"><summary>📄 본사 양식 칸 전체 보기 (차량번호 · 성명 · 톤수 · 고객명도 여기서 고칩니다)</summary>
+      <div id="out"></div>
+    </details>
   </section>
 
   <!-- 3. 월말 확인 -->
@@ -550,7 +588,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13h';
+const BUILD = '2026-12-13i';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -789,6 +827,24 @@ function build(msgs, vendor) {
 
 /* ---------- 화면 ---------- */
 const FILES = []; let ROWS = []; let FILTER = 'all'; let IS_DEMO = false;
+/* 담당자가 고친 내용 (이 화면 안에만 · 저장 안 함) */
+const EDITS = {}; let EXPORTED = true;
+const EDIT_KEYS = ['rd', 'sd', 'who', 'from', 'to', 'cust', 'plate', 'driver', 'car', 'amt', 'credit'];
+const KLABEL = { rd: '요청일자', sd: '배송일자', who: '배차자', from: '상차지', to: '하차지', cust: '고객명', plate: '차량번호', driver: '성명', car: '톤수', amt: '공급가액', credit: '신용여부', on: '포함' };
+const rowKey = r => { const x = r.req || r.rep; return r.vendor + '|' + (+x.t) + '|' + x.u; };
+const modKeys = r => r.orig ? [...EDIT_KEYS, 'on'].filter(k => r[k] !== r.orig[k]) : [];
+const showVal = (k, v) => k === 'amt' ? (v ? won(v) + '원' : '(빈칸)') : k === 'on' ? (v ? '포함' : '뺌') : (v || '(빈칸)');
+function setField(r, k, v) {
+  if (k === 'amt') v = +String(v).replace(/[^\d]/g, '') || 0; else if (k !== 'on') v = String(v).trim();
+  if (r[k] === v) return false;
+  r[k] = v;
+  const key = rowKey(r), e = EDITS[key] || (EDITS[key] = {});
+  if (r.orig && r.orig[k] === v) delete e[k]; else e[k] = v;
+  if (!Object.keys(e).length) delete EDITS[key];
+  EXPORTED = false;
+  return true;
+}
+window.addEventListener('beforeunload', e => { if (Object.keys(EDITS).length && !EXPORTED) { e.preventDefault(); e.returnValue = ''; } });
 const COLS = {
   '로드': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']],
   '영광': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['plate', '차량번호'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']]
@@ -818,6 +874,10 @@ function rebuild() {
     if (r.cust || !r.to || r.to.length < 8) return;
     const o = ROWS.find(x => x !== r && x.cust && addrKey(x.to) === addrKey(r.to));
     if (o) r.cust = o.cust;
+  });
+  ROWS.forEach(r => {
+    r.orig = {}; [...EDIT_KEYS, 'on'].forEach(k => r.orig[k] = r[k]);
+    const e = EDITS[rowKey(r)]; if (e) Object.assign(r, e);
   });
   $('files').innerHTML = FILES.map((f, i) => `<span class="chip">${f.demo ? '👀' : '📄'} ${esc(f.name)} · ${f.msgs.length}줄 <select data-v="${i}">${['영광', '로드', '기타'].map(v => `<option${v === f.vendor ? ' selected' : ''}>${v}</option>`).join('')}</select><button data-x="${i}" title="빼기">✕</button></span>`).join('');
   const yms = [...new Set(ROWS.map(r => r.ym))].sort().reverse();
@@ -880,14 +940,66 @@ function render() {
         : !r.rep ? '<span class="st-pill st-miss">답장 없음</span>'
         : !r.req ? '<span class="st-pill st-orph">요청 없음</span>'
         : '<span class="st-pill st-ok">정상 매칭</span>';
+      const mk = modKeys(r);
       h += `<tr class="${cls}${r.on ? '' : ' off'}"><td><input type="checkbox" data-on="${i}"${r.on ? ' checked' : ''}></td>`
-        + cols.map(([k]) => `<td contenteditable data-i="${i}" data-k="${k}" class="${k === 'amt' ? 'num' : ''}${(!r.rep && ['plate', 'driver', 'amt'].includes(k)) ? ' need' : ''}">${k === 'amt' ? (r.amt ? won(r.amt) : '') : esc(r[k])}</td>`).join('')
-        + `<td class="st">${st}</td><td><button class="btn" data-raw="${i}" style="padding:3px 9px;font-size:12px;">원문</button></td></tr>`
+        + cols.map(([k]) => `<td contenteditable data-i="${i}" data-k="${k}" class="${k === 'amt' ? 'num' : ''}${(!r.rep && ['plate', 'driver', 'amt'].includes(k)) ? ' need' : ''}${modKeys(r).includes(k) ? ' chg' : ''}"${modKeys(r).includes(k) ? ` title="원래: ${esc(showVal(k, r.orig[k]))}"` : ''}>${k === 'amt' ? (r.amt ? won(r.amt) : '') : esc(r[k])}</td>`).join('')
+        + `<td class="st">${st}${mk.length ? ' <span class="mod-pill">✏️ 수정됨</span>' : ''}</td><td><button class="btn" data-raw="${i}" style="padding:3px 9px;font-size:12px;">원문</button></td></tr>`
         + `<tr hidden id="raw${i}"><td></td><td colspan="${cols.length + 2}" class="raw">${r.req ? `<b>요청 · ${esc(r.req.u)} · ${r.req.t.toLocaleString('ko-KR')}</b>\n${esc(r.req.m)}` : ''}${r.rep ? `\n\n<b>답장 · ${esc(r.rep.u)} · ${r.rep.t.toLocaleString('ko-KR')}</b>\n${esc(r.rep.m)}` : ''}</td></tr>`;
     });
     h += '</tbody></table></div></div>';
   });
   $('out').innerHTML = h;
+  renderBoard();
+}
+
+
+const CREDITS = [['신용', '신용 (무료배송)'], ['신용후청구', '신용후청구 (유료)'], ['착불', '착불']];
+function renderBoard() {
+  const ym = +$('ym').value;
+  const all = ROWS.filter(r => r.ym === ym), mods = all.filter(r => modKeys(r).length);
+  const mb = $('modBar');
+  mb.hidden = !mods.length;
+  if (mods.length) mb.innerHTML = `<span>✏️ <b>${mods.length}건 수정됨</b> — 「📥 본사 양식 엑셀 받기」를 누르면 고친 내용이 그대로 들어갑니다 (엑셀 「수정내역」 시트에도 기록)</span><button class="undo" data-undoall="1" type="button">↺ 모두 되돌리기</button>`;
+  const vs = ['영광', '로드'].concat(all.some(r => r.vendor === '기타') ? ['기타'] : []);
+  let h = '<div class="board">';
+  vs.forEach(v => {
+    const rsAll = monthRows(v);
+    const rs = FILTER === 'warn' ? rsAll.filter(r => (!r.cxl && (!r.rep || !r.req || !r.credit)) || modKeys(r).length) : rsAll;
+    const on = rsAll.filter(r => r.on), sum = c => on.filter(r => r.credit === c).reduce((a, r) => a + (r.amt || 0), 0);
+    const vCls = v === '영광' ? 'y' : v === '로드' ? 'l' : '';
+    h += `<div class="bcol"><div class="bcol-h"><h3><span class="v-badge ${vCls}">${v === '기타' ? '업체 미지정' : v}</span>${v === '영광' ? '영광 운수' : v === '로드' ? '로드 협력사' : '기타'}</h3>
+      <div class="bcol-sum">${on.length}건 · 신용 <b>${won(sum('신용'))}</b>${sum('신용후청구') ? ` · 신용후청구 <b>${won(sum('신용후청구'))}</b>` : ''}${sum('착불') ? ` · 착불 <b>${won(sum('착불'))}</b>` : ''}</div></div>`;
+    if (!rsAll.length) { h += '<p class="mut" style="padding:14px 4px;margin:0;">이 달 카톡 파일이 없습니다</p></div>'; return; }
+    if (!rs.length) { h += '<p class="mut" style="padding:14px 4px;margin:0;">확인할 건이 없습니다 👍</p></div>'; return; }
+    h += '<div class="bhead" style="margin-top:8px;"><span>배차자</span><span>하차지 · 고객</span><span style="text-align:right">금액</span><span>신용여부</span></div>';
+    let lastD = '';
+    rs.forEach(r => {
+      const i = ROWS.indexOf(r), t = (r.req || r.rep).t, mk = modKeys(r);
+      if (r.rd !== lastD) {
+        lastD = r.rd;
+        const day = rs.filter(x => x.rd === r.rd && x.on);
+        h += `<div class="dhead"><span>📅 ${+r.rd.slice(0, 2)}/${+r.rd.slice(2)} (${DOW[t.getDay()]})</span><span>${day.length}건 · ${won(day.reduce((a, x) => a + (x.amt || 0), 0))}원</span></div>`;
+      }
+      const c = k => mk.includes(k) ? ' chg' : '', ti = k => mk.includes(k) ? ` title="원래: ${esc(showVal(k, r.orig[k]))}"` : '';
+      const cls = r.cxl ? 'cxl' : !r.rep ? 'miss' : !r.req ? 'orph' : '';
+      const notes = [];
+      if (r.cxl) notes.push('<span class="st-pill st-cxl">취소</span>');
+      else if (!r.rep) notes.push('<span class="st-pill st-miss">답장 없음 · 금액 적어 주세요</span>');
+      else if (!r.req) notes.push('<span class="st-pill st-orph">요청 글 없음</span>');
+      if (!r.cxl && !r.credit) notes.push('<span class="st-pill st-miss">신용여부 골라 주세요</span>');
+      if (!r.on && !r.cxl) notes.push('<span class="st-pill st-cxl">엑셀에서 뺌</span>');
+      if (mk.length) notes.push(`<span class="mod-pill">✏️ 수정됨</span><span>${mk.map(k => `${KLABEL[k]} ${esc(showVal(k, r.orig[k]))} → ${esc(showVal(k, r[k]))}`).join(' · ')}</span><button class="undo" data-undo="${i}" type="button">↺ 되돌리기</button>`);
+      h += `<div class="brow ${cls}${r.on ? '' : ' off'}">
+        <input data-bi="${i}" data-bk="who" value="${esc(r.who)}" placeholder="배차자" class="${c('who')}"${ti('who')}>
+        <input data-bi="${i}" data-bk="to" value="${esc(r.to)}" placeholder="하차지" class="to${c('to')}"${mk.includes('to') ? ti('to') : ` title="${esc(r.to)}${r.cust ? ' · ' + esc(r.cust) : ''}"`}>
+        <input data-bi="${i}" data-bk="amt" value="${r.amt ? won(r.amt) : ''}" placeholder="금액" inputmode="numeric" class="amt${c('amt')}"${ti('amt')}>
+        <select data-bi="${i}" data-bk="credit" class="cr-${esc(r.credit)}${c('credit')}"${ti('credit')}><option value=""${r.credit ? '' : ' selected'}>— 선택 —</option>${CREDITS.map(([val, lab]) => `<option value="${val}"${r.credit === val ? ' selected' : ''}>${lab}</option>`).join('')}${r.credit && !CREDITS.some(x => x[0] === r.credit) ? `<option value="${esc(r.credit)}" selected>${esc(r.credit)}</option>` : ''}</select>
+        <div class="bnote">${notes.join('')}</div>
+      </div>`;
+    });
+    h += '</div>';
+  });
+  $('board').innerHTML = h + '</div>';
 }
 
 function rowVals(r, v) { return COLS[v].map(([k]) => k === 'amt' ? (r.amt || '') : (r[k] || '')); }
@@ -895,6 +1007,8 @@ function rowVals(r, v) { return COLS[v].map(([k]) => k === 'amt' ? (r.amt || '')
 document.addEventListener('click', e => {
   const t = e.target.closest('button') || e.target;
   if (t.dataset.raw != null) { const el = $('raw' + t.dataset.raw); el.hidden = !el.hidden; }
+  if (t.dataset.undo != null) { const r = ROWS[+t.dataset.undo]; modKeys(r).forEach(k => setField(r, k, r.orig[k])); render(); toast('↺ 원래대로 되돌렸습니다'); }
+  if (t.dataset.undoall) { ROWS.forEach(r => modKeys(r).forEach(k => setField(r, k, r.orig[k]))); render(); toast('↺ 모든 수정을 되돌렸습니다'); }
   if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); if (!FILES.length) IS_DEMO = false; rebuild(); }
   if (t.dataset.flt) {
     FILTER = t.dataset.flt;
@@ -914,14 +1028,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.v != null) { FILES[+t.dataset.v].vendor = t.value; rebuild(); }
-  if (t.dataset.on != null) { ROWS[+t.dataset.on].on = t.checked; render(); }
+  if (t.dataset.on != null) { setField(ROWS[+t.dataset.on], 'on', t.checked); render(); }
+  if (t.dataset.bk != null) { if (setField(ROWS[+t.dataset.bi], t.dataset.bk, t.value)) { render(); toast('✏️ 수정됨 — 엑셀에 자동 반영됩니다'); } }
   if (t.id === 'ym') render();
 });
 document.addEventListener('focusout', e => {
   const t = e.target; if (t.dataset.k == null) return;
-  const r = ROWS[+t.dataset.i], k = t.dataset.k, v = t.textContent.trim();
-  r[k] = k === 'amt' ? (+v.replace(/[^\d]/g, '') || 0) : v;
-  render();
+  if (setField(ROWS[+t.dataset.i], t.dataset.k, t.textContent.trim())) render();
 });
 
 function dz(el, input, fn) {
@@ -973,6 +1086,15 @@ function exportHQ(L, Y, ym, label) {
   ws['!ref'] = 'A1:V' + Math.max(last, 2);
   ws['!cols'] = [6, 6, 8, 10, 34, 12, 8, 7, 9, 8, 2, 6, 6, 8, 10, 34, 12, 12, 8, 7, 9, 8].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, (storeIn.value || '점포').slice(0, 28));
+  const mods = [];
+  [['로드', L], ['영광', Y]].forEach(([v, rs]) => rs.forEach(r => modKeys(r).forEach(k => mods.push([v, r.rd, r.to, KLABEL[k], showVal(k, r.orig[k]), showVal(k, r[k])]))));
+  ROWS.filter(r => r.ym === ym && r.orig && r.orig.on && !r.on).forEach(r => mods.push([r.vendor, r.rd, r.to, '포함', '포함', '뺌 (엑셀에서 제외)']));
+  if (mods.length) {
+    const ms = XLSX.utils.aoa_to_sheet([['업체', '요청일자', '하차지', '고친 칸', '원래 (카톡)', '고친 값'], ...mods]);
+    ms['!cols'] = [6, 8, 34, 10, 18, 18].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ms, '수정내역');
+  }
+  EXPORTED = true;
   XLSX.writeFile(wb, `${label}_${storeIn.value}_${String(ym).slice(2, 4)}년${+String(ym).slice(4)}월.xlsx`);
 }
 
