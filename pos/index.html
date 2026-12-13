@@ -1755,7 +1755,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13d';
+const POS_BUILD = '2026-12-13e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7310,14 +7310,16 @@ function renderGoalM() {
   const ty = GMT.y, by = ty - 1, yy = v => String(v).slice(2) + '년';
   eaCache = {};
   /* 기준 연도(by) 달마다: 끝난 달은 실적, 이번 달은 예상 마감(마감 회의와 같은 값), 남은 달은 목표 */
-  const months = [], tgOf = ym => ((S.targets || {})[ym] || {}).total || 0;
-  let bTot = 0, bN = 0, bO = 0, bT = 0, hit = 0, cnt = 0, net = 0, mar = 0, netN = 0, marN = 0, netO = 0, marO = 0, nAct = 0, nEst = 0, nTg = 0;
+  const planOf = y => (S.ref || []).find(x => x.kind === 'plan' && x.store === '일산' && Number(x.year) === y);
+  /* 달 목표: 목표·설정에 있으면 그 값, 없으면 그해 본사 사업계획의 달 목표 */
+  const months = [], tgOf = ym => { const t = ((S.targets || {})[ym] || {}).total; if (t) return t; const pl = planOf(Math.floor(ym / 100)); return pl && pl.rows && pl.rows.tot && pl.rows.tot.s ? Number(pl.rows.tot.s[ym % 100 - 1]) || 0 : 0; };
+  let bTot = 0, bN = 0, bO = 0, bT = 0, bTA = 0, hit = 0, cnt = 0, net = 0, mar = 0, netN = 0, marN = 0, netO = 0, marO = 0, nAct = 0, nEst = 0, nTg = 0;
   for (let m = 1; m <= 12; m++) {
     const ym = by * 100 + m, T = tgOf(ym); let r;
     if (ym < cur) { const a = eaAgg(ym, 31); r = { ym, tot: a.tot, n: a.n, o: a.o, k: a.days ? '실적' : '자료 없음' }; if (a.det) { net += a.net.n + a.net.o; mar += a.mar.n + a.mar.o; netN += a.net.n; marN += a.mar.n; netO += a.net.o; marO += a.mar.o; } if (a.days) nAct++; }
     else if (ym === cur) { const d = buildSummary(S.daily, S.targets, (S.settings || {}).holidays || [], ym, today, [], (S.settings || {}).smsVat); let f = null; try { f = closeEst(d, '기본'); } catch (e) { } r = { ym, tot: f ? f.total : d.cum.total, n: f ? f.n : d.cum.n, o: f ? f.o : d.cum.o, k: '예상' }; nEst++; }
     else { r = { ym, tot: T || 0, n: 0, o: 0, k: T ? '목표' : '-' }; if (T) nTg++; }
-    r.T = T; months.push(r); bTot += r.tot || 0; bN += r.n || 0; bO += r.o || 0; bT += T;
+    r.T = T; months.push(r); bTot += r.tot || 0; bN += r.n || 0; bO += r.o || 0; if (T && r.k !== '-') { bT += T; bTA += r.tot || 0; }
     if (T && r.k !== '목표' && r.k !== '-') { cnt++; if (r.tot >= T) hit++; }
   }
   const pyTot = [...Array(12)].reduce((s, _, i) => s + eaAgg((by - 1) * 100 + i + 1, 31).tot, 0);
@@ -7325,10 +7327,10 @@ function renderGoalM() {
   const best = done.slice().sort((a, b) => b.tot / b.T - a.tot / a.T)[0], worst = done.slice().sort((a, b) => a.tot / a.T - b.tot / b.T)[0];
   /* 목표 연도(ty) 목표: 🎯 사업계획 → 목표·설정 → 직접 적은 값 */
   const memo = (GMT.memo || {})['y' + ty] || {};
-  const plan = (S.ref || []).find(x => x.kind === 'plan' && x.store === '일산' && Number(x.year) === ty);
+  const plan = planOf(ty);
   let G = 0, GN = 0, GO = 0, GG = 0, gSrc = '', gMon = null;
   if (plan && plan.rows && plan.rows.tot) { G = bpSum(plan.rows.tot.s); GG = bpSum(plan.rows.tot.g); GN = plan.rows.n ? bpSum(plan.rows.n.s) : 0; GO = plan.rows.o ? bpSum(plan.rows.o.s) : 0; gSrc = '🎯 본사 사업계획'; gMon = plan.rows.tot.s; }
-  else { const t2 = [...Array(12)].reduce((s, _, i) => s + tgOf(ty * 100 + i + 1), 0); if (t2) { G = t2; gSrc = '목표·설정'; gMon = [...Array(12)].map((_, i) => tgOf(ty * 100 + i + 1)); } else if (Number(memo.goal) > 0) { G = Number(memo.goal); gSrc = '직접 적은 목표'; } }
+  else { const t2 = [...Array(12)].reduce((s2, _, i) => s2 + tgOf(ty * 100 + i + 1), 0); if (t2) { G = t2; gSrc = '목표·설정'; gMon = [...Array(12)].map((_, i) => tgOf(ty * 100 + i + 1)); } else if (Number(memo.goal) > 0) { G = Number(memo.goal); gSrc = '직접 적은 목표'; } }
   const W = mtWon, rate = net ? mar / net : null, rN = netN ? marN / netN : null, rO = netO ? marO / netO : null;
   const gap = G ? G - bTot : null, grow = G && bTot ? G / bTot - 1 : null;
   let ltsAmt = 0; if (GMT.lts && GMT.lts.stores) Object.keys(GMT.lts.stores).forEach(k => { if (k.indexOf('일산') >= 0) ltsAmt = (GMT.lts.stores[k] || [])[2] || 0; });
@@ -7339,7 +7341,7 @@ function renderGoalM() {
     '<button class="btn primary" id="gmPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">' + yy(by) + ' 결과(' + baseNote + ')를 바탕으로 ' + yy(ty) + ' 목표와 방향을 정리해요. 금액은 VAT 별도. 아래 흰 칸에 점장님 생각을 적고 <b>💾 저장</b>하면 다음 달에도 남아요.</p>';
   const say = [];
-  say.push(yy(by) + ' 일산점 매출은 <b>' + W(bTot) + '</b>' + (nEst || nTg ? '(예상 포함)' : '') + (bT ? ', 목표 ' + W(bT) + '의 <b>' + pct(bTot / bT, 0) + '</b>' : '') + (pyTot ? ', ' + yy(by - 1) + ' 대비 <b>' + chgTxt(bTot / pyTot - 1) + '</b>' : '') + '입니다.');
+  say.push(yy(by) + ' 일산점 매출은 <b>' + W(bTot) + '</b>' + (nEst || nTg ? '(예상 포함)' : '') + (bT ? ', 목표 ' + W(bT) + '의 <b>' + pct(bTA / bT, 0) + '</b>' : '') + (pyTot ? ', ' + yy(by - 1) + ' 대비 <b>' + chgTxt(bTot / pyTot - 1) + '</b>' : '') + '입니다.');
   if (cnt) say.push('목표를 넘긴 달은 ' + cnt + '달 중 <b>' + hit + '달</b>입니다.' + (best && worst && best !== worst ? ' 가장 잘한 달은 ' + (best.ym % 100) + '월(' + pct(best.tot / best.T, 0) + '), 가장 아쉬운 달은 ' + (worst.ym % 100) + '월(' + pct(worst.tot / worst.T, 0) + ').' : ''));
   if (rate !== null) say.push('남는 돈(매총율)은 <b>' + pct(rate) + '</b> — 매장 ' + (rN !== null ? pct(rN) : '-') + ', 외판 ' + (rO !== null ? pct(rO) : '-') + '입니다.');
   if (G) say.push(yy(ty) + ' 목표는 <b>' + W(G) + '</b>(' + gSrc + ')로, ' + yy(by) + '보다 <b>' + (gap >= 0 ? W(gap) + ' 더' : W(-gap) + ' 적게') + '</b>(' + chgTxt(grow) + ') 팔아야 합니다. 한 달 평균 <b>' + W(G / 12) + '</b>' + (bTot ? '(올해 ' + W(bTot / 12) + ')' : '') + '입니다.');
@@ -7351,7 +7353,7 @@ function renderGoalM() {
   /* 1. 올해 돌아보기 */
   h += '<div class="card"><h2>1. ' + yy(by) + ' 돌아보기</h2><div class="kpis">' +
     kpi(yy(by) + ' 매출', W(bTot), (nEst || nTg ? '예상 포함 · ' : '') + '매장 ' + W(bN) + ' · 외판 ' + W(bO), true) +
-    kpi('목표 달성', bT ? pct(bTot / bT, 0) : '-', bT ? '목표 ' + W(bT) : '목표·설정에 목표가 없어요') +
+    kpi('목표 달성', bT ? pct(bTA / bT, 0) : '-', bT ? '목표 ' + W(bT) + (bTA !== bTot ? ' (목표 있는 달만)' : '') : '목표·설정에 목표가 없어요') +
     kpi(yy(by - 1) + ' 대비', pyTot ? chgTxt(bTot / pyTot - 1) : '-', pyTot ? yy(by - 1) + ' ' + W(pyTot) : '작년 자료 없음') +
     kpi('매총율', rate !== null ? pct(rate) : '-', rate !== null ? '매장 ' + (rN !== null ? pct(rN) : '-') + ' · 외판 ' + (rO !== null ? pct(rO) : '-') : '상세 자료가 없어요') + '</div>' +
     table(['달', '목표', '매출', '달성률', '구분'], months.map(r => [(r.ym % 100) + '월', r.T ? W(r.T) : '-', r.k === '-' ? '-' : W(r.tot), r.T && r.k !== '목표' && r.k !== '-' ? '<b style="color:' + (r.tot >= r.T ? 'var(--ok-ink)' : 'var(--bad-ink)') + '">' + pct(r.tot / r.T, 0) + '</b>' : '-', r.k])) +
