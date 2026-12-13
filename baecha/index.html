@@ -95,7 +95,7 @@ tr.off td{opacity:.45}
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-13b';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -152,8 +152,8 @@ function parseKakao(text) {
 
 /* ---------- 글 읽기 규칙 ---------- */
 const PLATE = /([가-힣]{2})?\s?(\d{2,3})\s?([가-힣])\s?(\d{4})/;
-const PHONE = /0\d{1,2}[-\s.]*\d{3,4}[-\s.]*\d{4}/;
-const PHONE_G = /0\d{1,2}[-\s.]*\d{3,4}[-\s.]*\d{4}/g;
+const PHONE = /(?<!\d)(?:01[016789][-\s.]*\d{3,4}[-\s.]*\d{4}|0(?:2|[3-6]\d)[-\s.]?\d{3,4}[-\s.]?\d{4})(?!\d)/;
+const PHONE_G = new RegExp(PHONE.source, 'g');
 function shortName(u) {
   const t = u.replace(/\(.*?\)/g, ' ').split(/\s+/).filter(w => /^[가-힣]{2,4}$/.test(w) && !/(님|점|운수|센터)$/.test(w));
   return t.length ? t[t.length - 1] : u.trim();
@@ -169,8 +169,10 @@ function isReply(m) {
   if (/\d\s*[~∼-]\s*\d+\s*만/.test(m)) return false;
   return amountOf(m) > 0 && (PLATE.test(m) || PHONE.test(m));
 }
+const ADDR = /[가-힣]+(?:시|구|군)\s|[가-힣\d]+(?:로|길)\s*\d/;
 function isRequest(m) {
-  if (!(/(상차|출발)/.test(m) && /(하차|도착)/.test(m))) return false;
+  if (!/(상차|출발)/.test(m)) return false;
+  if (!/(하차|도착)/.test(m) && !(PHONE.test(m) && ADDR.test(m))) return false;
   if (/얼마/.test(m) && !/부탁|요청/.test(m)) return false;
   return true;
 }
@@ -180,7 +182,7 @@ function replyInfo(m) {
   if (pm) {
     plate = (pm[1] || '') + pm[2] + pm[3] + pm[4];
     const after = m.slice(pm.index + pm[0].length).match(/^\s*([가-힣]{2,4}(?:\/[가-힣]{2,4})?)/);
-    if (after) name = after[1];
+    if (after && !/(운임|착불|금액|기사|입차|신용)/.test(after[1])) name = after[1];
   }
   if (!name) { const b = m.match(/([가-힣]{2,4})\s*0\d{1,2}[-\s.]?\d{3,4}/); if (b && !/운임|착불|기사/.test(b[1])) name = b[1]; }
   return { plate, name, amt: amountOf(m), cod: /착불/.test(m) };
@@ -202,8 +204,8 @@ function cleanPlace(v) {
   return v.replace(PHONE_G, '').replace(/^[\s*★\-:：]+/, '').replace(/^(도착지|하차지)\s*[:：]\s*/, '').replace(/\s{2,}/g, ' ').replace(/[\s,/]+$/, '').trim();
 }
 function loadOf(m) {
-  let a = m.match(/([가-힣]+(?:점|센터))\s*출발/); if (a) return a[1];
-  a = m.match(/(?:상차지?|출발지)\s*[:：]?\s*([^\n]*)/);
+  let a = m.match(/([가-힣]+(?:점|센터))[ \t]*(?:출발|상차(?!지))/); if (a) return a[1];
+  a = m.match(/(?:상차지?|출발지)[ \t]*[:：]?[ \t]*([^\n]*)/);
   if (!a) return '';
   let v = a[1];
   if (!v.trim()) { const rest = m.slice(a.index + a[0].length).split('\n').find(l => l.trim()); v = rest || ''; }
@@ -213,13 +215,14 @@ function loadOf(m) {
 function dropOf(m) {
   const lines = m.split('\n');
   let i = lines.findIndex(l => /(하차지?|도착지)\s*[:：]?/.test(l) && !/하차지분|하차하시는/.test(l));
+  if (i < 0) i = lines.findIndex(l => ADDR.test(l) && !/(상차|출발)/.test(l));
   if (i < 0) return { place: '', cust: '' };
   let v = lines[i].replace(/^.*?(하차지?|도착지)\s*[:：]?/, '');
   let j = i + 1;
   if (!cleanPlace(v)) { while (j < lines.length && !lines[j].trim()) j++; v = lines[j] || ''; j++; }
   let place = cleanPlace(v);
   const nx = lines[j] || '';
-  if (nx.trim() && !PHONE.test(nx) && !/[:：]/.test(nx) && !/^\s*[*★\-]/.test(nx) && nx.trim().length <= 30 && !/(톤|kg|박스|포|수량|무게)/.test(nx)) place += ' ' + nx.trim();
+  if (nx.trim() && !PHONE.test(nx) && !/[:：]/.test(nx) && !/^\s*[*★\-]/.test(nx) && nx.trim().length <= 30 && !/(톤|kg|박스|포|수량|무게|부탁|바로|요청|문앞|신용|착불|다마스|라보|오토바이)/.test(nx)) place += ' ' + nx.trim();
   let cust = '';
   for (let k = i; k < Math.min(lines.length, i + 5); k++) {
     if (k > i && /^\s*\*/.test(lines[k])) break;
@@ -263,7 +266,9 @@ function build(msgs, vendor) {
     const m = x.m || '';
     if (/메시지가 삭제|님을 초대|공지가 등록|\[예시\]|010-0000-0000/.test(m)) continue;
     if (isRequest(m)) {
-      const d = dropOf(m);
+      const d = dropOf(m), who = shortName(x.u);
+      const prev = open().filter(r => r.who === who && x.t - r.req.t <= 30 * 6e4 && r.from === loadOf(m)).pop();
+      if (prev) rows.splice(rows.indexOf(prev), 1);
       rows.push({ vendor, req: x, rep: null, who: shortName(x.u), from: loadOf(m), to: d.place, cust: d.cust, car: carOf(m), credit: creditOf(m), plate: '', driver: '', amt: 0, cxl: false, on: true });
       continue;
     }
@@ -272,6 +277,12 @@ function build(msgs, vendor) {
       let r = cand[cand.length - 1];
       if (!r) { r = { vendor, req: null, rep: null, who: '', from: '', to: '', cust: '', car: '', credit: '', plate: '', driver: '', amt: 0, cxl: false, on: true }; rows.push(r); }
       r.rep = x; r.plate = ri.plate; r.driver = ri.name; r.amt = ri.amt; if (ri.cod) r.credit = '착불';
+      if (!r.car) { const c = m.match(CAR); if (c) r.car = carNorm(c[1]); }
+      continue;
+    }
+    if (/취소/.test(m) && /(재배|다시)/.test(m)) {
+      const last = rows.filter(r => r.rep && x.t - r.rep.t <= 60 * 6e4).pop();
+      if (last) { last.rep = null; last.plate = last.driver = ''; last.amt = 0; }
       continue;
     }
     if (/취소/.test(m) && !/취소\s*(안|아니)/.test(m)) {
@@ -281,6 +292,15 @@ function build(msgs, vendor) {
     }
     const h = carHint(m);
     if (h) { const o = open(); if (o.length) o[o.length - 1].car = carNorm(h); }
+    if (m.length <= 40 && rows.length) {
+      const r = rows[rows.length - 1], lt = (r.rep || r.req).t;
+      if (x.t - lt <= 15 * 6e4 && !r.cxl) {
+        if (/착불/.test(m) && !/\?/.test(m)) r.credit = '착불';
+        else if (/신용/.test(m) && !/\?|인가요/.test(m) && !r.credit) r.credit = '신용';
+        const c = m.match(/(다마스|라보|오토바이|\d+(?:\.\d+)?\s*톤)/);
+        if (c && !r.car && !/\?/.test(m)) r.car = carNorm(c[1]);
+      }
+    }
   }
   rows.forEach(r => {
     const t = (r.req || r.rep).t;
