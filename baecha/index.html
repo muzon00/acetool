@@ -497,7 +497,7 @@
 
     <div class="kpi-strip" id="kpiStrip" hidden>
       <div class="kpi-glass"><div class="kl">총 배차 건수 (포함)</div><div class="kv" id="kCnt">0건</div><div class="ks" id="kVendors">영광 0 · 로드 0</div></div>
-      <div class="kpi-glass"><div class="kl">신용 청구 합계</div><div class="kv" style="color:#6ee7b7;" id="kCredit">0원</div><div class="ks">착불 제외 공급가액 합산</div></div>
+      <div class="kpi-glass"><div class="kl">본사 청구 합계 (착불 제외)</div><div class="kv" style="color:#6ee7b7;" id="kCredit">0원</div><div class="ks" id="kCreditSub">신용 0 · 신용후청구 0</div></div>
       <div class="kpi-glass"><div class="kl">확인 필요 (누락·미매칭)</div><div class="kv" style="color:#fda4af;" id="kWarn">0건</div><div class="ks" id="kWarnSub">답장 없음 0 · 요청 없음 0</div></div>
       <div class="kpi-glass"><div class="kl">착불 (손님 부담)</div><div class="kv" style="color:#93c5fd;" id="kCod">0원</div><div class="ks">월말 청구 합계에서 자동 제외</div></div>
     </div>
@@ -600,7 +600,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-14a';
+const BUILD = '2026-12-14b';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -1012,6 +1012,9 @@ function render() {
   $('kCnt').textContent = `${allOn.length}건`;
   $('kVendors').textContent = `영광 ${monthRows('영광').filter(r => r.on).length} · 로드 ${monthRows('로드').filter(r => r.on).length}`;
   $('kCredit').textContent = `${won(totCredit)}원`;
+  const byCr = c => allOn.filter(r => r.credit === c).reduce((a, r) => a + (r.amt || 0), 0);
+  const blank = allOn.filter(r => !r.cxl && !r.credit).length;
+  $('kCreditSub').textContent = `신용(무료) ${won(byCr('신용'))} · 신용후청구(유료) ${won(byCr('신용후청구'))}${blank ? ` · 신용여부 빈칸 ${blank}건` : ''}`;
   $('kWarn').textContent = `${totMiss + totOrph}건`;
   $('kWarnSub').textContent = `답장 없음 ${totMiss} · 요청 없음 ${totOrph}`;
   $('kCod').textContent = `${won(totCod)}원`;
@@ -1032,8 +1035,10 @@ function render() {
       </div>
       <div class="sum">
         <div>건수 <b>${on.length}</b>건</div>
-        <div class="ok">신용 합계 <b>${won(cr)}</b>원</div>
-        ${cod ? `<div>착불 (손님 부담) <b>${won(cod)}</b>원</div>` : ''}
+        <div class="ok">신용 (무료) <b>${won(on.filter(r => r.credit === '신용').reduce((a, r) => a + (r.amt || 0), 0))}</b>원</div>
+        <div>신용후청구 (유료) <b>${won(on.filter(r => r.credit === '신용후청구').reduce((a, r) => a + (r.amt || 0), 0))}</b>원</div>
+        <div>착불 (손님 부담) <b>${won(cod)}</b>원</div>
+        <div>본사 청구 합계 (착불 제외) <b>${won(cr)}</b>원</div>
         ${miss ? `<div class="bad">🔴 답장 못 찾음 <b>${miss}</b>건</div>` : ''}
         ${orph ? `<div class="warn">🟡 요청 글 못 찾음 <b>${orph}</b>건</div>` : ''}
       </div>
@@ -1077,7 +1082,7 @@ function renderBoard() {
     const on = rsAll.filter(r => r.on), sum = c => on.filter(r => r.credit === c).reduce((a, r) => a + (r.amt || 0), 0);
     const vCls = v === '영광' ? 'y' : v === '로드' ? 'l' : '';
     h += `<div class="bcol"><div class="bcol-h"><h3><span class="v-badge ${vCls}">${v === '기타' ? '업체 미지정' : v}</span>${v === '영광' ? '영광 운수' : v === '로드' ? '로드 협력사' : '기타'}</h3>
-      <div class="bcol-sum">${on.length}건 · 신용 <b>${won(sum('신용'))}</b>${sum('신용후청구') ? ` · 신용후청구 <b>${won(sum('신용후청구'))}</b>` : ''}${sum('착불') ? ` · 착불 <b>${won(sum('착불'))}</b>` : ''}</div></div>`;
+      <div class="bcol-sum">${on.length}건 · 신용 <b>${won(sum('신용'))}</b> · 신용후청구 <b>${won(sum('신용후청구'))}</b> · 착불 <b>${won(sum('착불'))}</b></div></div>`;
     if (!rsAll.length) { h += '<p class="mut" style="padding:14px 4px;margin:0;">이 달 카톡 파일이 없습니다</p></div>'; return; }
     if (!rs.length) { h += '<p class="mut" style="padding:14px 4px;margin:0;">확인할 건이 없습니다 👍</p></div>'; return; }
     h += '<div class="bhead" style="margin-top:8px;"><span>배차자</span><span>하차지 · 고객</span><span style="text-align:right">금액</span><span>신용여부</span></div>';
