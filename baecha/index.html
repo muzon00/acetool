@@ -588,7 +588,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13j';
+const BUILD = '2026-12-13k';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -841,10 +841,40 @@ function setField(r, k, v) {
   const key = rowKey(r), e = EDITS[key] || (EDITS[key] = {});
   if (r.orig && r.orig[k] === v) delete e[k]; else e[k] = v;
   if (!Object.keys(e).length) delete EDITS[key];
-  EXPORTED = false;
+  EXPORTED = false; saveAll();
   return true;
 }
-window.addEventListener('beforeunload', e => { if (Object.keys(EDITS).length && !EXPORTED) { e.preventDefault(); e.returnValue = ''; } });
+/* ---------- 이 기기(브라우저)에 저장 · 서버로는 안 보냄 ---------- */
+const SAVE_KEY = 'baecha.data.v1'; let SAVED_AT = 0, SAVE_FAIL = false, DEL_ARM = false;
+function saveAll() {
+  if (IS_DEMO) return;
+  try {
+    const real = FILES.filter(f => !f.demo);
+    if (!real.length && !Object.keys(EDITS).length) localStorage.removeItem(SAVE_KEY);
+    else localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), files: real.map(f => ({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(m => [+m.t, m.u, m.m]) })), edits: EDITS }));
+    SAVED_AT = Date.now(); SAVE_FAIL = false;
+  } catch (e) { SAVE_FAIL = true; toast('⚠️ 저장 공간이 부족해 저장하지 못했어요. 엑셀을 먼저 받아 두세요'); }
+}
+function loadAll(quiet) {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d) return;
+    (d.files || []).forEach(f => FILES.push({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(([t, u, m]) => ({ t: new Date(t), u, m })) }));
+    Object.assign(EDITS, d.edits || {}); SAVED_AT = d.at || 0;
+    if (FILES.length && !quiet) { rebuild(); toast('💾 저장해 둔 배차 내역을 불러왔습니다'); }
+  } catch (e) { }
+}
+const msgKey = m => Math.floor(+m.t / 6e4) + '|' + m.u + '|' + m.m;
+function mergeSameVendor() {
+  for (let i = FILES.length - 1; i >= 0; i--) {
+    const f = FILES[i]; if (f.vendor === '기타' || f.demo) continue;
+    const j = FILES.findIndex(x => x !== f && x.vendor === f.vendor && !x.demo);
+    if (j < 0 || j > i) continue;
+    const ex = FILES[j], seen = new Set(ex.msgs.map(msgKey));
+    f.msgs.forEach(m => { const k = msgKey(m); if (!seen.has(k)) { seen.add(k); ex.msgs.push(m); } });
+    ex.msgs.sort((a, b) => a.t - b.t); ex.name = f.name; FILES.splice(i, 1);
+  }
+}
+window.addEventListener('beforeunload', e => { if (SAVE_FAIL && Object.keys(EDITS).length && !EXPORTED) { e.preventDefault(); e.returnValue = ''; } });
 const COLS = {
   '로드': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']],
   '영광': [['rd', '요청일자'], ['sd', '배송일자'], ['who', '배차자'], ['from', '상차지'], ['to', '하차지'], ['cust', '고객명'], ['plate', '차량번호'], ['driver', '성명'], ['car', '톤수'], ['amt', '공급가액'], ['credit', '신용여부']]
@@ -859,13 +889,17 @@ const vendorOfName = (n, text) => {
 };
 
 function addFiles(list) {
-  if (IS_DEMO) { FILES.length = 0; IS_DEMO = false; }
+  if (IS_DEMO) { FILES.length = 0; IS_DEMO = false; loadAll(true); }
   [...list].forEach(f => {
     const rd = new FileReader();
     rd.onload = () => {
       const msgs = parseKakao(String(rd.result));
       if (!msgs.length) { toast('⚠️ ' + f.name + ' : 카톡 대화 파일이 아닌 것 같아요'); return; }
-      FILES.push({ name: f.name, vendor: vendorOfName(f.name, rd.result), msgs });
+      const v = vendorOfName(f.name, rd.result), before = FILES.filter(x => x.vendor === v).reduce((a, x) => a + x.msgs.length, 0);
+      FILES.push({ name: f.name, vendor: v, msgs });
+      mergeSameVendor();
+      const after = FILES.filter(x => x.vendor === v).reduce((a, x) => a + x.msgs.length, 0);
+      if (before && v !== '기타') toast(`📥 ${v}: 새 대화 ${after - before}줄을 더했습니다 (겹치는 줄은 한 번만)`);
       rebuild();
     };
     rd.readAsText(f, 'utf-8');
@@ -885,7 +919,8 @@ function rebuild() {
     r.orig = {}; [...EDIT_KEYS, 'on'].forEach(k => r.orig[k] = r[k]);
     const e = EDITS[rowKey(r)]; if (e) Object.assign(r, e);
   });
-  $('files').innerHTML = FILES.map((f, i) => `<span class="chip">${f.demo ? '👀' : '📄'} ${esc(f.name)} · ${f.msgs.length}줄 <select data-v="${i}">${['영광', '로드', '기타'].map(v => `<option${v === f.vendor ? ' selected' : ''}>${v}</option>`).join('')}</select><button data-x="${i}" title="빼기">✕</button></span>`).join('');
+  $('files').innerHTML = FILES.map((f, i) => `<span class="chip">${f.demo ? '👀' : '📄'} ${esc(f.name)} · ${f.msgs.length}줄 <select data-v="${i}">${['영광', '로드', '기타'].map(v => `<option${v === f.vendor ? ' selected' : ''}>${v}</option>`).join('')}</select><button data-x="${i}" title="빼기">✕</button></span>`).join('')
+    + (FILES.length && !IS_DEMO ? `<span class="chip" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;">💾 이 기기에 저장됨 · 다음에 열어도 그대로 (서버로는 안 보냄)</span><button class="btn" data-delall="1" type="button" style="padding:4px 10px;font-size:12px;">${DEL_ARM ? '⚠️ 정말 지울까요? 한 번 더 누르세요' : '🗑 저장 지우기'}</button>` : '');
   const yms = [...new Set(ROWS.map(r => r.ym))].sort().reverse();
   const cur = $('ym').value;
   $('ym').innerHTML = yms.map(y => `<option value="${y}">${String(y).slice(0, 4)}년 ${+String(y).slice(4)}월</option>`).join('');
@@ -895,6 +930,7 @@ function rebuild() {
   cntBadge.hidden = !ROWS.length;
   setMode(VIEW_MODE);
   render();
+  saveAll();
 }
 
 function monthRows(v) { const ym = +$('ym').value; return ROWS.filter(r => r.ym === ym && (!v || r.vendor === v)).sort((a, b) => (a.req || a.rep).t - (b.req || b.rep).t); }
@@ -1016,6 +1052,12 @@ document.addEventListener('click', e => {
   if (t.dataset.undo != null) { const r = ROWS[+t.dataset.undo]; modKeys(r).forEach(k => setField(r, k, r.orig[k])); render(); toast('↺ 원래대로 되돌렸습니다'); }
   if (t.dataset.undoall) { ROWS.forEach(r => modKeys(r).forEach(k => setField(r, k, r.orig[k]))); render(); toast('↺ 모든 수정을 되돌렸습니다'); }
   if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); if (!FILES.length) IS_DEMO = false; rebuild(); }
+  if (t.dataset.delall) {
+    if (!DEL_ARM) { DEL_ARM = true; rebuild(); setTimeout(() => { if (DEL_ARM) { DEL_ARM = false; rebuild(); } }, 5000); return; }
+    DEL_ARM = false; FILES.length = 0; Object.keys(EDITS).forEach(k => delete EDITS[k]);
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
+    rebuild(); toast('🗑 이 기기에 저장된 배차 내역을 지웠습니다');
+  }
   if (t.dataset.flt) {
     FILTER = t.dataset.flt;
     document.querySelectorAll('[data-flt]').forEach(b => b.classList.toggle('f-on', b.dataset.flt === FILTER));
@@ -1033,7 +1075,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.v != null) { FILES[+t.dataset.v].vendor = t.value; rebuild(); }
+  if (t.dataset.v != null) { FILES[+t.dataset.v].vendor = t.value; mergeSameVendor(); rebuild(); }
   if (t.dataset.on != null) { setField(ROWS[+t.dataset.on], 'on', t.checked); render(); }
   if (t.dataset.bk != null) { if (setField(ROWS[+t.dataset.bi], t.dataset.bk, t.value)) { render(); toast('✏️ 수정됨 — 엑셀에 자동 반영됩니다'); } }
   if (t.id === 'ym') render();
@@ -1314,6 +1356,7 @@ $('reqCard').addEventListener('click', e => {
 });
 
 window.BC = { parseKakao, build };
+loadAll();
 </script>
 </body>
 </html>
