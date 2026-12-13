@@ -1755,7 +1755,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13e';
+const POS_BUILD = '2026-12-13f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7341,7 +7341,7 @@ function renderGoalM() {
     '<button class="btn primary" id="gmPrint" type="button">🖨 인쇄 · PDF</button></div></div>' +
     '<p class="muted" style="margin:0 0 10px">' + yy(by) + ' 결과(' + baseNote + ')를 바탕으로 ' + yy(ty) + ' 목표와 방향을 정리해요. 금액은 VAT 별도. 아래 흰 칸에 점장님 생각을 적고 <b>💾 저장</b>하면 다음 달에도 남아요.</p>';
   const say = [];
-  say.push(yy(by) + ' 일산점 매출은 <b>' + W(bTot) + '</b>' + (nEst || nTg ? '(예상 포함)' : '') + (bT ? ', 목표 ' + W(bT) + '의 <b>' + pct(bTA / bT, 0) + '</b>' : '') + (pyTot ? ', ' + yy(by - 1) + ' 대비 <b>' + chgTxt(bTot / pyTot - 1) + '</b>' : '') + '입니다.');
+  say.push(yy(by) + ' 일산점 매출은 <b>' + W(bTot) + '</b>' + (nEst || nTg ? '(예상 포함)' : '') + (bT ? ', 목표' + (bTA !== bTot ? '를 넣은 ' + months.filter(r => r.T && r.k !== '-').map(r => r.ym % 100).join('·') + '월만 보면 ' + W(bT) + ' 중' : ' ' + W(bT) + '의') + ' <b>' + pct(bTA / bT, 0) + '</b>' : '') + (pyTot ? ', ' + yy(by - 1) + ' 대비 <b>' + chgTxt(bTot / pyTot - 1) + '</b>' : '') + '입니다.');
   if (cnt) say.push('목표를 넘긴 달은 ' + cnt + '달 중 <b>' + hit + '달</b>입니다.' + (best && worst && best !== worst ? ' 가장 잘한 달은 ' + (best.ym % 100) + '월(' + pct(best.tot / best.T, 0) + '), 가장 아쉬운 달은 ' + (worst.ym % 100) + '월(' + pct(worst.tot / worst.T, 0) + ').' : ''));
   if (rate !== null) say.push('남는 돈(매총율)은 <b>' + pct(rate) + '</b> — 매장 ' + (rN !== null ? pct(rN) : '-') + ', 외판 ' + (rO !== null ? pct(rO) : '-') + '입니다.');
   if (G) say.push(yy(ty) + ' 목표는 <b>' + W(G) + '</b>(' + gSrc + ')로, ' + yy(by) + '보다 <b>' + (gap >= 0 ? W(gap) + ' 더' : W(-gap) + ' 적게') + '</b>(' + chgTxt(grow) + ') 팔아야 합니다. 한 달 평균 <b>' + W(G / 12) + '</b>' + (bTot ? '(올해 ' + W(bTot / 12) + ')' : '') + '입니다.');
