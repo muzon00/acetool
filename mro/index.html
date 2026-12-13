@@ -6,7 +6,8 @@
 <title>유프로스 MRO 상품 · 동계 방한용품 · 견적서</title>
 <link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=10">
-<meta name="theme-color" content="#1e3a8a">
+<meta name="theme-color" content="#0f2537">
+<meta name="apple-mobile-web-app-title" content="MRO 견적">
 <meta name="description" content="유프로스 MRO 상품 찾기 · 동계 방한용품 · 견적서 만들기 (ACE Hardware 일산점)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ACE Hardware 일산점">
@@ -191,7 +192,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-12b';
+const BUILD = '2026-12-13a';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
