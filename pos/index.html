@@ -753,6 +753,7 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .mga-msg { min-height: 22px; margin: 8px 0 0; font-weight: 700; color: var(--ok-ink); }
 .mga-r { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .mga-r .btn { min-height: 46px; padding: 0 18px; font-size: 15px; }
+.mga-r .mga-kt { background: #FEE500; border-color: #FEE500; color: #191919; font-weight: 800; }
 @media print { .mga-m { display: none !important; } }
 .mt-easy { background: var(--warn-bg); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin: 12px 0 0; line-height: 1.65; word-break: keep-all; }
 .mt-say { margin: 0; padding-left: 1.4em; line-height: 1.85; word-break: keep-all; }
@@ -1764,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13i';
+const POS_BUILD = '2026-12-13j';
 (function () {
   let shown = false;
   const check = async () => {
@@ -8244,7 +8245,7 @@ function mgaModal(L) {
   m.innerHTML = '<div class="mga-b" role="alertdialog" aria-modal="true"><h3>🚨 매총율이 이상한 판매 ' + L.length + '건</h3>' +
     '<p>업체 · 담당자 · 상품을 정리했어요. <b>📋 복사하기</b>를 누르고 카톡에 붙여 넣어 담당자에게 보내세요. 글은 고쳐서 복사해도 돼요.</p>' +
     '<textarea spellcheck="false"></textarea><div class="mga-msg" aria-live="polite"></div>' +
-    '<div class="mga-r"><button class="btn" type="button" data-x>닫기</button><button class="btn primary" type="button" data-cp>📋 복사하기</button></div></div>';
+    '<div class="mga-r"><button class="btn" type="button" data-x>닫기</button><button class="btn" type="button" data-cp>📋 복사하기</button>' + (navigator.share ? '<button class="btn primary mga-kt" type="button" data-sh>💬 카톡으로 보내기</button>' : '') + '</div></div>';
   const ta = m.querySelector('textarea'), msg = m.querySelector('.mga-msg');
   ta.value = txt; document.body.appendChild(m);
   const ok = () => { msg.textContent = '✅ 복사했어요 — 카톡 대화창에 붙여 넣으세요 (PC: ⌘V / Ctrl+V · 폰: 길게 눌러 붙여넣기)'; };
@@ -8254,6 +8255,12 @@ function mgaModal(L) {
   };
   navigator.clipboard && navigator.clipboard.writeText(txt).then(ok).catch(() => { });   // 되면 바로 복사해 둠
   m.querySelector('[data-cp]').addEventListener('click', copy);
+  /* 💬 카톡으로 보내기: 폰 · 태블릿 공유 화면 → 카카오톡 → 받는 사람 고르고 전송 (보내는 건 점장이 직접) */
+  const sh = m.querySelector('[data-sh]');
+  if (sh) sh.addEventListener('click', async () => {
+    try { await navigator.share({ text: ta.value }); msg.textContent = '✅ 공유 화면을 열었어요 — 카카오톡에서 받는 사람을 고르고 전송을 누르세요'; }
+    catch (e) { if (e && e.name === 'AbortError') return; copy(); msg.textContent = '공유 화면이 열리지 않아 글을 복사했어요 — 카톡에 붙여 넣으세요'; }
+  });
   m.querySelector('[data-x]').addEventListener('click', () => m.remove());
 }
 function mgaRecent(n) {
