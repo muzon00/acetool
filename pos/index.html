@@ -1248,6 +1248,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
         <button class="pill" data-tab="members">로그인 계정</button>
         <button class="pill" data-tab="help">사용 안내</button>
         <button class="pill" data-tab="guide">📘 점장 실무 가이드</button>
+        <button class="pill" data-tab="fb">💬 직원 의견</button>
       </nav>
     </div>
     <div class="alert-line" id="adminAlert"></div>
@@ -1396,6 +1397,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
     <div id="a-lts" class="hide"></div>
     <div id="a-plaud" class="hide"></div>
     <div id="a-guide" class="hide"></div>
+    <div id="a-fb" class="hide"></div>
     <div id="a-tree" class="hide">
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -1752,7 +1754,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-12c';
+const POS_BUILD = '2026-12-13a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3639,7 +3641,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide', 'fb'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3653,6 +3655,7 @@ function showAdminTab(t) {
   if (t === 'p10') loadRpt('p10', 'rpt_top10_ilsan');
   if (t === 'plaud') loadPlaud();
   if (t === 'guide') loadGuide();
+  if (t === 'fb') loadFb();
   if (t === 'lts') loadLts();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
@@ -7255,6 +7258,54 @@ function bindGuideUp() {
    pos_ref/lts_c0 … = { r: ['대분류\t중분류\t코드\t상품명\t브랜드\tPB\t납품예정\t수량\t개당원가', …] }
    개당 원가 = 총재고 원가 ÷ 전점 수량 합계 (파일에 점포별 금액이 없어서) */
 const LTS = { meta: null, items: null, q: '', noDue: false, open: {}, all: {} };
+/* ===== 💬 직원 의견 (근무표 · 할 일 · 인테리어 · MRO · 장기재고의 「불편한 점 보내기」) — 관리자만 읽음 ===== */
+const FB = { rows: null, f: 'open' };
+const FB_APP = { sch: '📅 근무표', todo: '✅ 할 일', interior: '🛋 인테리어', mro: '🔧 MRO', stock: '📦 장기재고' };
+const FB_ST = { new: ['🆕 새 의견', '#e11d48'], review: ['🔍 검토 중', '#d97706'], done: ['✅ 반영', '#059669'], hold: ['⏸ 보류', '#64748b'] };
+async function loadFb(force) {
+  const el = $('a-fb');
+  if (!el.dataset.on) {
+    el.dataset.on = '1';
+    el.addEventListener('click', async e => {
+      const f = e.target.closest('[data-fbf]'); if (f) { FB.f = f.dataset.fbf; renderFb(); return; }
+      if (e.target.closest('[data-fbr]')) { loadFb(true); return; }
+      const b = e.target.closest('[data-fbs],[data-fbd]'); if (!b) return;
+      const id = b.dataset.id, r = (FB.rows || []).find(x => x.id === id); if (!r) return;
+      try {
+        if (b.dataset.fbd != null) { if (!confirm('이 의견을 지울까요?')) return; await deleteDoc(doc(db, 'app_feedback', id)); FB.rows = FB.rows.filter(x => x.id !== id); }
+        else { await setDoc(doc(db, 'app_feedback', id), { st: b.dataset.fbs }, { merge: true }); r.st = b.dataset.fbs; }
+        renderFb();
+      } catch (er) { toast('⚠️ ' + errMsg(er)); }
+    });
+  }
+  if (!FB.rows || force) {
+    el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+    try {
+      const qs = await getDocs(query(collection(db, 'app_feedback'), orderBy('at', 'desc'), limit(300)));
+      FB.rows = qs.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (er) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(er)) + '</div>'; return; }
+  }
+  renderFb();
+}
+function renderFb() {
+  const el = $('a-fb'), all = FB.rows || [];
+  const cnt = k => all.filter(r => k === 'all' ? true : k === 'open' ? (r.st === 'new' || r.st === 'review') : r.st === k).length;
+  const rows = all.filter(r => FB.f === 'all' ? true : FB.f === 'open' ? (r.st === 'new' || r.st === 'review') : r.st === FB.f);
+  const fmt = t => { try { const d = t && t.toDate ? t.toDate() : null; return d ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; } catch (e) { return ''; } };
+  let h = '<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;flex:1">💬 직원 의견</h2><button class="btn sm" data-fbr>↻ 새로고침</button></div>' +
+    '<p class="muted" style="margin:6px 0 10px">근무표 · 할 일 · 인테리어 · MRO · 장기재고 화면의 「💬 불편한 점 보내기」로 들어온 의견이에요. 관리자만 볼 수 있어요. 클로드에게 <b>「직원 의견 확인해 줘」</b>라고 하면 하나씩 검토해서 알려 드려요.</p>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + [['open', '처리할 것'], ['new', '🆕 새 의견'], ['review', '🔍 검토 중'], ['done', '✅ 반영'], ['hold', '⏸ 보류'], ['all', '전체']].map(([k, n]) => '<button class="pill' + (FB.f === k ? ' on' : '') + '" data-fbf="' + k + '">' + n + ' ' + cnt(k) + '</button>').join('') + '</div></div>';
+  if (!rows.length) h += '<div class="card muted">' + (all.length ? '이 칸에 해당하는 의견이 없어요.' : '아직 들어온 의견이 없어요.') + '</div>';
+  rows.forEach((r, i) => {
+    const st = FB_ST[r.st] || FB_ST.new;
+    h += '<div class="card fb-item" data-fbid="' + esc(r.id) + '" style="border-left:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">' +
+      '<b style="color:' + st[1] + '">' + st[0] + '</b><span class="muted">#' + (i + 1) + ' · ' + esc(FB_APP[r.app] || r.app || '') + (r.page && r.page !== 'index' ? ' › ' + esc(r.page) : '') + ' · ' + esc(fmt(r.at)) + ' · ' + esc(r.name || '이름 없음') + ' · ' + esc(r.dev || '') + '</span></div>' +
+      '<div class="fb-text" style="white-space:pre-wrap;font-size:15px;line-height:1.55;margin:8px 0 10px">' + esc(r.text || '') + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + Object.keys(FB_ST).filter(k => k !== r.st).map(k => '<button class="btn sm" data-fbs="' + k + '" data-id="' + esc(r.id) + '">' + FB_ST[k][0] + '</button>').join('') +
+      '<button class="btn sm" data-fbd data-id="' + esc(r.id) + '" style="margin-left:auto">🗑 지우기</button></div></div>';
+  });
+  el.innerHTML = h;
+}
 async function loadLts(force) {
   const el = $('a-lts');
   if (!LTS.items || force) {

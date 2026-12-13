@@ -192,7 +192,7 @@ body.nocost .cm, body.nocost .ccol, body.nocost .msum, body.nocost .costopt { di
 <div id="toast"></div>
 <script src="../interior/vendor/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-13b';
 (function () {
   const check = async () => { try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -689,5 +689,6 @@ onAuthStateChanged(auth, async u => {
   unsubs.push(onSnapshot(D('cfg'), s => { if (!s.exists()) return; try { window.cloudCfg(JSON.parse(s.data().j)); } catch (e) { } }, () => { }));
 });
 </script>
+<script src="../feedback.js?v=1" defer></script>
 </body>
 </html>

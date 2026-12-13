@@ -252,7 +252,7 @@ body { overflow-x: hidden; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-13b';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -1001,5 +1001,6 @@ onAuthStateChanged(auth, async u => {
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
+<script src="../feedback.js?v=1" defer></script>
 </body>
 </html>

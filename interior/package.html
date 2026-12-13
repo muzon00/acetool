@@ -216,7 +216,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
     <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html" class="on">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <span id="qhost"></span>
     <button class="btn sm" id="cloudBtn" type="button" style="color:var(--navy);margin-left:auto">☁️ 로그인 (기기 연동)</button>
-    <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button></div></details>
+    <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm" type="button" data-fb>💬 불편한 점 보내기</button><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button></div></details>
 
   </div>
   <div class="main" id="main"></div>
@@ -227,7 +227,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-12c';
+const BUILD = '2026-12-13a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -720,5 +720,6 @@ window.addEventListener('load', function () { setTimeout(function () { var s = d
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 <script src="notice.js?v=1"></script>
+<script src="../feedback.js?v=1" defer></script>
 </body>
 </html>

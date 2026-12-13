@@ -159,7 +159,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-12a';
+const BUILD = '2026-12-13a';
 (function () {
   let busy = false;
   async function check() {
@@ -481,5 +481,6 @@ function bind() {
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
+<script src="../feedback.js?v=1" defer></script>
 </body>
 </html>
