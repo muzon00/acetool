@@ -345,33 +345,12 @@
   <section class="card" id="reqCard">
     <div class="card-head">
       <h2><span class="step-num">✍️</span> 배차 요청 글 쓰기 (카톡에 바로 붙여넣기)</h2>
-      <span class="mut" style="font-size:13px;">칸을 고르고 적으면 아래 글이 양식대로 만들어집니다 → 📋 복사 → 카톡 배차방에 붙여넣기</span>
+      <span class="mut" style="font-size:13px;">핸드폰 · PC 어디서든 칸을 고르고 적기 → 📋 복사 → 카톡 배차방에 붙여넣기 · 카톡방이 그대로 기록이 됩니다</span>
     </div>
     <div class="req-grid">
       <div class="req-panel y" id="reqY"></div>
       <div class="req-panel l" id="reqL"></div>
     </div>
-  </section>
-
-  <!-- 📒 저장된 배차 목록 -->
-  <section class="card" id="savedCard">
-    <div class="card-head">
-      <h2><span class="step-num">📒</span> 저장된 배차 목록 (이 PC에만 저장)</h2>
-      <div class="bar-right">
-        <label class="sel-pill">조회 월 <select id="sYm"></select></label>
-        <button class="btn mint" id="sDl" type="button">📥 본사 양식 엑셀 받기</button>
-      </div>
-    </div>
-    <div class="bar">
-      <div class="bar-left">
-        <button class="btn soft" id="sFill" type="button">🔄 카톡 파일로 차량·기사·금액 채우기</button>
-        <button class="btn" id="sBk" type="button">💾 백업 파일 받기</button>
-        <button class="btn" id="sBkIn" type="button">📂 백업 불러오기</button>
-        <input type="file" id="sBkFile" accept=".json" hidden>
-      </div>
-      <div class="legend-line" style="margin:0;"><span>💡 업체 답장이 오면 <b>차량번호 · 성명 · 공급가액</b> 칸을 눌러 적으세요 · 빨간 칸 = 아직 안 적음</span></div>
-    </div>
-    <div id="sOut"></div>
   </section>
 
   <!-- 1. 카톡 대화 파일 업로드 -->
@@ -389,7 +368,7 @@
     <input type="file" id="fi" multiple accept=".txt,.csv" hidden>
 
     <div class="how-steps">
-      <span>📌 <b>추출 방법:</b> 카톡 PC 배차방 → <b>☰</b> → <b>대화 내용</b> → <b>대화 내보내기</b> 후 여기에 드롭</span>
+      <span>📌 <b>PC:</b> 카톡 배차방 → <b>☰</b> → <b>대화 내용</b> → <b>대화 내보내기</b> 후 여기에 드롭 · <b>핸드폰:</b> 배차방 → <b>☰</b> → <b>⚙ 설정</b> → <b>대화 내용 내보내기</b> → <b>텍스트만</b> → 파일에 저장 후 여기서 고르기</span>
       <span>🏷 파일명에 「<b>영광</b>」 또는 「<b>로드</b>」가 있으면 업체가 자동 분류됩니다 (창을 닫으면 기록은 모두 사라집니다)</span>
     </div>
     <div class="files" id="files"></div>
@@ -438,7 +417,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13f';
+const BUILD = '2026-12-13g';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -575,11 +554,11 @@ function dropOf(m) {
   for (let k = i; k < Math.min(lines.length, i + 5); k++) {
     if (k > i && /^\s*\*/.test(lines[k])) break;
     if (!PHONE.test(lines[k])) continue;
-    let n = lines[k].replace(PHONE_G, '').replace(/^.*?(하차지?|도착지)\s*[:：]?/, '').replace(/[*★\-:：]/g, ' ').replace(/님/g, '').replace(/\s{2,}/g, ' ').trim();
+    let n = lines[k].replace(PHONE_G, '').replace(/^.*?(하차지?|도착지)\s*[:：]?/, '').replace(/[*★\-:：]/g, ' ').replace(/님(?=\s|$)/g, '').replace(/\s{2,}/g, ' ').trim();
     if (k === i) n = n.replace(place, '').trim();
     if (n && n.length <= 15 && !/(번호|담당자|현장|매장|\d)/.test(n)) { cust = n; break; }
     const nl = (lines[k + 1] || '').trim();
-    if (!n && nl && nl.length <= 12 && !/[\d*★:：]/.test(nl) && !/(톤|다마스|라보|부탁|신용|착불)/.test(nl)) { cust = nl.replace(/님/g, '').trim(); break; }
+    if (!n && nl && nl.length <= 12 && !/[\d*★:：]/.test(nl) && !/(톤|다마스|라보|부탁|신용|착불)/.test(nl)) { cust = nl.replace(/님(?=\s|$)/g, '').trim(); break; }
     if (!n) break;
   }
   return { place, cust };
@@ -924,7 +903,7 @@ function reqForm(id, vendor, car) {
   <div class="rf"><label>비용구분</label><div class="rr"><select data-f="pay">${opt(['신용', '신용후청구', '착불'], '신용')}</select></div></div>
   <div class="rf"><label>추가 메모</label><div class="rr"><input class="w" data-f="memo" placeholder="예: 지게차 하차, 3층 계단, 사전 연락 필수"></div></div>
   <textarea class="req-out" data-f="out" spellcheck="false"></textarea>
-  <div class="req-btns"><button class="btn mint" type="button" data-rq="copy">📋 복사 + 💾 목록에 저장</button><button class="btn" type="button" data-rq="reset">🧹 새로 쓰기</button><span class="mut" style="font-size:12.5px;align-self:center;">글은 직접 고쳐도 됩니다 · 이 PC 밖으로 보내지 않습니다</span></div>`;
+  <div class="req-btns"><button class="btn mint" type="button" data-rq="copy">📋 복사해서 카톡에 붙여넣기</button><button class="btn" type="button" data-rq="reset">🧹 새로 쓰기</button><span class="mut" style="font-size:12.5px;align-self:center;">글은 직접 고쳐도 됩니다 · 이 기기 밖으로 보내지 않습니다</span></div>`;
   el.dataset.vendor = vendor; el.dataset.car = car;
   const last = PEOPLE[0]; if (last) { el.querySelector('[data-f=me]').value = last.n; el.querySelector('[data-f=mephone]').value = last.p; }
   reqMake(el);
@@ -971,107 +950,10 @@ $('reqCard').addEventListener('click', e => {
   const txt = el.querySelector('[data-f=out]').value;
   navigator.clipboard.writeText(txt).then(() => {
     reqRemember(el);
-    const added = saveReq(el), sv = added ? ' · 💾 목록에 저장됨' : ' · (이미 저장된 글)';
-    toast(miss.length ? `📋 복사됨 — 빨간 칸 ${miss.length}개가 비어 있어요${sv}` : `📋 ${el.dataset.vendor} 배차방에 붙여 넣으세요 (Ctrl+V)${sv}`);
-  }, () => { saveReq(el); el.querySelector('[data-f=out]').select(); toast('💾 저장됨 · 복사가 안 됐어요. 글을 선택해 두었으니 Ctrl+C 를 누르세요'); });
+    toast(miss.length ? `📋 복사됨 — 빨간 칸 ${miss.length}개가 비어 있어요. 확인 후 카톡에 붙여 넣으세요` : `📋 ${el.dataset.vendor} 배차방에 붙여 넣으세요`);
+  }, () => { el.querySelector('[data-f=out]').select(); toast('복사가 안 됐어요. 글을 선택해 두었으니 복사(Ctrl+C)를 누르세요'); });
 });
 
-/* ---------- 📒 저장된 배차 목록 (이 PC 브라우저에만) ---------- */
-const SKEY = 'baecha.saved.v1';
-let SAVED = []; try { SAVED = JSON.parse(localStorage.getItem(SKEY) || '[]'); } catch (e) { SAVED = []; }
-const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(SAVED)); } catch (e) { toast('⚠️ 저장 공간이 부족해요. 백업 파일을 받아 두세요'); } };
-const mmddOf = v => { const d = v ? new Date(v + 'T00:00') : new Date(); return p2(d.getMonth() + 1) + p2(d.getDate()); };
-function saveReq(el) {
-  const g = f => reqVal(el, f), txt = el.querySelector('[data-f=out]').value;
-  if (SAVED.some(r => r.txt === txt)) return false;
-  const now = new Date(), fixed = g('arr') === '날짜·시간 지정';
-  SAVED.push({
-    id: now.getTime() + '' + Math.floor(Math.random() * 1e4), vendor: el.dataset.vendor, t: now.getTime(),
-    ym: now.getFullYear() * 100 + now.getMonth() + 1, rd: mmddOf(''), sd: fixed ? mmddOf(g('ad')) : mmddOf(g('ld')),
-    who: g('cp') || g('me'), from: g('from') === '직접 입력' ? g('fromx') : g('from'), to: g('to'), cust: g('rcv'),
-    plate: '', driver: '', car: carNorm(g('car') === '직접 입력' ? g('carx') : g('car')), amt: 0, credit: g('pay'), item: g('item'), txt
-  });
-  persist(); renderSaved(); return true;
-}
-function sRows(v) { const ym = +$('sYm').value; return SAVED.filter(r => r.ym === ym && (!v || r.vendor === v)).sort((a, b) => a.t - b.t); }
-function renderSaved() {
-  const yms = [...new Set(SAVED.map(r => r.ym))].sort().reverse(), cur = $('sYm').value;
-  const now = new Date(), thisYm = now.getFullYear() * 100 + now.getMonth() + 1;
-  if (!yms.includes(thisYm)) yms.unshift(thisYm);
-  $('sYm').innerHTML = yms.map(y => `<option value="${y}">${String(y).slice(0, 4)}년 ${+String(y).slice(4)}월</option>`).join('');
-  if (yms.includes(+cur)) $('sYm').value = cur;
-  let h = '';
-  ['영광', '로드'].forEach(v => {
-    const rs = sRows(v), cols = COLS[v];
-    const cr = rs.filter(r => r.credit !== '착불').reduce((a, r) => a + (r.amt || 0), 0);
-    const miss = rs.filter(r => !r.amt).length;
-    h += `<div class="vendor-block"><div class="vt"><div class="vt-title"><span class="v-badge ${v === '영광' ? 'y' : 'l'}">${v}</span><h3>${v} 저장 목록</h3></div></div>
-      <div class="sum"><div>건수 <b>${rs.length}</b>건</div><div class="ok">신용 합계 <b>${won(cr)}</b>원</div>${miss ? `<div class="bad">🔴 금액 안 적음 <b>${miss}</b>건</div>` : ''}</div>`;
-    if (!rs.length) { h += `<p class="mut" style="margin:0 0 14px;">이 달에 저장된 ${v} 배차가 없습니다. 위에서 요청 글을 쓰고 「📋 복사 + 💾 목록에 저장」을 누르면 여기에 쌓입니다.</p></div>`; return; }
-    h += `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th>품목</th><th></th></tr></thead><tbody>`;
-    rs.forEach(r => {
-      h += `<tr class="${r.amt ? '' : 'miss'}">` + cols.map(([k]) => `<td contenteditable data-sid="${r.id}" data-sk="${k}" class="${k === 'amt' ? 'num' : ''}${(!r[k] && ['plate', 'driver', 'amt'].includes(k)) ? ' need' : ''}">${k === 'amt' ? (r.amt ? won(r.amt) : '') : esc(r[k])}</td>`).join('')
-        + `<td class="mut">${esc(r.item || '')}</td><td><button class="btn" data-sdel="${r.id}" type="button" style="padding:3px 9px;font-size:12px;">✕</button></td></tr>`;
-    });
-    h += '</tbody></table></div></div>';
-  });
-  $('sOut').innerHTML = h;
-}
-$('sYm').addEventListener('change', renderSaved);
-$('sOut').addEventListener('focusout', e => {
-  const t = e.target; if (t.dataset.sid == null) return;
-  const r = SAVED.find(x => x.id === t.dataset.sid); if (!r) return;
-  const v = t.textContent.trim(), k = t.dataset.sk;
-  r[k] = k === 'amt' ? (+v.replace(/[^\d]/g, '') || 0) : (k === 'car' ? carNorm(v) : v);
-  if (k === 'rd' && /^\d{4}$/.test(v)) { const y = Math.floor(r.ym / 100); r.ym = y * 100 + +v.slice(0, 2); }
-  persist(); renderSaved();
-});
-$('sOut').addEventListener('click', e => {
-  const b = e.target.closest('[data-sdel]'); if (!b) return;
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '지우기 확인'; b.classList.add('mint'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '✕'; b.classList.remove('mint'); } }, 3000); return; }
-  SAVED = SAVED.filter(x => x.id !== b.dataset.sdel); persist(); renderSaved(); toast('🗑 한 줄을 지웠어요');
-});
-$('sDl').addEventListener('click', () => {
-  const L = sRows('로드'), Y = sRows('영광');
-  if (!L.length && !Y.length) { toast('이 달에 저장된 배차가 없어요'); return; }
-  const miss = [...L, ...Y].filter(r => !r.amt).length;
-  exportHQ(L, Y, +$('sYm').value, '배차목록');
-  if (miss) setTimeout(() => toast(`⚠️ 금액을 안 적은 ${miss}건이 있어요. 엑셀에서 확인하세요`), 300);
-});
-$('sFill').addEventListener('click', () => {
-  if (!ROWS.length) { toast('아래 ① 칸에 영광 · 로드 카톡 대화 파일을 먼저 넣어 주세요'); $('uploadCard').scrollIntoView({ behavior: 'smooth' }); return; }
-  const key = t => (t || '').replace(/[()（）,]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
-  const used = new Set(); let n = 0;
-  SAVED.filter(r => !r.amt).forEach(r => {
-    const c = ROWS.find(x => !used.has(x) && x.rep && x.amt && !x.cxl && x.vendor === r.vendor && x.ym === r.ym && Math.abs(+x.rd - +r.rd) <= 1 && key(x.to) === key(r.to));
-    if (!c) return;
-    used.add(c); n++;
-    r.plate = r.plate || c.plate; r.driver = r.driver || c.driver; r.amt = c.amt; if (c.credit === '착불') r.credit = '착불';
-  });
-  persist(); renderSaved();
-  toast(n ? `🔄 ${n}건 채웠어요` : '맞는 답장을 못 찾았어요. 칸을 눌러 직접 적어 주세요');
-});
-$('sBk').addEventListener('click', () => {
-  const b = new Blob([JSON.stringify({ v: 1, store: storeIn.value, saved: SAVED }, null, 1)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `배차목록_백업_${storeIn.value}_${isoDay(new Date())}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-});
-$('sBkIn').addEventListener('click', () => $('sBkFile').click());
-$('sBkFile').addEventListener('change', () => {
-  const f = $('sBkFile').files[0]; if (!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    try {
-      const d = JSON.parse(rd.result), list = Array.isArray(d) ? d : d.saved; if (!Array.isArray(list)) throw 0;
-      const have = new Set(SAVED.map(r => r.id)); let n = 0;
-      list.forEach(r => { if (r && r.id && r.vendor && !have.has(r.id)) { SAVED.push(r); n++; } });
-      persist(); renderSaved(); toast(`📂 ${n}건 불러왔어요 (이미 있는 건은 건너뜀)`);
-    } catch (e) { toast('⚠️ 배차 목록 백업 파일이 아니에요'); }
-    $('sBkFile').value = '';
-  };
-  rd.readAsText(f, 'utf-8');
-});
-renderSaved();
 window.BC = { parseKakao, build };
 </script>
 </body>
