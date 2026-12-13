@@ -388,7 +388,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13c';
+const BUILD = '2026-12-13d';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -635,6 +635,12 @@ function addFiles(list) {
 function rebuild() {
   ROWS = [];
   FILES.forEach(f => ROWS.push(...build(f.msgs, f.vendor)));
+  const addrKey = t => (t || '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
+  ROWS.forEach(r => {
+    if (r.cust || !r.to || r.to.length < 8) return;
+    const o = ROWS.find(x => x !== r && x.cust && addrKey(x.to) === addrKey(r.to));
+    if (o) r.cust = o.cust;
+  });
   $('files').innerHTML = FILES.map((f, i) => `<span class="chip">${f.demo ? '👀' : '📄'} ${esc(f.name)} · ${f.msgs.length}줄 <select data-v="${i}">${['영광', '로드', '기타'].map(v => `<option${v === f.vendor ? ' selected' : ''}>${v}</option>`).join('')}</select><button data-x="${i}" title="빼기">✕</button></span>`).join('');
   const yms = [...new Set(ROWS.map(r => r.ym))].sort().reverse();
   const cur = $('ym').value;
@@ -645,7 +651,7 @@ function rebuild() {
   render();
 }
 
-function monthRows(v) { const ym = +$('ym').value; return ROWS.filter(r => r.ym === ym && (!v || r.vendor === v)); }
+function monthRows(v) { const ym = +$('ym').value; return ROWS.filter(r => r.ym === ym && (!v || r.vendor === v)).sort((a, b) => (a.req || a.rep).t - (b.req || b.rep).t); }
 
 function render() {
   const ym = +$('ym').value; if (!ym) { $('out').innerHTML = ''; return; }
@@ -718,7 +724,11 @@ document.addEventListener('click', e => {
   if (t.dataset.copy) {
     const v = t.dataset.copy, rs = monthRows(v).filter(r => r.on);
     const tsv = rs.map(r => rowVals(r, v).join('\t')).join('\n');
-    navigator.clipboard.writeText(tsv).then(() => toast(`📋 ${v} ${rs.length}줄 복사됨 — 엑셀 칸에 붙여 넣으세요`), () => toast('복사가 안 됐어요. 표를 드래그해서 복사하세요'));
+    const html = '<table>' + rs.map(r => '<tr>' + COLS[v].map(([k]) => k === 'amt'
+      ? `<td style="mso-number-format:'\\#\\,\\#\\#0'">${r.amt || ''}</td>`
+      : `<td style="mso-number-format:'\\@'">${esc(r[k] || '')}</td>`).join('') + '</tr>').join('') + '</table>';
+    const put = window.ClipboardItem ? navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]) : navigator.clipboard.writeText(tsv);
+    put.then(() => toast(`📋 ${v} ${rs.length}줄 복사됨 — 엑셀 칸에 붙여 넣으세요`), () => toast('복사가 안 됐어요. 표를 드래그해서 복사하세요'));
   }
 });
 document.addEventListener('change', e => {
@@ -769,12 +779,19 @@ $('demoBtn').addEventListener('click', () => {
 $('dl').addEventListener('click', () => {
   if (typeof XLSX === 'undefined') { toast('엑셀 도구를 못 불러왔어요. 인터넷 연결 후 새로고침'); return; }
   const ym = +$('ym').value, L = monthRows('로드').filter(r => r.on), Y = monthRows('영광').filter(r => r.on);
-  const n = Math.max(L.length, Y.length), aoa = [];
+  const m = ym % 100, pm = m === 1 ? 12 : m - 1, n = Math.max(L.length, Y.length);
+  const ws = {}, last = n + 2;
+  const cell = (c, r, v, t) => { const ref = XLSX.utils.encode_cell({ c, r }); if (v === '' || v == null) return; ws[ref] = t === 'n' ? { t: 'n', v, z: '#,##0' } : { t: 's', v: String(v), z: '@' }; };
   const tot = rs => rs.filter(r => r.credit !== '착불').reduce((a, r) => a + (r.amt || 0), 0);
-  aoa.push(['로드', '', '', '', '', '', String(ym % 100) + '월', tot(L), '', '', '', '영광', '', '', '', '', '', '', String(ym % 100) + '월', tot(Y)]);
-  aoa.push([...COLS['로드'].map(c => c[1]), '', ...COLS['영광'].map(c => c[1])]);
-  for (let i = 0; i < n; i++) aoa.push([...(L[i] ? rowVals(L[i], '로드') : Array(10).fill('')), '', ...(Y[i] ? rowVals(Y[i], '영광') : Array(11).fill(''))]);
-  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [6, 6, 8, 10, 34, 12, 8, 7, 9, 8, 2, 6, 6, 8, 10, 34, 12, 12, 8, 7, 9, 8].map(w => ({ wch: w }));
+  cell(0, 0, '로드'); cell(6, 0, pm + '월>'); cell(9, 0, '<' + m + '월');
+  cell(11, 0, '영광'); cell(18, 0, pm + '월>'); cell(21, 0, '<' + m + '월');
+  ws.I1 = { t: 'n', v: tot(L), f: 'SUM(I3:I232)-SUMIF(J2:J232,"착불",I2:I232)', z: '#,##0' };
+  ws.U1 = { t: 'n', v: tot(Y), f: 'SUM(U3:U232)-SUMIF(V2:V232,"착불",U2:U232)', z: '#,##0' };
+  COLS['로드'].forEach((c, i) => cell(i, 1, c[1])); COLS['영광'].forEach((c, i) => cell(11 + i, 1, c[1]));
+  const put = (rs, v, c0) => rs.forEach((r, ri) => COLS[v].forEach(([k], ci) => k === 'amt' ? cell(c0 + ci, ri + 2, r.amt || '', 'n') : cell(c0 + ci, ri + 2, r[k] || '')));
+  put(L, '로드', 0); put(Y, '영광', 11);
+  ws['!ref'] = 'A1:V' + Math.max(last, 2);
+  ws['!cols'] = [6, 6, 8, 10, 34, 12, 8, 7, 9, 8, 2, 6, 6, 8, 10, 34, 12, 12, 8, 7, 9, 8].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, (storeIn.value || '점포').slice(0, 28));
   XLSX.writeFile(wb, `배차정리_${storeIn.value}_${String(ym).slice(2, 4)}년${+String(ym).slice(4)}월.xlsx`);
 });
