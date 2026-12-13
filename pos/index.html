@@ -1755,7 +1755,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13f';
+const POS_BUILD = '2026-12-13g';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7346,7 +7346,6 @@ function renderGoalM() {
   if (rate !== null) say.push('남는 돈(매총율)은 <b>' + pct(rate) + '</b> — 매장 ' + (rN !== null ? pct(rN) : '-') + ', 외판 ' + (rO !== null ? pct(rO) : '-') + '입니다.');
   if (G) say.push(yy(ty) + ' 목표는 <b>' + W(G) + '</b>(' + gSrc + ')로, ' + yy(by) + '보다 <b>' + (gap >= 0 ? W(gap) + ' 더' : W(-gap) + ' 적게') + '</b>(' + chgTxt(grow) + ') 팔아야 합니다. 한 달 평균 <b>' + W(G / 12) + '</b>' + (bTot ? '(올해 ' + W(bTot / 12) + ')' : '') + '입니다.');
   else say.push(yy(ty) + ' 목표가 아직 없어요. 🎯 사업계획에 본사 파일을 올리거나 아래 칸에 목표 금액을 적어 주세요.');
-  if (ltsAmt) say.push('2년 이상 장기재고가 <b>' + W(ltsAmt) + '</b> 있습니다. 이걸 줄이는 것도 ' + yy(ty) + '의 숙제입니다.');
   if (memo.dir) say.push(yy(ty) + ' 방향: <b>' + esc(memo.dir) + '</b>');
   h += '<h3 class="ea-h">🎤 발표용 요약 (그대로 읽으세요)</h3><ol class="mt-say">' + say.map(s => '<li>' + s + '</li>').join('') + '</ol></div>';
 
@@ -7374,7 +7373,7 @@ function renderGoalM() {
   h += '<label class="muted" style="display:block;margin-top:8px">직접 적는 ' + yy(ty) + ' 목표 (원, 사업계획이 없을 때만 써요) <input id="gmGoal" inputmode="numeric" style="width:200px;margin-left:6px" value="' + (Number(memo.goal) > 0 ? Number(memo.goal) : '') + '"></label></div>';
 
   /* 3. 방향 · 실행 계획 (점장 작성) */
-  h += '<div class="card"><h2>3. ' + yy(ty) + ' 나아갈 방향 · 실행 계획</h2><p class="muted" style="margin-top:-4px">회의에서 말할 내용을 칸마다 짧게 적으세요. 흐린 글씨는 예시예요.' + (ltsAmt ? ' (참고: 2년 이상 장기재고 ' + W(ltsAmt) + ')' : '') + '</p>' +
+  h += '<div class="card"><h2>3. ' + yy(ty) + ' 나아갈 방향 · 실행 계획</h2><p class="muted" style="margin-top:-4px">회의에서 말할 내용을 칸마다 짧게 적으세요. 흐린 글씨는 예시예요.</p>' +
     GMT_F.map(([k, l, ph]) => '<div style="margin-top:10px"><b>' + l + '</b>' + (k === 'dir' ? '<input class="mt-memo gm-f" data-k="dir" style="min-height:0" maxlength="120" placeholder="' + esc(ph) + '" value="' + esc(memo.dir || '') + '">' : '<textarea class="mt-memo gm-f" data-k="' + k + '" maxlength="1500" placeholder="' + esc(ph) + '">' + esc(memo[k] || '') + '</textarea>') + '<div class="mt-pv"></div></div>').join('') +
     '<p style="margin-top:12px" class="mt-np"><button class="btn primary" id="gmSave" type="button">💾 저장</button> <span class="muted" id="gmMsg">' + (memo.at && memo.at.toDate ? '마지막 저장 ' + memo.at.toDate().toLocaleString('ko-KR') : '') + '</span></p></div>';
   el.innerHTML = h;
