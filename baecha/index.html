@@ -588,7 +588,7 @@
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
-const BUILD = '2026-12-13k';
+const BUILD = '2026-12-13l';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -853,6 +853,7 @@ function saveAll() {
     if (!real.length && !Object.keys(EDITS).length) localStorage.removeItem(SAVE_KEY);
     else localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), files: real.map(f => ({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(m => [+m.t, m.u, m.m]) })), edits: EDITS }));
     SAVED_AT = Date.now(); SAVE_FAIL = false;
+    if (navigator.storage && navigator.storage.persist && !saveAll.asked) { saveAll.asked = true; navigator.storage.persist().catch(() => { }); }
   } catch (e) { SAVE_FAIL = true; toast('⚠️ 저장 공간이 부족해 저장하지 못했어요. 엑셀을 먼저 받아 두세요'); }
 }
 function loadAll(quiet) {
@@ -860,7 +861,7 @@ function loadAll(quiet) {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d) return;
     (d.files || []).forEach(f => FILES.push({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(([t, u, m]) => ({ t: new Date(t), u, m })) }));
     Object.assign(EDITS, d.edits || {}); SAVED_AT = d.at || 0;
-    if (FILES.length && !quiet) { rebuild(); toast('💾 저장해 둔 배차 내역을 불러왔습니다'); }
+    if (FILES.length && !quiet) { VIEW_MODE = 'parse'; rebuild(); toast('💾 저장해 둔 배차 내역을 불러왔습니다'); }
   } catch (e) { }
 }
 const msgKey = m => Math.floor(+m.t / 6e4) + '|' + m.u + '|' + m.m;
