@@ -745,6 +745,15 @@ details summary { cursor: pointer; color: var(--ink2); font-size: .87em; margin-
 .why-i { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
 .why-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .why-a { font-weight: 800; white-space: nowrap; } .why-a.m { color: var(--bad-ink); } .why-a.p { color: var(--ok-ink); } .why-a small { font-weight: 500; color: var(--ink3); }
 .why-d { font-size: .86em; color: var(--ink2); margin-top: 4px; line-height: 1.5; } .why-e { font-size: .9em; margin-top: 4px; line-height: 1.5; } .why-x { font-size: .86em; margin-top: 4px; color: var(--s1); font-weight: 600; }
+.mga-m { position: fixed; inset: 0; z-index: 500; background: rgba(10,18,30,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.mga-b { background: var(--surface); color: var(--ink); border: 3px solid var(--bad-ink); border-radius: 18px; width: min(680px, 100%); max-height: 92vh; overflow: auto; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.mga-b h3 { margin: 0 0 6px; color: var(--bad-ink); font-size: 20px; }
+.mga-b p { margin: 0 0 10px; line-height: 1.55; }
+.mga-b textarea { width: 100%; box-sizing: border-box; min-height: 300px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 14px/1.55 ui-monospace, Menlo, monospace; background: var(--surface2); color: var(--ink); resize: vertical; }
+.mga-msg { min-height: 22px; margin: 8px 0 0; font-weight: 700; color: var(--ok-ink); }
+.mga-r { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.mga-r .btn { min-height: 46px; padding: 0 18px; font-size: 15px; }
+@media print { .mga-m { display: none !important; } }
 .mt-easy { background: var(--warn-bg); color: var(--ink); border-radius: 12px; padding: 10px 14px; margin: 12px 0 0; line-height: 1.65; word-break: keep-all; }
 .mt-say { margin: 0; padding-left: 1.4em; line-height: 1.85; word-break: keep-all; }
 .mt-say li { margin: 2px 0; }
@@ -1755,7 +1764,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13h';
+const POS_BUILD = '2026-12-13i';
 (function () {
   let shown = false;
   const check = async () => {
@@ -1916,6 +1925,8 @@ function salesAgg(headRow) {
   const hasInt = !aggMode && col['판매번호'] !== undefined && (col['상품코드'] !== undefined || col['바코드'] !== undefined) && col['판매수량'] !== undefined, intRows = [];
   // 🔟 10대 상품 추적용: 날짜 · 상품별 수량 · 매출 · 마진 · 영수증 (POS 원본일 때만, 저장은 묶음 단위로만)
   const hasProd = !aggMode && col['상품명'] !== undefined, prod = {};
+  // 🚨 매총율 이상 알림용: 판매번호(영수증)별 고객 · 담당자 · 상품 (POS 원본일 때만, 저장하지 않고 올린 화면에서만 씀)
+  const hasLn = !aggMode && col['판매번호'] !== undefined && col['상품명'] !== undefined, lnm = {};
   const get = (r, name) => { const k = col[name]; return k === undefined ? '' : r[k]; };
   const add = r => {
     if (!r || !r.length) return;
@@ -1982,6 +1993,15 @@ function salesAgg(headRow) {
       const tn = String(get(r, '판매번호') || '').trim(), kd = String(get(r, '거래형태') || '');
       if (tn && (kd ? /판매/.test(kd) : net > 0)) o2.tx.add(tn);
     }
+    if (hasLn) {
+      const tn = String(get(r, '판매번호') || '').trim();
+      if (tn) {
+        const t = lnm[tn] || (lnm[tn] = { d, tn, g, c: cleanText(get(r, '고객명'), 80), mg: cleanText(get(r, '담당자'), 40) || cleanText(get(r, '판매원'), 40), n: 0, r: 0, ps: {} });
+        t.n += net; t.r += mar;
+        const nm = cleanText(get(r, '상품명'), 80) || '(상품명 없음)', p0 = t.ps[nm] || (t.ps[nm] = { nm, q: 0, n: 0, r: 0 });
+        p0.q += Number(get(r, '판매수량')) || 0; p0.n += net; p0.r += mar;
+      }
+    }
     st.usedRows++; st.totalNet += net; st.byG[g] += net; st.dateSet[d] = 1;
   };
   const done = () => {
@@ -1999,7 +2019,7 @@ function salesAgg(headRow) {
           .filter(u => u.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
       });
     }
-    return { rows, stats: { prodByDay: hasProd ? prod : null, topByDay, rowsRead: st.rowsRead, usedRows: st.usedRows, totalNet: st.totalNet, byG: st.byG, unknown: st.unknown, badDate: st.badDate, dates, adjusted: st.adjusted, other: st.other, badNum: st.badNum, badSamples: st.badSamples, txByDay, txnByDay, txhByDay, intRows: hasInt ? intRows : null, payByDay: hasPay ? st.payByDay : null, mode: aggMode ? '백업/집계 CSV' : 'POS 원본' } };
+    return { rows, stats: { prodByDay: hasProd ? prod : null, txLines: hasLn ? Object.values(lnm) : null, topByDay, rowsRead: st.rowsRead, usedRows: st.usedRows, totalNet: st.totalNet, byG: st.byG, unknown: st.unknown, badDate: st.badDate, dates, adjusted: st.adjusted, other: st.other, badNum: st.badNum, badSamples: st.badSamples, txByDay, txnByDay, txhByDay, intRows: hasInt ? intRows : null, payByDay: hasPay ? st.payByDay : null, mode: aggMode ? '백업/집계 CSV' : 'POS 원본' } };
   };
   return { add, done };
 }
@@ -4475,7 +4495,7 @@ function makeJobs(sheets, name) {
     const p = aggregateRows(aoa); if (p.error) return [{ name, kind, error: p.error }];
     p.name = name; const ds = p.stats.dates;
     if (!p.stats.usedRows) return [{ name, kind, error: '등록할 수 있는 행이 없습니다' }];
-    return [{ name, kind, info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet), save: async () => { const r = await registerParsed(p); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } }];
+    return [{ name, kind, info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet), save: async () => { const r = await registerParsed(p); setTimeout(() => { try { mgaModal(mgaTxScan(p.stats.txLines)); } catch (e) { } }, 400); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } }];
   }
   if (kind === 'cons') {
     const p = consParse(aoa); if (p.error) return [{ name, kind, error: p.error }];
@@ -4539,7 +4559,7 @@ async function readMany(files) {
         const p = await streamSales(f, r => { const now = Date.now(); if (now - last > 500) { last = now; j.st = '읽는 중… ' + Math.round(r * 100) + '%'; draw(true); } });
         if (p.error) throw new Error(p.error);
         p.name = f.name; const ds = p.stats.dates;
-        Object.assign(j, { kind: 'sales', info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet) + (p.stats.other ? ' · 다른 지점 ' + p.stats.other.toLocaleString('ko-KR') + '줄 제외' : ''), save: async () => { const r = await registerParsed(p); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } });
+        Object.assign(j, { kind: 'sales', info: mdLabel(ds[0]) + ' ~ ' + mdLabel(ds[ds.length - 1]) + ' (' + ds.length + '일) · 순매출 ' + eok(p.stats.totalNet) + (p.stats.other ? ' · 다른 지점 ' + p.stats.other.toLocaleString('ko-KR') + '줄 제외' : ''), save: async () => { const r = await registerParsed(p); setTimeout(() => { try { mgaModal(mgaTxScan(p.stats.txLines)); } catch (e) { } }, 400); return (r.verify.match ? '검산 일치 · ' + r.removed.toLocaleString('ko-KR') + '행 교체' : '⚠️ 검산 불일치') + regDiffTxt(r.changes); } });
         j.st = '';
       } else {
         const made = makeJobs(await readSheets(f), f.name);
@@ -4715,6 +4735,7 @@ async function doRegister() {
     $('preview').innerHTML = '<div class="card"><div class="banner ' + (ok ? 'ok' : 'bad') + '"><b>' + (ok ? '등록 완료 · 검산 일치' : '검산 불일치 — 다시 올려 주세요') + '</b><br>올린 파일 합계 ' + won(v.fileNet) + '<br>저장된 합계 ' + won(v.savedNet) + (Math.round(v.fileNet) !== v.savedNet ? ' <small>(파일 금액에 소수점이 있어 줄마다 원 단위로 반올림한 차이 ' + won(v.savedNet - Math.round(v.fileNet)) + ')</small>' : '') + (ok ? '<br>날짜별 검산: ' + p.stats.dates.length + '일 모두 상세 자료·일별 합계가 1원까지 일치' : '<br>' + v.bad.slice(0, 10).map(esc).join('<br>')) + '<br>같은 날짜의 기존 데이터 ' + r.removed.toLocaleString('ko-KR') + '행을 교체했습니다' + (matched ? '<br>예정 매출 ' + matched + '건이 POS에 잡혀 자동 완료됐습니다' : '') + '</div>' +
       '<button class="btn primary" id="goAnalysis">홈에서 상세 분석 보기</button>' + regDiffHtml(r.changes) + '</div>' + mga + topCard(p.stats) + brief;
     if (mgaN) toast('🚨 매총율 이상 ' + mgaN + '건 — 아래 빨간 칸을 확인해 주세요');
+    try { mgaModal(mgaTxScan(p.stats.txLines)); } catch (e) { }
     $('goAnalysis').addEventListener('click', () => goHomeSec(lastYm, '상세 분석'));
     if ($('goTopTab')) $('goTopTab').addEventListener('click', () => showAdminTab('top'));
     S.parsed = null; fileIn.value = ''; $('upText').value = ''; S.logs = null; renderDataStatus();
@@ -8185,6 +8206,55 @@ function mgaHtml(list, title, more) {
     '<p class="muted" style="margin-top:-4px">아래 거래를 담당자에게 확인해 주세요. 원가 입력 실수 · 할인 과다 · 행사 손실일 수 있어요.</p>' +
     table(['날짜', '무엇', '어디 · 누구', '매출', '매총이익', '매총율', '확인할 점'], show.map(x => [mdLabel(x.d), '<b style="color:var(--' + (x.lv === 'bad' ? 'bad' : 'warn') + '-ink)">' + x.what + '</b>', esc(x.who), eok(x.v), '<span style="color:var(--' + (x.m < 0 ? 'bad-ink' : 'ink') + ')">' + eok(x.m) + '</span>', pct(x.m / x.v), x.why])) +
     (list.length > show.length ? '<p class="muted">… 외 ' + (list.length - show.length) + '건은 ⚠️ 마진 점검 탭에서 보세요.</p>' : '') + (more || '') + '</div>';
+}
+/* 올린 엑셀의 판매번호(영수증)별로 매총율이 이상한 판매를 찾아 → 업체명 · 담당자 · 상품 · 금액을 카톡에 바로 붙여 넣을 글로 만듦
+   (파일의 마지막 7일 치만 봄 — 몇 달 치를 한꺼번에 올릴 때 옛날 건이 쏟아지지 않게) */
+function mgaTxScan(lines) {
+  if (!lines || !lines.length) return [];
+  const ds = [...new Set(lines.map(t => t.d))].sort((a, b) => a - b).slice(-7), keep = new Set(ds);
+  return lines.filter(t => keep.has(t.d) && t.n > 0).map(t => {
+    const rr = t.r / t.n, aff = t.g === '외판' && (vcSJ(t.mg || '') || vcIsAff(t.c || ''));
+    let why = '';
+    if (t.r < 0 && t.n >= 30000) why = '마이너스 마진 (원가보다 싸게 팜)';
+    else if (t.n >= MGA.min && rr < MGA.low && !aff) why = '매총율 5% 미만';
+    else if (t.n >= MGA.min && rr > MGA.high) why = '매총율 70% 넘음 (원가 누락 의심)';
+    return why ? Object.assign({ why, rr }, t) : null;
+  }).filter(Boolean).sort((a, b) => a.d - b.d || String(a.mg).localeCompare(String(b.mg)) || a.r - b.r);
+}
+function mgaMsg(L) {
+  const by = {}; L.forEach(t => (by[t.d] = by[t.d] || []).push(t));
+  let s = '[매총율 확인 요청]\n';
+  Object.keys(by).sort().forEach(d => {
+    s += '\n■ ' + mdLabel(Number(d)) + '(' + DOWK[dowOf(Number(d))] + ')\n';
+    by[d].forEach((t, i) => {
+      const ps = Object.values(t.ps || {}).sort((a, b) => a.r - b.r);
+      s += (i + 1) + ') ' + (t.c || (t.g === '내판' ? '매장 손님' : '거래처 미기재')) + ' / 담당 ' + (t.mg || '미지정') + '\n';
+      s += '   판매번호 ' + t.tn + '\n';
+      ps.slice(0, 5).forEach(p => { s += '   - ' + p.nm + (p.q ? ' ' + (Math.round(p.q * 100) / 100).toLocaleString('ko-KR') + '개' : '') + ': 매출 ' + won(p.n) + ' / 마진 ' + won(p.r) + '\n'; });
+      if (ps.length > 5) s += '   - 외 ' + (ps.length - 5) + '개 상품\n';
+      s += '   → 합계 매출 ' + won(t.n) + ' / 마진 ' + won(t.r) + ' (' + pct(t.rr) + ') · ' + t.why + '\n';
+    });
+  });
+  return s + '\n원가 입력 · 할인 · 반품 처리가 맞는지 확인하고 알려 주세요.';
+}
+function mgaModal(L) {
+  if (!L || !L.length || document.querySelector('.mga-m')) return;
+  const txt = mgaMsg(L), m = document.createElement('div');
+  m.className = 'mga-m';
+  m.innerHTML = '<div class="mga-b" role="alertdialog" aria-modal="true"><h3>🚨 매총율이 이상한 판매 ' + L.length + '건</h3>' +
+    '<p>업체 · 담당자 · 상품을 정리했어요. <b>📋 복사하기</b>를 누르고 카톡에 붙여 넣어 담당자에게 보내세요. 글은 고쳐서 복사해도 돼요.</p>' +
+    '<textarea spellcheck="false"></textarea><div class="mga-msg" aria-live="polite"></div>' +
+    '<div class="mga-r"><button class="btn" type="button" data-x>닫기</button><button class="btn primary" type="button" data-cp>📋 복사하기</button></div></div>';
+  const ta = m.querySelector('textarea'), msg = m.querySelector('.mga-msg');
+  ta.value = txt; document.body.appendChild(m);
+  const ok = () => { msg.textContent = '✅ 복사했어요 — 카톡 대화창에 붙여 넣으세요 (PC: ⌘V / Ctrl+V · 폰: 길게 눌러 붙여넣기)'; };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(ta.value); ok(); }
+    catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); ok(); } catch (e2) { msg.textContent = '글을 길게 눌러 전체 선택한 뒤 복사해 주세요.'; } }
+  };
+  navigator.clipboard && navigator.clipboard.writeText(txt).then(ok).catch(() => { });   // 되면 바로 복사해 둠
+  m.querySelector('[data-cp]').addEventListener('click', copy);
+  m.querySelector('[data-x]').addEventListener('click', () => m.remove());
 }
 function mgaRecent(n) {
   const all = []; Object.keys(S.detail || {}).forEach(ym => Object.keys(S.detail[ym] || {}).forEach(dd => { if ((S.detail[ym][dd] || []).length) all.push(Number(ym) * 100 + Number(dd)); }));
