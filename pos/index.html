@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-14d';
+const POS_BUILD = '2026-12-14e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -10060,7 +10060,8 @@ function mtNextFc(N) {
     if (got({ d: Number(k.slice(1)) * 100 + 1, cust: x.n, amt: a })) return;
     manual.push({ d: Number(k.slice(1)) * 100 + 1, cust: x.n || '(이름 없음)', amt: a, memo: x.m || '', mgr: '', src: '예상 빗나감 (' + (Number(k.slice(5))) + '월 회의 자료)' });
   }));
-  const carry = hold.concat(manual).sort((a, b) => a.d - b.d);
+  /* ⏸ 보류 건은 예상 매출에 넣지 않음 (점장 결정 2026-12-14) — 회의 자료에 직접 적은 「예상 빗나감」 건만 넘어옴 */
+  const carry = manual.sort((a, b) => a.d - b.d);
   /* 60일 넘게 📅 예정 · ⏸ 보류로 남아 있는 건 (예상에는 안 넣고 정리하라고 알림) */
   const stale = plans.filter(p => (p.st === 'open' || p.st === 'hold') && p.d < addDaysInt(first, -60) && !got(p));
   const uncP = allP.filter(p => p.unc && (p.st === 'open' || p.st === 'hold') && p.d >= addDaysInt(first, -60) && p.d <= N * 100 + 31 && !got(p)).sort((a, b) => a.d - b.d);
