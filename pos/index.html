@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-14e';
+const POS_BUILD = '2026-12-14f';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2294,6 +2294,7 @@ async function loadBase(force) {
   S.loadedAt = Date.now(); S.loadedDay = todayInt();
   S.targets = {}; tSnap.forEach(s => { const x = s.data(); S.targets[Number(s.id)] = { total: x.total ?? null, n: x.n ?? null, o: x.o ?? null, gp: x.gp ?? null, gr: x.gr ?? null }; });
   const c = cSnap.exists() ? cSnap.data() : {};
+  S.noCost = Array.isArray(c.noCost) ? c.noCost.filter(x => x && Number(x.d) && x.c && Number(x.rate) >= 0) : [];
   S.settings = { holidays: Array.isArray(c.holidays) ? c.holidays.map(Number).filter(Boolean) : [], smsVat: c.smsVat === 'incl' ? 'incl' : 'excl', consTarget: Number(c.consTarget) > 0 ? Number(c.consTarget) : 28, consScope: c.consScope === 'all' ? 'all' : 'bath', consBasis: c.consBasis === 'cons' ? 'cons' : 'sale', workUrl: safeUrl(c.workUrl), sjNames: Array.isArray(c.sjNames) ? c.sjNames.map(v => String(v || '').replace(/\s+/g, '').slice(0, 20)).filter(Boolean) : [] };
 }
 async function loadSms(ym, force) {
@@ -2315,9 +2316,18 @@ async function loadDetail(force) {
     if (!S.daily) await loadBase();
     const sig = S.dailySig, snap = await getDocs(collection(db, C.detail)), D = {}, T = {};
     snap.forEach(s => { D[Number(s.id)] = s.data().days || {}; T[Number(s.id)] = s.data().top || {}; });
+    applyNoCost(D);
     S.detail = D; S.topCust = T; S.detailSig = sig; eaCache = {};   /* 상세가 새로 들어오면 매총 계산 다시 */
   })().finally(() => { detailP = null; });
   return detailP;
+}
+/* 원가 등록 전 매출 (예: 시공 건을 먼저 매출로 잡고 원가는 나중에 반품 · 재등록): 설정(pos_config/settings.noCost)에 적힌
+   날짜 · 거래처의 줄이 마진 90% 이상이면, 적어 둔 매총율로 마진을 바꿔서 모든 화면이 같은 숫자를 쓰게 함 */
+function applyNoCost(D) {
+  (S.noCost || []).forEach(x => {
+    const rows = ((D[ymOf(Number(x.d))] || {})[dayOf(Number(x.d))]) || [];
+    rows.forEach(r => { const n = Number(r.n) || 0; if (n > 0 && r.c && String(r.c).includes(x.c) && (Number(r.r) || 0) >= n * 0.9) { r.r = Math.round(n * Number(x.rate)); r.est = 1; } });
+  });
 }
 /* 화면으로 돌아오거나 새로고침 버튼: 작은 자료는 새로 받고, 상세 자료는 바뀌었을 때만 */
 function softInvalidate() { const d = S.detail, t = S.topCust, sg = S.detailSig; invalidate(); S.detail = d; S.topCust = t; S.detailSig = sg; }
