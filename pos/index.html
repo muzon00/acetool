@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-14a';
+const POS_BUILD = '2026-12-14b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3588,8 +3588,7 @@ function renderHome(d) {
   } else {
     k += kpi('현재 일평균', won(d.avgPerDay), '데이터가 있는 ' + d.daysWithData + '일 기준');
   }
-  const cE = closeEst(d, '기본'), cL = closeEst(d, '보수'), cH = closeEst(d, '낙관');
-  if (fb && cE) k += kpi('예상 마감(기본)', won(cE.total), (d.target ? '목표 대비 ' + pct(cE.rate) + ' · ' : '') + (cE.plan ? '외판 예정 ' + eok(cE.plan) + ' 반영 · ' : '') + '보수 ' + (cL ? eok(cL.total) : '-') + ' · 낙관 ' + (cH ? eok(cH.total) : '-'));
+  if (fb) k += '<div id="kpiFc" style="display:contents">' + fcKpiHtml(d) + '</div>';
   if (d.prev.same) { const r = (d.cum.total / d.prev.same - 1) * 100; k += kpi('전월 같은 기간 대비', (r >= 0 ? '+' : '−') + Math.abs(r).toFixed(1) + '%', '전월 같은 기간 ' + eok(d.prev.same)); }
   {
     const ly = d.ly, lyL = Math.floor(ly.ym / 100) + '년 ' + (ly.ym % 100) + '월';
@@ -3777,6 +3776,11 @@ function expMarHtml(d, det) {
     (lo && hi && fl && fh ? '<br><small class="muted">보수: 매출 ' + eok(fl.total) + ' · 마진 ' + eok(lo.mar) + ' (' + pct(lo.rate) + ') ~ 낙관: 매출 ' + eok(fh.total) + ' · 마진 ' + eok(hi.mar) + ' (' + pct(hi.rate) + ')</small>' : '') +
     '<br><small class="muted">' + (fb.plan ? '내판은 지금 추세, 외판은 남은 예정 매출 ' + eok(fb.plan) + '으로 잡은 예상 마감(위 목표 진행의 예상 마감과 같음)에' : '지금 추세의 예상 마감 매출에') + ' 이번 달 내판 · 외판 마진율을 그대로 적용한 값</small>';
 }
+/* 홈 「예상 마감(기본)」 칸 — 예정 목록 · 상세 자료가 다 온 뒤 다시 그려서 목표 진행 · 회의 자료와 같은 값으로 맞춤 */
+function fcKpiHtml(d) {
+  const cE = closeEst(d, '기본'), cL = closeEst(d, '보수'), cH = closeEst(d, '낙관');
+  return cE ? kpi('예상 마감(기본)', won(cE.total), (d.target ? '목표 대비 ' + pct(cE.rate) + ' · ' : '') + (cE.plan ? '외판 예정 ' + eok(cE.plan) + ' 반영 · ' : '') + '보수 ' + (cL ? eok(cL.total) : '-') + ' · 낙관 ' + (cH ? eok(cH.total) : '-')) : '';
+}
 /* 홈 화면의 관리자 전용 칸: 상세 분석 · 시공 분석 (보기 권한 계정에는 아예 그리지 않음, 서버 규칙으로도 막힘) */
 async function homeAdminParts(d) {
   try {
@@ -3787,6 +3791,7 @@ async function homeAdminParts(d) {
     try { const L = mgaScan(mgaRecent(7), null), nb = L.filter(x => x.lv === 'bad').length; if (L.length) { $('hDetail').insertAdjacentHTML('afterbegin', '<div class="banner bad" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>🚨 <b>최근 7일 매총율 이상 ' + L.length + '건</b>' + (nb ? ' · 마이너스 마진 ' + nb + '건' : '') + ' — 담당자에게 확인해 주세요.</span><button class="btn sm" type="button" id="mgaHome">⚠️ 자세히 보기</button></div>'); const b = $('mgaHome'); if (b) b.onclick = () => { location.hash = '#admin/margin'; }; } } catch (e) { }
     // 예정 목록 · 상세 자료가 다 온 뒤 목표 진행 칸을 다시 그려서 예상 마감을 마감 회의와 같은 값으로 맞춤
     try { const gc = document.querySelector('#homeBody .card.cockpit'); if (gc) { const w = document.createElement('div'); w.innerHTML = goalCard(d); if (w.firstElementChild) gc.replaceWith(w.firstElementChild); } } catch (e) { }
+    try { const kf = $('kpiFc'); if (kf) kf.innerHTML = fcKpiHtml(d); const cc = $('chCum'); if (cc && S.chartW) { const c1 = chartCum(d, S.chartW); cc.innerHTML = c1.html; if (c1.bind) c1.bind(); } } catch (e) { }
     // 목표 진행 칸: 현재 마진 금액 · 마진율 (상세 자료의 순매출 기준)
     const marT = det.mar.n + det.mar.o, netT = det.net.n + det.net.o, gm = document.querySelector('#homeBody .gmar');
     if (gm && netT) { gm.innerHTML = '현재 마진 <b>' + won(marT) + '</b> · 마진율 <b>' + pct(marT / netT) + '</b>' + expMarHtml(d, det); gm.classList.remove('hide'); }
