@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-13j';
+const POS_BUILD = '2026-12-14a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -3019,7 +3019,8 @@ function chartCum(d, W) {
   for (let i = 0; i < d.dim; i++) { if (i < d.lastDay) { run += d.daily[i].n + d.daily[i].o; cumA.push(run); } else cumA.push(null); }
   const prevCum = []; let pr = 0, hasPrev = false;
   for (let i = 0; i < Math.min(d.dim, d.prevDays.length); i++) { const v = d.prevDays[i]; if (v !== null) { pr += v; hasPrev = true; } prevCum.push(pr); }
-  const fcT = d.forecast && d.forecast['기본'] ? d.forecast['기본'].total : null;
+  /* 예상선 끝 = 홈 「예상 마감(기본)」 · 회의 자료와 같은 값 (외판은 확정 예정 매출 기준) */
+  const cEc = d.forecast && d.forecast['기본'] ? closeEst(d, '기본') : null, fcT = cEc ? cEc.total : null;
   const max = niceMax(Math.max(d.target || 0, fcT || 0, run, hasPrev ? pr : 0) * 1.06 || 1);
   const X = day => L + pw * (day - 1) / Math.max(1, d.dim - 1), Y = v => yb - ph * v / max;
   let s = svgOpen(W, H) + yGrid(L, L + pw, T, yb, max, 4);
