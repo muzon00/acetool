@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-14c';
+const POS_BUILD = '2026-12-14d';
 (function () {
   let shown = false;
   const check = async () => {
@@ -9597,7 +9597,7 @@ function vcPmCard(ym, T, FX) {
   const W = mtWon, v = ((VC.gm || {})['c' + ym]) || {}, amt = Number(v.amt) || 0, rate = Number(v.rate) || 0, Mm = (ym % 100) + '월';
   const fT = FX && FX.firm ? FX.firm.tot : null;
   const say = amt ? [Mm + ' 목표는 <b>' + W(T) + '</b>이고, 일산점이 할 수 있는 <b>예상 마감은 ' + W(amt) + '</b>' + (rate ? ' · 매총율 <b>' + (rate * 100).toFixed(1) + '%</b>(매총이익 약 ' + W(amt * rate) + ')' : '') + '입니다.',
-      (fT !== null ? '지금 흐름 예상(확정 기준) ' + W(fT) + '에서 <b>' + W(Math.max(0, amt - fT)) + '</b>를 남은 영업일에 더 채워야 합니다. ' : '') + (T ? '목표까지는 예상 마감보다 ' + W(Math.max(0, T - amt)) + ' 더 필요합니다.' : '')] : [];
+      (fT !== null ? '지금 흐름 예상(확정 기준) ' + W(fT) + '에서 <b>' + W(Math.max(0, amt - fT)) + '</b>을 남은 영업일에 더 채워야 합니다. ' : '') + (T ? '목표까지는 예상 마감보다 ' + W(Math.max(0, T - amt)) + ' 더 필요합니다.' : '')] : [];
   return '<div class="card" id="vcPm"><h2>🎯 ' + Mm + ' 예상 마감 (회의에서 말할 금액)</h2>' +
     '<p class="muted" style="margin-top:-4px">목표(본사)는 그대로 두고, 일산점이 할 수 있다고 말한 금액을 적어 두는 칸이에요. 회의 자료 · 발표 대본도 이 숫자에 맞춰요.</p>' +
     (amt ? '<div class="vc-say"><div class="vc-say-h">💬 이렇게 말하세요</div><ul>' + say.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' : '') +
