@@ -618,8 +618,8 @@ svg.chart { width: 100%; height: auto; display: block; }
 .bp-h th { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 700; color: var(--ink); border-right: 1px solid var(--line); min-width: 92px; }
 .bp-h tr.hd td, .bp-h tr.hd th { background: var(--surface2); color: var(--ink2); font-weight: 700; text-align: center; }
 .bp-h tr.key td, .bp-h tr.key th { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
-.bp-h tr.sub th { font-weight: 400; color: var(--ink2); font-size: .95em; padding-left: 14px; }
-.bp-h tr.sub td { color: var(--ink2); font-size: .95em; }
+.bp-h tr.sub th { font-weight: 400; color: var(--ink2); font-size: max(var(--fmin), .95em); padding-left: 14px; }
+.bp-h tr.sub td { color: var(--ink2); font-size: max(var(--fmin), .95em); }
 .bp-h tr.gap td, .bp-h tr.gap th { border-top: 2px solid var(--line); }
 .bp-h td.sum { background: var(--surface2); font-weight: 700; border-left: 1px solid var(--line); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
@@ -1129,6 +1129,9 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
 @media print { .card.cockpit { --surface: #fff; --surface2: #f7f8fa; --ink: #111827; --ink2: #4b5563; --ink3: #6b7280; --line: #e5e7eb; --grid: #eef0f3; background: #fff !important; box-shadow: none !important; color: #111827; } .card.cockpit .ck-k { background: #fff; border-color: #e5e7eb; } .ck-kv { color: #111827; } .hm-brief { background: #fff !important; color: #111827; border: 1px solid #e5e7eb; } }
 /* ===== 보기 · 누르기 편하게 (2026-12-16 점검) ===== */
 @media print { :root { --fmin: 0px; } }
+small { font-size: max(var(--fmin), .833em); }
+#trTable { overflow-x: auto; }
+@media screen and (max-width: 640px) { .wk-df th, .wk-df td { white-space: normal !important; } .ar-row .arbar { grid-column: 2 / 5; grid-row: 2; } }
 @media screen { [data-theme="night"] .punc.psj { color: #c4b5fd; } }
 .td-li button.del { min-width: 32px; min-height: 32px; margin: -4px -6px -4px 0; }
 .punc { min-height: 26px; } .punc input[type=checkbox] { width: 20px; height: 20px; flex: none; }
@@ -1778,7 +1781,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-16c';
+const POS_BUILD = '2026-12-16d';
 (function () {
   let shown = false;
   const check = async () => {
