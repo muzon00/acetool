@@ -220,7 +220,7 @@ body.wideq .wrap { max-width: 1530px; }
 .xs input, .xs textarea { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; background: transparent; padding: 3px 5px; font: inherit; color: #000; }
 .xs input:focus, .xs textarea:focus { outline: 2px solid #1f7a4d; outline-offset: -2px; background: #f0fbf4; }
 .xs input.c { text-align: center; } .xs input.r { text-align: right; }
-.xs textarea[data-l] { display: block; height: 27px; padding: 5px; line-height: 1.35; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; } .xs textarea.c { text-align: center; }
+.xs textarea[data-l] { display: block; height: 27px; padding: 5px; line-height: 1.35; resize: none; overflow: hidden; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; } .xs textarea.c { text-align: center; }
 .xs textarea.bad { background: #fdecee; outline: 2px solid var(--bad); outline-offset: -2px; }
 .xs input.auto { color: #1b64da; font-weight: 700; }
 .xs input.bad { background: #fdecee; outline: 2px solid var(--bad); outline-offset: -2px; }
@@ -266,7 +266,7 @@ body.wideq .wrap { max-width: 1530px; }
 
 /* 홈센터 견적서 미리보기 (인쇄 모양) */
 #qDocWrap { overflow-x: auto; }
-.hdoc { width: 780px; max-width: none; margin: 0 auto; background: #fff; color: #000; padding: 22px 24px; border: 1px solid var(--line); font-size: 12px; line-height: 1.4; font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Pretendard Variable", sans-serif; }
+.hdoc { width: 780px; max-width: none; margin: 0 auto; background: #fff; color: #000; text-rendering: geometricPrecision; padding: 22px 24px; border: 1px solid var(--line); font-size: 12px; line-height: 1.4; font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Pretendard Variable", sans-serif; }
 .hdoc .qhd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-bottom: 14px; }
 .hdoc .logo { font-size: 22px; font-weight: 900; font-style: italic; letter-spacing: -.02em; } .hdoc .logo b { color: #d71920; } .hdoc .logo i { font-style: italic; font-weight: 800; font-size: 18px; }
 .hdoc h1 { margin: 0; font-size: 30px; letter-spacing: .6em; padding-left: .6em; text-align: center; }
@@ -286,7 +286,7 @@ body.wideq .wrap { max-width: 1530px; }
 .hdoc .amtline span { margin-left: 14px; }
 .hdoc .qitems { margin-top: 6px; border: 2px solid #000; }
 .hdoc .qitems th { background: #f2f2f2; font-size: 11.5px; } .hdoc .qitems th.y { background: #fff36b; }
-.hdoc .qitems td:nth-child(2) { overflow-wrap: anywhere; }
+.hdoc .qitems td:nth-child(2) { word-break: keep-all; overflow-wrap: anywhere; }
 .hdoc .qitems td { height: 22px; font-variant-numeric: tabular-nums; }
 .hdoc .r { text-align: right; } .hdoc .c { text-align: center; }
 .hdoc .qitems .sum td, .hdoc .qitems .sum th { background: #dce6f1; font-weight: 800; border-top: 2px solid #000; }
@@ -366,7 +366,7 @@ body.pvopen { overflow: hidden; }
 @media print { .pvov { display: none !important; } }
 @media print { body.print2 #tPrint { display: block; visibility: visible; position: absolute; left: 0; top: 0; width: 100%; } body.print2 #tPrint * { visibility: visible; } body.print2 #tPrint .hdoc { border: 0; padding: 0; width: 100%; } }
 /* 기업용 견적서 양식 */
-.cdoc { width: 820px; background: #fff; color: #000; padding: 18px 20px; border: 1px solid var(--line); font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Pretendard Variable", sans-serif; font-size: 12px; line-height: 1.35; margin: 0 auto; }
+.cdoc { width: 820px; background: #fff; color: #000; text-rendering: geometricPrecision; padding: 18px 20px; border: 1px solid var(--line); font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Pretendard Variable", sans-serif; font-size: 12px; line-height: 1.35; margin: 0 auto; }
 .cdoc table { width: 100%; border-collapse: collapse; }
 .cdoc th, .cdoc td { border: 1px solid #000; padding: 3px 5px; height: 24px; }
 .cdoc th { font-weight: 600; background: #fff; text-align: center; }
@@ -421,7 +421,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16c';
+const BUILD = '2026-12-16d';
 (function () {
   let busy = false;
   async function check() {
@@ -871,6 +871,32 @@ function fitCells(box, one) {
   // 숨어 있던 화면이 열리거나 폭이 바뀌면 다시 맞춤
   if (window.ResizeObserver) new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; if (w) fitCells(box); } }).observe(box);
 });
+/* 사진 · PDF 만들기 직전: 화면에서 두 줄 이상으로 나뉜 글을 보이는 줄 그대로 한 줄씩 끊어 둠.
+   (그림 만드는 도구가 줄이 바뀌는 자리의 낱말을 윗줄에 겹쳐 그리는 문제를 막음) */
+function splitLines(el) {
+  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.trim()) nodes.push(w.currentNode);
+  const rg = document.createRange();
+  const jobs = nodes.map(nd => {
+    const cs = getComputedStyle(nd.parentElement), t = nd.data, pre = /^pre/.test(cs.whiteSpace); if (cs.writingMode !== 'horizontal-tb') return null;
+    const L = ['']; let mid = null, i = 0;
+    for (const ch of t) {
+      const n = ch.length;
+      if (pre && ch === '\n') { L.push(''); mid = null; i += n; continue; }
+      if (ch.trim()) {
+        rg.setStart(nd, i); rg.setEnd(nd, i + n); const bs = [...rg.getClientRects()].filter(x => x.width > 0), b = bs[bs.length - 1] || rg.getBoundingClientRect(), m = b.top + b.height / 2;
+        if (mid !== null && m - mid > b.height / 2) L.push('');
+        mid = m;
+      }
+      L[L.length - 1] += ch; i += n;
+    }
+    return L.length > 1 ? { nd, L, pre } : null;
+  }).filter(Boolean);
+  jobs.forEach(({ nd, L, pre }) => {
+    const x = document.createElement('nobr'); if (pre) x.style.whiteSpace = 'pre';
+    L.forEach((s, k) => { if (k) x.appendChild(document.createElement('br')); x.appendChild(document.createTextNode(pre ? s.replace(/\s+$/, '') : s.replace(k ? /^\s+/ : /^$/, '').replace(k < L.length - 1 ? /\s+$/ : /^$/, ''))); });
+    nd.replaceWith(x);
+  });
+}
 const HOME = (() => {
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const blankLine = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', a: '', m: '' });
@@ -1015,7 +1041,7 @@ function docHtml(T) {
     '<div class="qtop"><div class="l"><div class="to">' + esc(Q.to || '(받는 분)') + '</div>' + kv(L.d + ' :', ds) + kv('현장명 :', Q.site) + kv('담당자 :', Q.cman) + kv('연락처 :', Q.ctel) + '<div class="say">' + L.say + '</div></div>' +
     '<table><tr><th>사업자번호</th><td>' + esc(SUP.biz) + '</td></tr><tr><th>상호 (법인명)</th><td>' + esc(SUP.name) + (SUP.seal ? '<img class="seal" src="' + SUP.seal + '" alt="직인">' : '') + '</td></tr><tr><th>사업장 주소</th><td>' + esc(SUP.addr) + '</td></tr><tr><th>담 당 자</th><td>' + esc(SUP.mgr) + '</td></tr><tr><th>전화번호</th><td>' + esc(SUP.tel) + '</td></tr><tr><th>F A X</th><td>' + esc(SUP.fax) + '</td></tr><tr><th>E-MAIL</th><td>' + esc(SUP.email) + '</td></tr></table></div>' +
     '<div class="amtline">금 &nbsp; 액 &nbsp; : <span>일금 ' + hangulWon(T.total) + '원정</span> <span>(₩' + won(T.total) + '/부가세 포함)</span></div>' +
-    '<table class="qitems"><tr><th style="width:70px">상품코드</th><th>제품명</th><th style="width:64px">브랜드</th><th style="width:74px">규격</th><th style="width:66px">단가<small>(vat별도)</small></th><th style="width:44px">수량</th><th class="y" style="width:78px">금액(vat 별도)</th><th class="y" style="width:78px">금액(vat 포함)</th><th style="width:112px">비고</th></tr>' + rows.join('') +
+    '<table class="qitems"><tr><th style="width:70px">상품코드</th><th>제품명</th><th style="width:64px">브랜드</th><th style="width:74px">규격</th><th style="width:66px">단가<br><small>(vat별도)</small></th><th style="width:44px">수량</th><th class="y" style="width:78px">금액<br>(vat 별도)</th><th class="y" style="width:78px">금액<br>(vat 포함)</th><th style="width:112px">비고</th></tr>' + rows.join('') +
     '<tr class="sum"><th colspan="6">합 &nbsp; &nbsp; 계</th><td class="r">' + won(T.supply) + '</td><td class="r">' + won(T.total) + '</td><td></td></tr></table>' +
     '<div class="memo"><span>비고</span><span>' + esc(memo) + '</span></div></div>';
 }
@@ -1108,7 +1134,7 @@ async function docCanvas(T) {
   box.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff;';
   box.innerHTML = docHtml(T); document.body.appendChild(box);
   const el = box.firstElementChild; el.style.border = '0';
-  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; return await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: false }); }
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; splitLines(el); return await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: false }); }
   finally { box.remove(); }
 }
 const canvasPng = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('사진을 만들지 못했어요.')), 'image/png'));
@@ -1375,7 +1401,7 @@ const TWO = (() => {
       '<div class="qtop"><div class="l"><div class="to">' + esc(D.to || '(받는 분)') + '</div>' + kv(L.d + ' :', ds) + kv('현장명 :', D.site) + kv('담당자 :', D.cman) + kv('연락처 :', D.ctel) + '<div class="say">' + L.say + '</div></div>' +
       '<table><tr><th>사업자번호</th><td>' + esc(S.biz) + '</td></tr><tr><th>상호 (법인명)</th><td>' + esc(S.name) + (w === 1 && S.seal ? '<img class="seal" src="' + S.seal + '" alt="직인">' : '') + '</td></tr><tr><th>사업장 주소</th><td>' + esc(S.addr) + '</td></tr><tr><th>담 당 자</th><td>' + esc(S.mgr) + '</td></tr><tr><th>전화번호</th><td>' + esc(S.tel) + '</td></tr><tr><th>F A X</th><td>' + esc(S.fax) + '</td></tr><tr><th>E-MAIL</th><td>' + esc(S.email) + '</td></tr></table></div>' +
       '<div class="amtline">금 &nbsp; 액 &nbsp; : <span>일금 ' + hangulWon(tot) + '원정</span> <span>(₩' + won(tot) + '/부가세 포함)</span></div>' +
-      '<table class="qitems"><tr><th style="width:70px">상품코드</th><th>제품명</th><th style="width:64px">브랜드</th><th style="width:74px">규격</th><th style="width:66px">단가<small>(vat별도)</small></th><th style="width:44px">수량</th><th class="y" style="width:78px">금액(vat 별도)</th><th class="y" style="width:78px">금액(vat 포함)</th><th style="width:112px">비고</th></tr>' + rows.join('') +
+      '<table class="qitems"><tr><th style="width:70px">상품코드</th><th>제품명</th><th style="width:64px">브랜드</th><th style="width:74px">규격</th><th style="width:66px">단가<br><small>(vat별도)</small></th><th style="width:44px">수량</th><th class="y" style="width:78px">금액<br>(vat 별도)</th><th class="y" style="width:78px">금액<br>(vat 포함)</th><th style="width:112px">비고</th></tr>' + rows.join('') +
       '<tr class="sum"><th colspan="6">합 &nbsp; &nbsp; 계</th><td class="r">' + won(sup) + '</td><td class="r">' + won(tot) + '</td><td></td></tr></table>' +
       '<div class="memo"><span>비고</span><span>' + esc(D.memo) + '</span></div></div>';
   }
@@ -1426,7 +1452,7 @@ const TWO = (() => {
     await lib('vendor/html2canvas.min.js?v=1.4.1', () => window.html2canvas);
     const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-12000px;top:0;width:820px;background:#fff;'; box.innerHTML = docHtml(w, O); document.body.appendChild(box);
     const el = box.firstElementChild; el.style.border = '0';
-    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; return await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false }); } finally { box.remove(); }
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; splitLines(el); return await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false }); } finally { box.remove(); }
   }
   const toPng = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('사진을 만들지 못했어요.')), 'image/png'));
   async function toPdf(c, w) {
