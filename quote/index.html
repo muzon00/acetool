@@ -220,6 +220,8 @@ body.wideq .wrap { max-width: 1530px; }
 .xs input, .xs textarea { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; background: transparent; padding: 3px 5px; font: inherit; color: #000; }
 .xs input:focus, .xs textarea:focus { outline: 2px solid #1f7a4d; outline-offset: -2px; background: #f0fbf4; }
 .xs input.c { text-align: center; } .xs input.r { text-align: right; }
+.xs textarea[data-l] { display: block; height: 27px; padding: 5px; line-height: 1.35; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; } .xs textarea.c { text-align: center; }
+.xs textarea.bad { background: #fdecee; outline: 2px solid var(--bad); outline-offset: -2px; }
 .xs input.auto { color: #1b64da; font-weight: 700; }
 .xs input.bad { background: #fdecee; outline: 2px solid var(--bad); outline-offset: -2px; }
 .xs .cv { display: block; padding: 3px 6px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
@@ -284,6 +286,7 @@ body.wideq .wrap { max-width: 1530px; }
 .hdoc .amtline span { margin-left: 14px; }
 .hdoc .qitems { margin-top: 6px; border: 2px solid #000; }
 .hdoc .qitems th { background: #f2f2f2; font-size: 11.5px; } .hdoc .qitems th.y { background: #fff36b; }
+.hdoc .qitems td:nth-child(2) { overflow-wrap: anywhere; }
 .hdoc .qitems td { height: 22px; font-variant-numeric: tabular-nums; }
 .hdoc .r { text-align: right; } .hdoc .c { text-align: center; }
 .hdoc .qitems .sum td, .hdoc .qitems .sum th { background: #dce6f1; font-weight: 800; border-top: 2px solid #000; }
@@ -418,7 +421,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16a';
+const BUILD = '2026-12-16b';
 (function () {
   let busy = false;
   async function check() {
@@ -850,6 +853,24 @@ function staleCheck(m) {
   });
   document.body.appendChild(el);
 }
+/* 글자가 긴 칸(제품명 · 규격 …): 칸 폭에 맞춰 줄을 바꾸고 칸 높이를 늘려 끝까지 보이게 */
+const LONGK = ['code', 'n', 'br', 'sp', 'm'];
+const longCell = (k, cls) => '<textarea rows="1" class="' + cls + '" data-l="' + k + '" maxlength="120"></textarea>';
+function fitCells(box, one) {
+  const L = one ? [one] : [...box.querySelectorAll('textarea[data-l]')];
+  L.forEach(x => { x.style.height = '0'; });
+  L.map(x => Math.max(27, x.scrollHeight)).forEach((h, i) => { L[i].style.height = h + 'px'; });
+}
+['hQSheet', 'tSheet'].forEach(id => {
+  const box = $(id); let w = 0;
+  box.addEventListener('input', e => {
+    const t = e.target; if (t.tagName !== 'TEXTAREA' || !t.dataset.l) return;
+    if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/[\r\n]+$/, '').replace(/[\r\n]+/g, ' ');   // 한 칸 안에서는 줄을 나누지 않음
+    fitCells(box, t);
+  }, true);
+  // 숨어 있던 화면이 열리거나 폭이 바뀌면 다시 맞춤
+  if (window.ResizeObserver) new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; if (w) fitCells(box); } }).observe(box);
+});
 const HOME = (() => {
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const blankLine = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', a: '', m: '' });
@@ -937,7 +958,7 @@ function renderSheet() {
   h += '<tr><td colspan="9"><div class="amt" id="hXAmt"></div></td>' + RG + '</tr>';
   h += '<tr><th class="L">NO</th><th class="L">제품명</th><th class="L">브랜드</th><th class="L">규격</th><th class="L">단가<br><small>(vat별도)</small></th><th class="L">수량</th><th class="L y">금액<br>(vat 별도)</th><th class="L y">금액<br>(vat 포함)</th><th class="L">비고</th><td class="G"></td>' +
     '<th class="R">단가<br>(vat포함)</th><th class="R">매입단가</th><th class="R" title="내가 정한 마진율. 비우면 위의 기본 마진율">정한<br>마진율 %</th><th class="R">매입단가<br>×수량</th><th class="R">마진</th><th class="R" title="단가를 10원 단위로 올린 뒤 실제로 남는 마진율">실제<br>마진율</th><td class="G"></td></tr>';
-  const ci = (k, cls, im) => '<input type="text" class="' + cls + '" data-l="' + k + '"' + (im ? ' inputmode="' + im + '"' : '') + ' maxlength="60">';
+  const ci = (k, cls, im) => LONGK.includes(k) ? longCell(k, cls) : '<input type="text" class="' + cls + '" data-l="' + k + '"' + (im ? ' inputmode="' + im + '"' : '') + ' maxlength="60">';
   Q.lines.forEach((l, i) => {
     h += '<tr data-i="' + i + '"><td class="L">' + ci('code', 'c') + '</td><td class="L">' + ci('n', 'c') + '</td><td class="L">' + ci('br', 'c') + '</td><td class="L">' + ci('sp', 'c') + '</td><td class="L">' + ci('p', 'r', 'numeric') + '</td><td class="L">' + ci('q', 'c', 'decimal') + '</td>' +
       '<td class="L">' + ci('a', 'r', 'numeric') + '</td><td class="L"><span class="cv" data-c="incl"></span></td><td class="L">' + ci('m', 'c') + '</td><td class="G"></td>' +
@@ -950,6 +971,7 @@ function renderSheet() {
   $('hQSheet').querySelectorAll('[data-hq]').forEach(x => { x.value = Q[x.dataset.hq] || ''; });
   $('hQSheet').querySelectorAll('[data-hs]').forEach(x => { x.value = SUP[x.dataset.hs] || ''; });
   $('hQSheet').querySelectorAll('tr[data-i]').forEach(tr => { const l = Q.lines[+tr.dataset.i]; tr.querySelectorAll('[data-l]').forEach(x => { if (x.dataset.l !== 'p' && x.dataset.l !== 'a') x.value = l[x.dataset.l] == null ? '' : l[x.dataset.l]; }); });
+  fitCells($('hQSheet'));
   renderTotals();
 }
 function renderTotals() {
@@ -1285,7 +1307,7 @@ const TWO = (() => {
     let h = '<table class="xs" style="width:' + W + 'px"><colgroup>' + C.map(d => '<col style="width:' + d[2] + 'px">').join('') + '<col style="width:34px"></colgroup>';
     h += '<tr>' + C.map(d => '<th class="' + d[3].replace('L', 'L').replace(/^R$/, 'R') + '">' + d[1] + '</th>').join('') + '<td class="G"></td></tr>';
     T.lines.forEach((l, i) => {
-      h += '<tr data-i="' + i + '">' + C.map(d => '<td class="' + (d[3].startsWith('R') ? 'R' : 'L') + '">' + (d[4] === 'in' ? '<input type="text" class="' + d[5] + '" data-l="' + d[0] + '"' + (d[6] ? ' inputmode="' + d[6] + '"' : '') + ' maxlength="60">' : '<span class="cv" data-c="' + d[0] + '"></span>') + '</td>').join('') +
+      h += '<tr data-i="' + i + '">' + C.map(d => '<td class="' + (d[3].startsWith('R') ? 'R' : 'L') + '">' + (d[4] === 'in' ? LONGK.includes(d[0]) ? longCell(d[0], d[5]) : '<input type="text" class="' + d[5] + '" data-l="' + d[0] + '"' + (d[6] ? ' inputmode="' + d[6] + '"' : '') + ' maxlength="60">' : '<span class="cv" data-c="' + d[0] + '"></span>') + '</td>').join('') +
         '<td class="G">' + (pick ? '<input type="checkbox" class="pk" data-pk="' + i + '"' + (pick.has(i) ? ' checked' : '') + ' aria-label="' + (i + 1) + '번 줄 고르기">' : '<button class="del" data-ldel="' + i + '" aria-label="' + (i + 1) + '번 줄 지우기">✕</button>') + '</td></tr>';
     });
     if (T.detail) h += '<tr class="sum">' + C.map((d, k) => k === 0 ? '<th class="L">합계</th>' : '<td class="' + (d[3].startsWith('R') ? 'R' : 'L') + '"><span class="cv" id="tS_' + d[0] + '"></span></td>').join('') + '<td class="G"></td></tr>';
@@ -1294,6 +1316,7 @@ const TWO = (() => {
     if (pick) $('tSheet').querySelectorAll('tr[data-i]').forEach(tr => tr.classList.toggle('picked', pick.has(+tr.dataset.i)));
     pickBar();
     $('tSheet').querySelectorAll('tr[data-i]').forEach(tr => { const l = T.lines[+tr.dataset.i]; tr.querySelectorAll('[data-l]').forEach(x => { if (x.dataset.l !== 'p1' && x.dataset.l !== 'p2') x.value = l[x.dataset.l] == null ? '' : l[x.dataset.l]; }); });
+    fitCells($('tSheet'));
     $('tDetail').checked = !!T.detail;
     update();
   }
