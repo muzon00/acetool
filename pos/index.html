@@ -601,6 +601,7 @@ svg.chart { width: 100%; height: auto; display: block; }
 .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 28px 16px; text-align: center; color: var(--ink2); cursor: pointer; background: var(--surface2); }
 .upslots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .upslots .slot.s-plan { border-color: #e7b6b8; } .upslots .slot.s-plan b { color: #b3141a; }
+.upslots .slot.s-stock { border-color: #9ccbb0; } .upslots .slot.s-stock b { color: var(--ok-ink); }
 .upslots .slot.s-int { border-color: #9fb8d6; background: #f3f7fc; } .upslots .slot.s-int b { color: #1d3557; }
 @media (max-width: 760px) { .upslots { grid-template-columns: 1fr 1fr; } }
 .upslots .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px; text-align: center; cursor: pointer; }
@@ -1243,6 +1244,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
         <button class="pill" data-tab="top">🏆 고객 TOP3</button>
         <button class="pill" data-tab="sga">판관비·BEP</button>
         <button class="pill" data-tab="p10">🔟 10대 상품</button>
+        <button class="pill" data-tab="stk">🏬 일산점 재고</button>
         <button class="pill" data-tab="lts">📦 장기재고</button>
         <span class="tgrp">🗓 회의</span>
         <button class="pill" data-tab="goal">🏁 월 목표 회의</button>
@@ -1303,6 +1305,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
           <div class="drop slot s-ar" data-slot="ar" tabindex="0" role="button"><span class="si">💳</span><b>채권 연령</b><small>채권연령 관리<br>(거래처명 · 잔액)</small></div>
           <div class="drop slot s-ref" data-slot="ref" tabindex="0" role="button"><span class="si">📚</span><b>본사 참고자료</b><small>일레포트(.xlsb) · 매출 유형별<br>· PB 실적 · Master 회원 명단</small></div>
           <div class="drop slot s-plan" data-slot="plan" tabindex="0" role="button"><span class="si">🎯</span><b>본사 사업계획</b><small>20XX_사업계획_점포.xlsx<br>(연간 · 월별 목표) → 🎯 사업계획 탭</small></div>
+          <div class="drop slot s-stock" data-slot="stock" tabindex="0" role="button"><span class="si">🏬</span><b>일산점 재고 (매장 전체)</b><small>LOC 재고조회 전체 · 수불현황<br>(상품코드 · 재고금액 · 총수량) → 🏬 일산점 재고</small></div>
           <label class="drop slot s-int" for="intStockFile" tabindex="0" role="button" title="인테리어 상담 견적의 재고로 바뀌어요"><span class="si">📦</span><b>인테리어 재고</b><small>LOC 재고조회<br>(상품코드 · 재고수량) → 인테리어 견적</small></label>
           <input type="file" id="file" class="hide" accept=".xlsx,.xlsb,.xls,.csv" multiple>
         </div>
@@ -1404,6 +1407,7 @@ html[data-theme] .topbar .btn.ghost:hover { background: rgba(255, 255, 255, .08)
     </div>
 
     <div id="a-p10" class="hide"></div>
+    <div id="a-stk" class="hide"></div>
     <div id="a-lts" class="hide"></div>
     <div id="a-plaud" class="hide"></div>
     <div id="a-guide" class="hide"></div>
@@ -1765,7 +1769,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-16a';
+const POS_BUILD = '2026-12-16b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2495,9 +2499,9 @@ async function loadLogs(force) {
   const s = await getDocs(query(collection(db, C.logs), orderBy('at', 'desc'), limit(150)));
   S.logs = []; s.forEach(x => S.logs.push(x.data()));
 }
-function kindOfLog(l) { const f = String(l.file || ''); return /^\[시공 (정리|되돌림)\]/.test(f) ? 'fix' : f.startsWith('[시공]') ? 'cons' : f.startsWith('[채권]') ? 'ar' : f.startsWith('[문자]') ? 'sms' : f.startsWith('[참고') ? 'ref' : 'sales'; }
+function kindOfLog(l) { const f = String(l.file || ''); return /^\[시공 (정리|되돌림)\]/.test(f) ? 'fix' : f.startsWith('[시공]') ? 'cons' : f.startsWith('[채권]') ? 'ar' : f.startsWith('[문자]') ? 'sms' : f.startsWith('[참고') ? 'ref' : f.startsWith('[재고]') ? 'stock' : 'sales'; }
 /* 📁 올린 파일: 폴더처럼 파일명 · 올린 시간 · 올린 사람 · 자료 기간 (이름순 / 시간순 정렬) */
-const FL_KIND = { all: ['📁', '전체'], sales: ['💰', '매출'], cons: ['🛁', '시공'], ar: ['💳', '채권'], ref: ['📚', '참고자료'], sms: ['💬', '문자'] };
+const FL_KIND = { all: ['📁', '전체'], sales: ['💰', '매출'], cons: ['🛁', '시공'], ar: ['💳', '채권'], ref: ['📚', '참고자료'], sms: ['💬', '문자'], stock: ['🏬', '재고'] };
 function renderFiles() {
   const el = $('fileList'); if (!el || !S.logs) return;
   const ui = S.fl || (S.fl = { k: 'at', dir: -1, f: 'all' });
@@ -2567,6 +2571,7 @@ function dataStrip() {
   if (admin) {
     if (S.cons && S.cons.length) { const mx = Math.max(...S.cons.map(r => r.d)); parts.push(item('시공', mdLabel(mx) + '까지', ll('cons'), false)); }
     if (S.ar && S.ar.length) parts.push(item('채권', mdLabel(S.ar[0].date) + ' 기준', ll('ar'), gap(S.ar[0].date) >= 8));
+    if (S.stock && S.stock.d) parts.push(item('재고', mdLabel(S.stock.d) + ' 기준', ll('stock'), gap(S.stock.d) >= 8));
   }
   return '<div class="data-strip" id="dataStrip"><span class="ds-t">📦 자료 기준</span>' + parts.join('') + '</div>';
 }
@@ -2641,7 +2646,7 @@ function erpCheck() {
 async function renderDataStatus() {
   const el = $('dataStatus'); if (!el) return;
   el.innerHTML = '<div class="card muted">자료 현황 불러오는 중…</div>';
-  try { await Promise.all([loadBase(), loadLogs(true), loadCons().catch(() => { }), loadAr().catch(() => { }), loadRef(true).catch(() => { })]); } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  try { await Promise.all([loadBase(), loadLogs(true), loadCons().catch(() => { }), loadAr().catch(() => { }), loadRef(true).catch(() => { }), loadStock(true).catch(() => { S.stock = false; })]); } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
   try { const s = await getDocs(collection(db, C.sms)); s.forEach(x => { S.smsCache[Number(x.id)] = Object.values(x.data().recs || {}); }); } catch (e) { }
   const sr = salesRange(), cl = smsLatest('마감'), pb = smsLatest('PB'), mb = smsLatest('멤버십'), hr = smsLatest('시간별');
   const consR = S.cons && S.cons.length ? { from: Math.min(...S.cons.map(r => r.d)), to: Math.max(...S.cons.map(r => r.d)) } : null;
@@ -2650,6 +2655,7 @@ async function renderDataStatus() {
     ['💬 문자', cl || pb || mb || hr ? '마감 <b>' + (cl ? dLabel(cl) : '-') + '</b> · PB ' + (pb ? dLabel(pb) : '-') + ' · 멤버쉽 ' + (mb ? dLabel(mb) : '-') + ' · 시간별 ' + (hr ? dLabel(hr) : '-') : '아직 없음', lastLog('sms')],
     ['🛁 시공', consR ? dLabel(consR.from) + ' ~ <b>' + dLabel(consR.to) + '</b> (' + S.cons.length + '건)' : '아직 없음', lastLog('cons')],
     ['💳 채권', S.ar && S.ar.length ? '<b>' + dLabel(S.ar[0].date) + ' 기준</b>' + (S.ar[1] ? ' (이전 ' + dLabel(S.ar[1].date) + ')' : '') : '아직 없음', lastLog('ar')],
+    ['🏬 일산점 재고', S.stock && S.stock.d ? '<b>' + dLabel(S.stock.d) + ' 기준</b> · ' + won(S.stock.amt) : '아직 없음', lastLog('stock')],
     ['📚 본사 참고자료', S.ref && S.ref.length ? S.ref.map(x => x.kind === 'plan' ? x.year + '년 사업계획 ' + esc(x.store) : (x.kind === 'mix' ? '매출유형' : x.kind === 'elr' ? '일레포트' : 'PB') + ' ' + esc(x.store) + ' <b>' + (x.basis ? dLabel(x.basis) : '-') + '</b>').join(' · ') : '아직 없음', lastLog('ref')]
   ];
   let bk = null; try { const b = await getDoc(doc(db, C.config, 'backup')); bk = b.exists() ? b.data() : null; } catch (e) { bk = null; }
@@ -3679,7 +3685,7 @@ document.querySelectorAll('#adminTabs .pill').forEach(b => b.addEventListener('c
   });
 })();
 
-const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'lts', 'plaud', 'guide', 'fb', 'goal'];
+const ATABS = ['upload', 'margin', 'eval', 'vc', 'wk', 'cust', 'next', 'final', 'bplan', 'meet', 'brief', 'sga', 'close', 'plans', 'acct', 'top', 'download', 'settings', 'tree', 'vip', 'members', 'help', 'p10', 'stk', 'lts', 'plaud', 'guide', 'fb', 'goal'];
 function showAdminTab(t) {
   if (!ATABS.includes(t)) t = 'upload';
   S.adminTab = t;
@@ -3697,6 +3703,7 @@ function showAdminTab(t) {
   gmNav(t);
   mgaBar();
   if (t === 'goal') loadGoalM();
+  if (t === 'stk') loadStk();
   if (t === 'lts') loadLts();
   if (t === 'eval') loadEval();
   if (t === 'meet') loadMeet();
@@ -4267,7 +4274,7 @@ const UP_KINDS = {
   mix: { icon: '📚', name: '본사 참고자료 · 매출 유형별 비중 및 추이', desc: '관계사 · 일반 B2B · 일반 내판의 월별 실매출·매총이익을 저장합니다. 같은 지점·연도를 다시 올리면 교체됩니다.' },
   members: { icon: '👑', name: 'Master 이상 회원 명단', desc: '일산점 VIP MASTER · MASTER 고객의 고객번호·이름·등급·거래건·실매출만 저장해 관리자 › 회원 명단에서 봅니다. 새로 올리면 명단 전체가 교체됩니다.' },
   elr: { icon: '📊', name: '본사 일레포트 · 매출 대조', desc: '전 지점 원자료에서 일산점(P936) 줄만 날짜별로 더해 매출현황 자료와 1원까지 맞춰 봅니다.' },
-  stock: { icon: '📦', name: '재고 · 수불현황(일별 · 월별)', desc: '일산점 줄만 더해 기말재고 금액 · 수량을 저장하고 홈 목표 진행 칸에 보여 줍니다.' },
+  stock: { icon: '📦', name: '일산점 재고 (LOC 재고조회 · 수불현황)', desc: '일산점 줄만 더해 재고금액 · 수량을 저장하고 홈 목표 진행 칸과 🏬 일산점 재고 메뉴에서 봅니다.' },
   plan: { icon: '🎯', name: '본사 사업계획 (연간 목표)', desc: '일산점 줄만 읽어 월별 매출 · 매총이익 · 판관비 · 영업이익 목표를 저장하고 관리자 › 🎯 사업계획 탭에서 봅니다.' },
   pb: { icon: '🏷️', name: '본사 참고자료 · 점포별 PB 실적', desc: '전체·PB 월별 실적, PB 카테고리별 매출, 잘 팔리는 PB 상품 상위 50개를 저장합니다. 같은 지점·연도를 다시 올리면 교체됩니다.' }
 };
@@ -4290,6 +4297,7 @@ function detectKind(aoa) {
      판매 파일(과세결제금액 칸)은 시공으로 보지 않음 — 2026-11-06 판매 파일이 시공으로 잘못 들어간 일 */
   const hdr = top.find(l => l.includes('영업일자') && l.includes('판매번호'));
   if (hdr && !hdr.includes('과세결제금액') && hdr.some(c => ['시공일자', '시공상태', '시공PKG'].concat(CONS_CATS).includes(c))) return 'cons';
+  if (top.some(isLocHead)) return 'stock';   /* 전산 LOC 재고조회 (매장 전체) */
   if (has('기말재고-재고금액', '기말재고-재고수량')) return 'stock';  /* 전산 일별 · 월별수불현황 */
   if (has('거래처명', '잔액')) return 'ar';
   if (has('영업일자', '구분') || has('일자', '구분', '순매출')) return 'sales';
@@ -4360,8 +4368,8 @@ function parseTSV(text) {
 
 const fileIn = $('file');
 /* 종류별 칸: 매출 · 시공 · 채권 연령 · 본사 참고자료. 고른 칸과 파일 내용의 종류가 다르면 저장하지 않음 */
-const SLOT = { sales: '💰 매출', cons: '🛁 시공', ar: '💳 채권 연령', ref: '📚 본사 참고자료', plan: '🎯 본사 사업계획' };
-const slotOf = k => k === 'plan' ? 'plan' : k === 'sales' ? 'sales' : k === 'cons' ? 'cons' : k === 'ar' ? 'ar' : /^(mix|pb|members|elr)/.test(k || '') ? 'ref' : '';
+const SLOT = { sales: '💰 매출', cons: '🛁 시공', ar: '💳 채권 연령', ref: '📚 본사 참고자료', plan: '🎯 본사 사업계획', stock: '🏬 일산점 재고' };
+const slotOf = k => k === 'stock' ? 'stock' : k === 'plan' ? 'plan' : k === 'sales' ? 'sales' : k === 'cons' ? 'cons' : k === 'ar' ? 'ar' : /^(mix|pb|members|elr)/.test(k || '') ? 'ref' : '';
 function slotErr(kind) { const want = S.upSlot, got = slotOf(kind); if (!want || !got || want === got) return ''; return '이 파일은 <b>' + SLOT[got] + '</b> 자료로 보여요. <b>' + SLOT[want] + '</b> 칸에는 올리지 않았어요. 맞는 칸(' + SLOT[got] + ')에 다시 올려 주세요.'; }
 document.querySelectorAll('#upFileBox .slot[data-slot]').forEach(d => {
   const go = () => { S.upSlot = d.dataset.slot; fileIn.click(); };
@@ -4524,7 +4532,7 @@ function makeJobs(sheets, name) {
     return [{ name, kind, info: (br ? br + ' · ' : '') + recs.length + '건 · ' + (ds.length ? dLabel(ds[0]) + ' ~ ' + dLabel(ds[ds.length - 1]) : ''), save: async () => { const r = await registerCons(recs, name); return '추가 ' + r.added + ' · 교체 ' + r.updated; } }];
   }
   if (kind === 'stock') {
-    const sp = stockParse(aoa); if (sp.error) return [{ name, kind, error: sp.error }];
+    const sp = stockParse(aoa, name); if (sp.error) return [{ name, kind, error: sp.error }];
     return [{ name, kind, info: '일산점 ' + yymmdd(sp.d) + ' 기준 · ' + won(sp.amt) + ' · ' + Number(sp.qty).toLocaleString('ko-KR') + '개', save: async () => { await saveStock(sp, name); return '저장'; } }];
   }
   if (kind === 'ar') {
@@ -4632,7 +4640,7 @@ function handleSheets(sheets, name) {
   const refs = found.filter(x => /^(mix|pb)/.test(x.kind));
   if (refs.length) { handleRef(refs, name); return; }
   const { aoa, kind } = found[0];
-  if (kind === 'stock') { const sp = stockParse(aoa); if (sp.error) { $('preview').innerHTML = '<div class="banner bad">📦 ' + esc(sp.error) + '</div>'; return; } renderStockPreview(sp, name); return; }
+  if (kind === 'stock') { const sp = stockParse(aoa, name); if (sp.error) { $('preview').innerHTML = '<div class="banner bad">📦 ' + esc(sp.error) + '</div>'; return; } renderStockPreview(sp, name); return; }
   $('arDateRow').classList.toggle('hide', kind !== 'ar');
   if (kind === 'ar') { const ad = arDateFromName(name); if (ad) $('arDate').value = dLabel(ad); else if (!$('arDate').value) $('arDate').value = dLabel(todayInt()); }
   const res = kind === 'cons' ? consParse(aoa) : kind === 'ar' ? arParse(aoa) : aggregateRows(aoa);
@@ -6043,7 +6051,7 @@ async function saveRefs(list, name) {
 }
 async function loadRef(force) {
   if (S.ref && !force) return;
-  const s = await getDocs(collection(db, C.ref));
+  const s = await getDocs(query(collection(db, C.ref), where('kind', '!=', null)));   /* 재고 · 장기재고 목록처럼 큰 문서(kind 없음)는 빼고 */
   S.ref = []; s.forEach(x => S.ref.push(Object.assign({ id: x.id }, x.data())));
 }
 const refPick = (kind, store) => (S.ref || []).filter(x => x.kind === kind && x.store === store).sort((a, b) => (b.basis || 0) - (a.basis || 0))[0] || null;
@@ -10848,7 +10856,32 @@ function renderMeet() {
 
 /* ===================== 📦 재고 (전산 "일별수불현황") =====================
    일산점(P936) 줄만 골라 기말재고 금액 · 수량을 더해 pos_config/stock 에 저장 (기준일별 기록 hist 유지). 홈 목표 진행 칸에 표시 */
-function stockParse(aoa) {
+/* LOC 재고조회(매장 전체): 한 줄 = 상품 · 협력사 하나. 재고금액 = 재고원가 × 현재 총수량 (2026-12-16 파일 37,348줄로 확인) */
+const isLocHead = l => ['지점코드', '대분류', '상품코드', '재고원가', '재고금액', '현재총수량'].every(n => l.includes(n));
+function locStockParse(aoa, hi, name) {
+  const z = aoa[hi].map(hnorm), c = n => z.indexOf(n);
+  const K = { br: c('지점코드'), c1: c('대분류'), c2: c('중분류'), code: c('상품코드'), nm: c('상품명'), bd: c('브랜드명'), st: c('상품상태'), gr: c('매출등급'), cost: c('재고원가'), amt: c('재고금액'), pr: c('상품판매가'), qty: c('현재총수량'), mv: c('이동가능수량') };
+  const cats = {}, seen = {}, items = [], badS = [], tx = v => cleanText(v, 80).replace(/\t/g, ' '); let amt = 0, qty = 0, rows = 0, other = 0, bad = 0;
+  for (let i = hi + 1; i < aoa.length; i++) {
+    const r = aoa[i]; if (!r || !r[K.code]) continue;
+    if (String(r[K.br] || '').trim() !== 'P936') { other++; continue; }
+    const a = numStrict(r[K.amt]), q = numStrict(r[K.qty]), u = numStrict(r[K.cost]);
+    if (Number.isNaN(a) || Number.isNaN(q) || Number.isNaN(u)) { bad++; if (badS.length < 5) badS.push((i + 1) + '번째 줄'); continue; }
+    const k = tx(r[K.c1]) || '(미분류)'; seen[k] = 1; amt += a; qty += q; rows++;
+    const x = cats[k] || (cats[k] = [0, 0]); x[0] += a; x[1] += q;
+    if (q || a) items.push([k, tx(r[K.c2]), tx(r[K.code]), tx(r[K.nm]), K.bd >= 0 ? tx(r[K.bd]) : '', K.st >= 0 ? tx(r[K.st]) : '', K.gr >= 0 ? tx(r[K.gr]) : '', Math.round(q * 100) / 100, Math.round(u), Math.round(a), K.pr >= 0 ? Math.round(toNum(r[K.pr])) : 0, K.mv >= 0 ? Math.round(toNum(r[K.mv]) * 100) / 100 : ''].join('\t'));
+  }
+  if (bad) return { error: '재고 금액 · 수량을 숫자로 읽지 못한 줄 ' + bad + '개 (' + badS.join(', ') + ') — 숫자가 틀리게 저장되지 않도록 저장하지 않았습니다' };
+  if (!rows) return { error: '일산점(P936) 재고 줄이 없습니다' + (other ? ' (다른 지점 ' + other.toLocaleString('ko-KR') + '줄)' : '') };
+  const n = Object.keys(seen).length;
+  if (n < 5) return { error: '매장 전체가 아니라 일부 분류(' + Object.keys(seen).join(', ') + ')만 들어 있는 파일이에요. 총 재고가 틀리게 저장되지 않도록 올리지 않았어요. 전산 LOC 재고조회에서 대분류를 고르지 말고 전체로 받아 주세요. (인테리어 견적용 재고는 📦 인테리어 재고 칸에 올려 주세요)' };
+  Object.keys(cats).forEach(k => { cats[k] = [Math.round(cats[k][0]), Math.round(cats[k][1] * 100) / 100]; });
+  const d = arDateFromName(name || '') || todayInt();
+  return { d, amt: Math.round(amt), qty: Math.round(qty * 100) / 100, rows, cats, other, dates: [d], items, loc: true };
+}
+function stockParse(aoa, name) {
+  const lh = aoa.slice(0, 15).findIndex(l => isLocHead((l || []).map(hnorm)));
+  if (lh >= 0) return locStockParse(aoa, lh, name);
   let hi = -1;
   for (let i = 0; i < Math.min(aoa.length, 15); i++) { const z = (aoa[i] || []).map(hnorm); if (z.includes('기말재고-재고금액') && z.includes('기말재고-재고수량')) { hi = i; break; } }
   if (hi < 0) return { error: '머리글(기말재고-재고금액 · 기말재고-재고수량)을 찾지 못했습니다' };
@@ -10878,10 +10911,20 @@ function stockParse(aoa) {
 async function saveStock(p, name) {
   const ref = doc(db, C.config, 'stock'), old = await getDoc(ref), prev = old.exists() ? old.data() : {};
   const hist = Object.assign({}, prev.hist || {}); hist[String(p.d)] = { amt: p.amt, qty: p.qty };
+  const pv = prev.d && prev.d !== p.d ? { d: prev.d, amt: prev.amt, qty: prev.qty, cats: prev.cats || {} } : prev.pv || null;   /* 바로 전 재고 (분류별 증감용) */
+  let il = prev.il || null;   /* 상품별 목록은 LOC 재고조회를 올릴 때만 바뀜 */
+  if (p.items) {
+    const enc = new TextEncoder(), parts = []; let cur = [], sz = 0;
+    p.items.forEach(s => { const b = enc.encode(s).length + 8; if (sz + b > 700000 && cur.length) { parts.push(cur); cur = []; sz = 0; } cur.push(s); sz += b; });
+    if (cur.length) parts.push(cur);
+    const ver = Date.now(), slot = il && il.s === 'a' ? 'b' : 'a';   /* 두 벌을 번갈아 써서 저장 중 끊겨도 앞 목록이 남음 */
+    for (let k = 0; k < parts.length; k++) await setDoc(doc(db, C.ref, 'stk_' + slot + k), { ver, r: parts[k] });
+    il = { n: parts.length, s: slot, ver, d: p.d, cnt: p.items.length };
+  }
   const keep = Object.keys(hist).sort().slice(-60), h2 = {}; keep.forEach(k => { h2[k] = hist[k]; });
-  await setDoc(ref, { d: p.d, amt: p.amt, qty: p.qty, cats: p.cats, rows: p.rows, file: cleanText(name, 120), hist: h2, at: serverTimestamp(), by: S.user.email || '' });
+  await setDoc(ref, { d: p.d, amt: p.amt, qty: p.qty, cats: p.cats, rows: p.rows, file: cleanText(name, 120), hist: h2, pv, il, at: serverTimestamp(), by: S.user.email || '' });
   await addDoc(collection(db, C.logs), { at: serverTimestamp(), by: S.user.email || '', file: '[재고] ' + cleanText(name, 110), from: p.d, to: p.d, usedRows: p.rows, fileNet: p.amt, savedNet: p.amt, match: true, bad: [] });
-  S.stock = null;
+  S.stock = null; STK.items = null;
 }
 async function loadStock(force) {
   if (S.stock !== undefined && S.stock !== null && !force) return;
@@ -10898,16 +10941,77 @@ function stockLine() {
 }
 function renderStockPreview(p, name) {
   const top = Object.entries(p.cats).sort((a, b) => b[1][0] - a[1][0]).slice(0, 8);
-  $('preview').innerHTML = '<div class="banner ok">🔎 <b>' + esc(name) + '</b> → <b>📦 재고 · 수불현황</b>(으)로 알아봤어요. 일산점 줄만 더해 기말재고 금액 · 수량을 저장해요.</div>' +
-    '<div class="card"><h2>미리보기 · 일산점 재고 (' + yymmdd(p.d) + ' 기준)</h2><div class="kpis">' + kpi('총 재고금액', won(p.amt), '기말재고 · 원가 기준', true) + kpi('총 재고수량', Number(p.qty).toLocaleString('ko-KR') + '개', '상품 줄 ' + p.rows.toLocaleString('ko-KR') + '개') + '</div>' +
+  $('preview').innerHTML = '<div class="banner ok">🔎 <b>' + esc(name) + '</b> → <b>🏬 일산점 재고</b>(으)로 알아봤어요. 일산점 줄만 더해 재고 금액 · 수량을 저장해요.</div>' +
+    '<div class="card"><h2>미리보기 · 일산점 재고 (' + yymmdd(p.d) + ' 기준)</h2><div class="kpis">' + kpi('총 재고금액', won(p.amt), '원가 기준', true) + kpi('총 재고수량', Number(p.qty).toLocaleString('ko-KR') + '개', '상품 줄 ' + p.rows.toLocaleString('ko-KR') + '개') + '</div>' +
     table(['대분류', '재고금액', '수량'], top.map(([k, v]) => [esc(k), won(v[0]), Number(v[1]).toLocaleString('ko-KR')])) +
     (p.dates.length > 1 ? '<p class="muted">파일에 여러 날짜가 있어 가장 최근 ' + dLabel(p.d) + ' 것만 저장해요.</p>' : '') +
-    '<div class="row" style="margin-top:10px"><button class="btn primary" id="stockSave">저장 (홈 목표 진행에 표시)</button><span class="muted" id="stockMsg"></span></div></div>';
+    (p.loc ? '<div class="row" style="margin-top:10px"><label>재고 기준일<input type="date" id="stockD" value="' + dLabel(p.d) + '"></label><span class="muted">파일 이름의 날짜(없으면 오늘)로 채웠어요. 다르면 바꿔 주세요.</span></div>' : '') +
+    '<div class="row" style="margin-top:10px"><button class="btn primary" id="stockSave">저장</button><span class="muted" id="stockMsg"></span></div></div>';
   $('stockSave').addEventListener('click', async function () {
+    if (p.loc) { const v = toDateInt($('stockD').value); if (!v || v > todayInt()) { $('stockMsg').textContent = '기준일을 확인해 주세요 (오늘까지만)'; return; } p.d = v; }
     this.disabled = true; $('stockMsg').textContent = '저장 중…';
-    try { await saveStock(p, name); $('stockMsg').textContent = '✅ 저장했어요 — 홈 화면 목표 진행 칸에 나와요'; S.logs = null; }
+    try { await saveStock(p, name); $('stockMsg').innerHTML = '✅ 저장했어요 — 홈 목표 진행 칸에도 나와요 <button class="btn" type="button" id="stockGo">🏬 재고 보기</button>'; $('stockGo').onclick = () => showAdminTab('stk'); S.logs = null; }
     catch (e) { this.disabled = false; $('stockMsg').textContent = '저장 실패: ' + errMsg(e); }
   });
+}
+/* 🏬 일산점 재고 탭: 총액 · 분류별(전 재고 대비) · 상품 찾기. 상품 목록은 이 탭을 열 때만 받음 */
+const STK = { items: null, ver: 0, q: '', f: 'all', open: {}, all: {} };
+const STK_F = { all: ['전체', () => true], ok: ['정상', x => x.st === '정상'], stop: ['발주중단 · 중단', x => /중단/.test(x.st)], low: ['매출등급 Z · 등급외', x => x.gr === 'Z' || x.gr === '등급외'] };
+async function loadStk() {
+  const el = $('a-stk');
+  try {
+    if (!S.stock || !STK.items) el.innerHTML = '<div class="card muted">불러오는 중…</div>';
+    await loadStock(true); const il = (S.stock || {}).il;
+    if (il && (!STK.items || STK.ver !== il.ver)) {
+      const ps = await Promise.all(Array.from({ length: il.n }, (_, i) => getDoc(doc(db, C.ref, 'stk_' + il.s + i))));
+      if (ps.some(x => !x.exists() || x.data().ver !== il.ver)) throw new Error('재고 상품 목록이 다 저장되지 않았어요. 재고 파일을 다시 올려 주세요.');
+      STK.items = []; STK.ver = il.ver;
+      ps.forEach(x => x.data().r.forEach(s => { const a = s.split('\t'); STK.items.push({ c1: a[0], c2: a[1], code: a[2], name: a[3], brand: a[4], st: a[5], gr: a[6], qty: +a[7] || 0, unit: +a[8] || 0, amt: +a[9] || 0, pr: +a[10] || 0, mv: a[11] === '' ? null : +a[11] || 0 }); }));
+    }
+  } catch (e) { el.innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+  renderStk();
+}
+function renderStk() {
+  const el = $('a-stk'), st = S.stock, n0 = v => Number(v || 0).toLocaleString('ko-KR'), up = '<button class="btn mt-np" type="button" id="stkUp">📥 재고 파일 올리기</button>';
+  const bind = () => { const b = $('stkUp'); if (b) b.onclick = () => { showAdminTab('upload'); setTimeout(() => { const s = document.querySelector('#upFileBox .s-stock'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400); }; };
+  if (!st || !st.d) { el.innerHTML = '<div class="card"><h2>🏬 일산점 재고</h2><p class="muted">전산 <b>LOC 재고조회</b>(매장 전체) 엑셀을 업로드 › 🏬 일산점 재고 칸에 올리면 여기에서 볼 수 있어요.</p>' + up + '</div>'; bind(); return; }
+  const I = STK.items, il = st.il, pv = st.pv && st.pv.d < st.d ? st.pv : null, sum = a => a.reduce((s, x) => s + x.amt, 0), sq = a => a.reduce((s, x) => s + x.qty, 0);
+  const dif = v => '<span style="white-space:nowrap;color:var(' + (v > 0 ? '--bad-ink' : '--ok-ink') + ')">' + (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + eok(Math.abs(v)) + '</span>';
+  let h = '<div class="card lts"><div class="bk-h"><h2>🏬 일산점 재고</h2>' + up + '</div><p class="muted" style="margin:-4px 0 12px"><b>' + dLabel(st.d) + ' 기준</b> · ' + esc(st.file || '') + ' · 금액은 원가 (VAT 별도)</p>';
+  h += '<div class="kpis">' + kpi('총 재고금액', won(st.amt), pv ? yymmdd(pv.d) + ' 대비 ' + (st.amt >= pv.amt ? '+' : '−') + won(Math.abs(st.amt - pv.amt)) : '', true) + kpi('총 재고수량', n0(st.qty) + '개', I ? '재고 있는 상품 ' + n0(I.length) + '줄' : '');
+  if (I) { const a = I.filter(STK_F.stop[1]), b = I.filter(STK_F.low[1]), t = sum(I) || 1;
+    h += kpi('발주중단 · 중단 상품', eok(sum(a)) + '원', '전체의 ' + pct(sum(a) / t) + ' · ' + n0(a.length) + '줄') + kpi('매출등급 Z · 등급외', eok(sum(b)) + '원', '전체의 ' + pct(sum(b) / t) + ' · ' + n0(b.length) + '줄'); }
+  h += '</div>';
+  const C1 = Object.entries(st.cats || {}).sort((a, b) => b[1][0] - a[1][0]);
+  h += '<h3 class="ea-h">분류별 재고</h3>' + table(['대분류', '재고금액', '비중', '수량', pv ? yymmdd(pv.d) + ' 대비' : '전 재고 대비'], C1.map(([k, v]) => [esc(k), won(v[0]), pct(v[0] / (st.amt || 1)), n0(v[1]), pv ? (pv.cats && pv.cats[k] ? dif(v[0] - pv.cats[k][0]) : '-') : '-']));
+  if (!I) { el.innerHTML = h + '<p class="muted" style="margin-top:12px">상품별 목록은 <b>LOC 재고조회</b> 파일을 올리면 나와요 (수불현황은 합계만 저장).</p></div>'; bind(); return; }
+  h += '<h3 class="ea-h">상품 찾기</h3>' + (il && il.d !== st.d ? '<p class="muted">상품 목록은 ' + dLabel(il.d) + ' 파일 기준이에요.</p>' : '') +
+    '<div class="lts-f mt-np"><input type="search" id="stkQ" placeholder="🔍 상품명 · 코드 · 브랜드 · 중분류 찾기" value="' + esc(STK.q) + '"></div><div id="stkRes"></div></div>';
+  el.innerHTML = h; bind(); stkList();
+  let qt; $('stkQ').oninput = e => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { STK.q = v; stkList(); }, 300); };   /* 입력 칸은 다시 그리지 않음 (한글 입력이 끊기지 않게) */
+}
+function stkList() {
+  const el = $('stkRes'), I = STK.items || [], n0 = v => Number(v || 0).toLocaleString('ko-KR'), sum = a => a.reduce((s, x) => s + x.amt, 0), sq = a => a.reduce((s, x) => s + x.qty, 0);
+  const q = STK.q.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean), list = I.filter(STK_F[STK.f][1]).filter(x => { if (!ws.length) return true; const s = (x.name + ' ' + x.code + ' ' + x.brand + ' ' + x.c2).toLowerCase(); return ws.every(w => s.includes(w)); });
+  let h = '<div class="lts-f mt-np"><span class="chips">' + Object.keys(STK_F).map(k => '<button type="button" data-stkf="' + k + '"' + (STK.f === k ? ' class="on"' : '') + '>' + STK_F[k][0] + '</button>').join('') + '</span><span class="muted">' + n0(list.length) + '줄 · ' + n0(sq(list)) + '개 · ' + eok(sum(list)) + '원</span></div>';
+  const by = {}; list.forEach(x => (by[x.c1] = by[x.c1] || []).push(x));
+  const lt = sum(list) || 1;
+  h += '<div class="lts-hd"><span>분류 (눌러서 펼치기)</span><span>상품</span><span>수량</span><span>금액</span><span>비중</span><span>발주중단</span></div>';
+  Object.entries(by).sort((a, b) => sum(b[1]) - sum(a[1])).forEach(([c, a]) => {
+    const s = sum(a), p = s / lt * 100, z = sum(a.filter(STK_F.stop[1])), op = STK.open[c] || q;
+    h += '<details class="lts-c" data-c="' + esc(c) + '"' + (op ? ' open' : '') + '><summary><b>' + esc(c) + '</b><span>' + n0(a.length) + '</span><span>' + n0(sq(a)) + '</span><span><b>' + eok(s) + '</b></span><span class="lts-bar"><i style="width:' + Math.max(0, Math.min(100, p)).toFixed(1) + '%"></i><em>' + p.toFixed(1) + '%</em></span><span>' + (z ? eok(z) : '–') + '</span></summary>' + (op ? stkCatHtml(c, a) : '') + '</details>';
+  });
+  if (!list.length) h += '<p class="muted">찾는 상품이 없어요. (재고가 0개인 상품은 목록에 없어요)</p>';
+  el.innerHTML = h;
+  el.querySelectorAll('details.lts-c').forEach(d => d.addEventListener('toggle', () => { const c = d.dataset.c; STK.open[c] = d.open; if (d.open && !d.querySelector('.lts-in')) d.insertAdjacentHTML('beforeend', stkCatHtml(c, by[c])); }));
+  el.onclick = e => { const b = e.target.closest('[data-stkf]'), m = e.target.closest('[data-stkall]'); if (b) { STK.f = b.dataset.stkf; stkList(); } if (m) { STK.all[m.dataset.stkall] = true; stkList(); } };
+}
+function stkCatHtml(c, a) {
+  const items = a.slice().sort((p, q) => q.amt - p.amt), n = STK.all[c] ? items.length : Math.min(30, items.length);
+  let h = '<div class="lts-in"><div class="rpt-tw"><table class="rpt-t lts-t"><thead><tr><th>#</th><th>상품명</th><th>중분류</th><th>브랜드</th><th>수량</th><th>원가</th><th>판매가</th><th>재고금액</th><th>상태</th></tr></thead><tbody>' +
+    items.slice(0, n).map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.name) + '<div class="muted lts-code">' + esc(x.code) + '</div></td><td>' + esc(x.c2) + '</td><td>' + esc(x.brand) + '</td><td>' + x.qty.toLocaleString('ko-KR') + (x.mv !== null && x.mv !== x.qty ? '<div class="muted lts-code">이동가능 ' + x.mv.toLocaleString('ko-KR') + '</div>' : '') + '</td><td>' + won(x.unit) + '</td><td>' + (x.pr ? won(x.pr) : '-') + '</td><td><b>' + won(x.amt) + '</b></td><td>' + esc(x.st) + (x.gr ? ' · ' + esc(x.gr) : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  if (n < items.length) h += '<button class="btn ghost mt-np" type="button" data-stkall="' + esc(c) + '">나머지 ' + (items.length - n).toLocaleString('ko-KR') + '개 더 보기</button>';
+  return h + '</div>';
 }
 /* ===================== 🗣 회의 전달 (관리자만) =====================
    본사 회의(녹음 · 전사)를 직원에게 설명할 수 있게 정리한 내용. pos_config/mnotes 문서에 회의별로 저장 (점장만 봄).
