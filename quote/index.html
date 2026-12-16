@@ -418,7 +418,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-11a';
+const BUILD = '2026-12-16a';
 (function () {
   let busy = false;
   async function check() {
@@ -454,13 +454,14 @@ const BUILD = '2026-12-11a';
     <div class="card xcard">
       <h2>견적서 쓰기 <span class="muted" id="hQCnt"></span></h2>
       <div class="dkrow"><span id="hQDkBox"></span><button type="button" class="btn sm" id="hQPv">👁 미리보기</button><span class="muted" style="font-size:.88em">견적서 ↔ 거래명세표는 제목 · 날짜 이름 · 문구만 바뀌어요 (숫자는 같음)</span></div>
-      <p class="muted" style="margin:0 0 8px">엑셀처럼 칸을 눌러 바로 쓰세요. 오른쪽 <b>회색 칸</b>(매입단가 · 마진)은 우리만 보고 인쇄되지 않아요. <b>매입단가</b>를 넣으면 단가가 파란 글씨로 자동으로 나오고, 단가 칸에 직접 쓰면 그 값이 우선이에요. Enter 키를 누르면 아래 칸으로 내려가요.</p>
+      <p class="muted" style="margin:0 0 8px">엑셀처럼 칸을 눌러 바로 쓰세요. 오른쪽 <b>회색 칸</b>(매입단가 · 마진)은 우리만 보고 인쇄되지 않아요. <b>매입단가</b>를 넣으면 단가가 파란 글씨로 자동으로 나오고, 단가 칸에 직접 쓰면 그 값이 우선이에요. <b>금액(vat 별도)</b>도 직접 쓸 수 있어요 — 쓰면 단가는 금액 ÷ 수량으로 나오고, 지우면 다시 자동이에요 (직접 쓴 금액은 수량을 바꿔도 그대로). Enter 키를 누르면 아래 칸으로 내려가요.</p>
+      <p class="muted" style="margin:0 0 8px">📋 <b>회사 ERP · 엑셀에서 복사</b>: 원하는 칸들을 복사한 뒤, 넣을 첫 칸을 누르고 <b>Ctrl+V</b> (맥은 ⌘V) 하면 그 칸부터 오른쪽 · 아래로 칸칸이 들어가요.</p>
       <p class="swipe" style="display:block">↔ 표를 옆으로 밀면 오른쪽 매입원가 칸이 보여요</p>
       <div class="xwrap" id="hQSheet"></div>
       <div class="btns"><button class="btn ghost sm" id="hQAdd">＋ 줄 추가</button><button class="btn ghost sm" id="hQAdd5">＋ 5줄 추가</button><button class="btn ghost sm" id="hQAddShip">＋ 운반비 줄</button><button class="btn ghost sm" id="hQClear" style="color:var(--bad);border-color:#f3c4c9">🗑 전체 지우기</button>
         <label class="btn ghost sm" for="hSSeal" style="display:inline-flex;align-items:center">🔴 도장(직인) 사진 넣기</label><input type="file" id="hSSeal" accept="image/*" class="hide"><button class="btn ghost sm hide" id="hSSealX">도장 빼기</button><span class="muted" id="hSSealSt" style="align-self:center"></span></div>
       <div id="hQUndo"></div><div id="hQErr"></div>
-      <p class="muted" style="margin:8px 0 0">금액 = 단가 × 수량 · 부가세 포함 금액 = 줄마다 금액 × 1.1 (원 미만 반올림) 의 합 · 우리 회사 정보(사업자번호 등)는 한 번 적으면 이 기기에 남아요.</p>
+      <p class="muted" style="margin:8px 0 0">금액 = 단가 × 수량 (직접 쓴 금액은 그대로) · 부가세 포함 금액 = 줄마다 금액 × 1.1 (원 미만 반올림) 의 합 · 우리 회사 정보(사업자번호 등)는 한 번 적으면 이 기기에 남아요.</p>
     </div>
     <div class="card">
       <h2>거래처에 보내기 <span class="tag">마진 칸 빠짐 · 고칠 수 없는 파일</span></h2>
@@ -613,6 +614,36 @@ if (!LS.get('mdef2', 0)) { ['hquote', 'h2quote'].forEach(k => { const v = LS.get
 const won = n => Math.round(n).toLocaleString('ko-KR');
 const fmtQ = n => Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
 /* 숫자 엄격 읽기: 빈칸 → null, 읽을 수 없으면 NaN (조용히 0으로 바꾸지 않음) */
+/* 복사한 표를 줄 · 칸으로 나눔. 한 칸뿐이면 null. 글에 칸 나눔(탭)이 없으면 함께 복사된 표(HTML)를 읽음 */
+function clipGrid(cd) {
+  if (!cd) return null;
+  const txt = (cd.getData('text/plain') || cd.getData('text') || '').replace(/\r\n?/g, '\n'), html = cd.getData('text/html') || '';
+  const tidy = c => c.replace(/[\s ]+/g, ' ').trim(); let rows = [];
+  if (!txt.includes('\t') && /<t[dh][\s>]/i.test(html)) {
+    const trs = [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('tr')].filter(tr => !tr.querySelector('tr'));
+    rows = trs.map(tr => [...tr.cells].flatMap(c => [tidy(c.textContent), ...Array(Math.min(30, Math.max(1, c.colSpan)) - 1).fill('')]));
+  }
+  if (!rows.length) {
+    // 엑셀은 칸 안에 줄바꿈이 있으면 "…"로 묶어 줌
+    let row = [], c = '', quo = false;
+    for (let i = 0; i < txt.length; i++) {
+      const x = txt[i];
+      if (quo) { if (x === '"') { if (txt[i + 1] === '"') { c += '"'; i++; } else quo = false; } else c += x; }
+      else if (x === '"' && c === '' && /^"(?:[^"]|"")*"(?=[\t\n]|$)/.test(txt.slice(i, i + 2000))) quo = true;
+      else if (x === '\t') { row.push(tidy(c)); c = ''; }
+      else if (x === '\n') { row.push(tidy(c)); rows.push(row); row = []; c = ''; }
+      else c += x;
+    }
+    row.push(tidy(c)); rows.push(row);
+  }
+  while (rows.length && rows[rows.length - 1].every(v => !v)) rows.pop();
+  if (!rows.length || (rows.length === 1 && rows[0].length === 1)) return null;
+  // 첫 줄이 제목(상품명 · 수량 …)이면 뺌
+  const H = /^(no|순번|번호|상품코드|제품코드|품목코드|품번|코드|바코드|상품명|제품명|품명|품목|품목명|브랜드|규격|단위|수량|단가|매입단가|판매단가|공급단가|판매가|매입가|금액|공급가액|공급가|부가세|세액|합계|비고)$/i;
+  const h0 = rows[0].filter(v => v).map(v => v.replace(/\(.*?\)|\s/g, '')), head = rows.length > 1 && h0.length > 0 && h0.every(v => !/\d/.test(v)) && h0.filter(v => H.test(v)).length * 2 >= h0.length;
+  if (head) rows.shift();
+  return { rows, head };
+}
 function numIn(v) {
   let s = String(v == null ? '' : v).replace(/[\s원₩]/g, '').replace(/(mm|m|개|본|장|ea|EA|%)$/, '');
   if (s === '') return null;
@@ -821,14 +852,14 @@ function staleCheck(m) {
 }
 const HOME = (() => {
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const blankLine = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', m: '' });
+const blankLine = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', a: '', m: '' });
 const newQuote = () => ({ id: 'q' + Date.now(), to: '', site: '', cman: '', ctel: '', date: today(), valid: '', due: '', pay: '', ship: '', memo: '', mr: '10', mode: 'sale', ru: '100u', dk: 'quote', lines: Array.from({ length: 10 }, blankLine) });
 function normQ(q) { const b = newQuote(); const o = Object.assign(b, q); if (!o.mr && o.mr !== '0') o.mr = '10'; o.lines = (o.lines || []).map(l => Object.assign(blankLine(), l)); if (!o.lines.length) o.lines.push(blankLine()); return o; }
 let Q = normQ((LS.get('hquote', null) || ((LS.get('quote', null) || {}).mode ? LS.get('quote', null) : null)) || newQuote());
 let SUP = supFill(Object.assign({ name: 'ACE 일산점', biz: '', addr: '', mgr: '', tel: '', fax: '', email: '', seal: '' }, LS.get('supplier', null) || {}));
 const QF = { hQMr: 'mr', hQMode: 'mode', hQRu: 'ru' };
 function qSaveDraft() { LS.set('hquote', Q); }
-const lineEmpty = l => !['code', 'n', 'br', 'sp', 'q', 'cost', 'p'].some(k => String(l[k] == null ? '' : l[k]).trim());
+const lineEmpty = l => !['code', 'n', 'br', 'sp', 'q', 'cost', 'p', 'a'].some(k => String(l[k] == null ? '' : l[k]).trim());
 /* 마진율 읽기: 0 이상 100 미만, 소수 둘째 자리까지 → 만분율 정수로 (정수 계산으로 소수 오차 없음) */
 function rate100(v) { const r = numIn(v); if (r === null || Number.isNaN(r) || r < 0 || r >= 100 && Q.mode === 'sale' || r > 1000) return NaN; const x = Math.round(r * 100); return Math.abs(r * 100 - x) > 1e-6 ? NaN : x; }
 /* 단가 = 매입단가 ÷ (1 − 마진율) 또는 매입단가 × (1 + 마진율), 끝자리 단위로 올림(또는 반올림) */
@@ -841,23 +872,25 @@ function autoPrice(cost, r100) {
 function lineCalc(l, i) {
   if (lineEmpty(l)) return { skip: true };
   const nm = (i + 1) + '번 줄' + (String(l.n).trim() ? ' (' + String(l.n).trim() + ')' : ''), e = [], bad = {};
-  const q = numIn(l.q), cost = numIn(l.cost), pIn = numIn(l.p);
+  const q = numIn(l.q), cost = numIn(l.cost), pIn = numIn(l.p), aIn = numIn(l.a);   // a = 손으로 적은 금액(vat 별도)
   if (!String(l.n).trim()) { e.push((i + 1) + '번 줄: 제품명이 비어 있어요.'); bad.n = 1; }
   if (q === null) { e.push(nm + ': 수량이 비어 있어요.'); bad.q = 1; }
   else if (Number.isNaN(q) || Math.abs(q * 100 - Math.round(q * 100)) > 1e-6) { e.push(nm + ': 수량 "' + l.q + '"을(를) 읽을 수 없어요 (소수 둘째 자리까지).'); bad.q = 1; }
   if (cost !== null && (Number.isNaN(cost) || !Number.isInteger(cost))) { e.push(nm + ': 매입단가 "' + l.cost + '"을(를) 원 단위 숫자로 읽을 수 없어요.'); bad.cost = 1; }
   if (pIn !== null && (Number.isNaN(pIn) || !Number.isInteger(pIn))) { e.push(nm + ': 단가 "' + l.p + '"을(를) 원 단위 숫자로 읽을 수 없어요.'); bad.p = 1; }
+  if (aIn !== null && (Number.isNaN(aIn) || !Number.isInteger(aIn))) { e.push(nm + ': 금액(vat 별도) "' + l.a + '"을(를) 원 단위 숫자로 읽을 수 없어요.'); bad.a = 1; }
+  if (aIn !== null && q === 0) { e.push(nm + ': 금액을 적은 줄은 수량이 0일 수 없어요.'); bad.q = 1; }
   const useMr = String(l.mr == null ? '' : l.mr).trim() !== '', r100 = rate100(useMr ? l.mr : Q.mr);
   if (useMr && Number.isNaN(r100)) { e.push(nm + ': 마진율 "' + l.mr + '"을(를) 읽을 수 없어요 (0 이상 100 미만).'); bad.mr = 1; }
-  if (cost === null && pIn === null && !bad.cost && !bad.p) { e.push(nm + ': 매입단가나 단가 중 하나는 적어 주세요.'); bad.cost = bad.p = 1; }
+  if (cost === null && pIn === null && aIn === null && !bad.cost && !bad.p) { e.push(nm + ': 매입단가나 단가(또는 금액) 중 하나는 적어 주세요.'); bad.cost = bad.p = 1; }
   if (e.length) return { err: e, bad };
   let auto = null;
   if (cost !== null) { if (Number.isNaN(r100)) return { err: [nm + ': 기본 마진율을 먼저 바르게 적어 주세요.'], bad: { mr: 1 } }; auto = autoPrice(cost, r100); }
-  const p = pIn !== null ? pIn : auto, q100 = Math.round(q * 100);
+  const q100 = Math.round(q * 100), p = pIn !== null ? pIn : aIn !== null ? Math.round(aIn * 100 / q100) : auto;
   if (!Number.isSafeInteger(q100 * p) || (cost !== null && !Number.isSafeInteger(q100 * cost))) return { err: [nm + ': 금액이 너무 커요.'], bad: {} };
-  const amt = Math.round(q100 * p / 100), incl = Math.round(amt * 11 / 10);
+  const calc = Math.round(q100 * p / 100), amt = aIn !== null ? aIn : calc, incl = Math.round(amt * 11 / 10);
   const costAmt = cost !== null ? Math.round(q100 * cost / 100) : null, margin = costAmt !== null ? amt - costAmt : null;
-  return { q, p, auto, manual: pIn !== null, amt, incl, cost, costAmt, margin, r100: useMr ? r100 : null };
+  return { q, p, auto, manual: pIn !== null || aIn !== null, byAmt: aIn !== null, off: amt !== calc ? (i + 1) + '번 줄(' + String(l.n).trim() + '): 단가 ' + won(p) + '원 × 수량 = ' + won(calc) + '원인데 적은 금액은 ' + won(amt) + '원이에요.' : '', amt, incl, cost, costAmt, margin, r100: useMr ? r100 : null };
 }
 function qTotals() {
   let supply = 0, incl = 0, n = 0, costSum = 0, saleWithCost = 0, noCost = 0; const errs = [];
@@ -907,7 +940,7 @@ function renderSheet() {
   const ci = (k, cls, im) => '<input type="text" class="' + cls + '" data-l="' + k + '"' + (im ? ' inputmode="' + im + '"' : '') + ' maxlength="60">';
   Q.lines.forEach((l, i) => {
     h += '<tr data-i="' + i + '"><td class="L">' + ci('code', 'c') + '</td><td class="L">' + ci('n', 'c') + '</td><td class="L">' + ci('br', 'c') + '</td><td class="L">' + ci('sp', 'c') + '</td><td class="L">' + ci('p', 'r', 'numeric') + '</td><td class="L">' + ci('q', 'c', 'decimal') + '</td>' +
-      '<td class="L"><span class="cv" data-c="amt"></span></td><td class="L"><span class="cv" data-c="incl"></span></td><td class="L">' + ci('m', 'c') + '</td><td class="G"></td>' +
+      '<td class="L">' + ci('a', 'r', 'numeric') + '</td><td class="L"><span class="cv" data-c="incl"></span></td><td class="L">' + ci('m', 'c') + '</td><td class="G"></td>' +
       '<td class="R"><span class="cv" data-c="pi"></span></td><td class="R">' + ci('cost', 'r', 'numeric') + '</td><td class="R">' + ci('mr', 'r', 'decimal') + '</td><td class="R"><span class="cv" data-c="ca"></span></td><td class="R"><span class="cv" data-c="mg"></span></td><td class="R"><span class="cv" data-c="rt"></span></td>' +
       '<td class="G"><button class="del" data-ldel="' + i + '" aria-label="' + (i + 1) + '번 줄 지우기" title="줄 지우기">✕</button></td></tr>';
   });
@@ -916,21 +949,22 @@ function renderSheet() {
   $('hQSheet').innerHTML = h;
   $('hQSheet').querySelectorAll('[data-hq]').forEach(x => { x.value = Q[x.dataset.hq] || ''; });
   $('hQSheet').querySelectorAll('[data-hs]').forEach(x => { x.value = SUP[x.dataset.hs] || ''; });
-  $('hQSheet').querySelectorAll('tr[data-i]').forEach(tr => { const l = Q.lines[+tr.dataset.i]; tr.querySelectorAll('[data-l]').forEach(x => { if (x.dataset.l !== 'p') x.value = l[x.dataset.l] == null ? '' : l[x.dataset.l]; }); });
+  $('hQSheet').querySelectorAll('tr[data-i]').forEach(tr => { const l = Q.lines[+tr.dataset.i]; tr.querySelectorAll('[data-l]').forEach(x => { if (x.dataset.l !== 'p' && x.dataset.l !== 'a') x.value = l[x.dataset.l] == null ? '' : l[x.dataset.l]; }); });
   renderTotals();
 }
 function renderTotals() {
   const T = qTotals(), dr = rate100(Q.mr), act = document.activeElement;
   $('hQSheet').querySelectorAll('tr[data-i]').forEach(tr => {
     const i = +tr.dataset.i, r = T.res[i], l = Q.lines[i]; if (!r) return;
-    ['n', 'q', 'cost', 'mr', 'p'].forEach(k => tr.querySelector('[data-l="' + k + '"]').classList.toggle('bad', !!(r.err && r.bad && r.bad[k])));
-    const pI = tr.querySelector('[data-l="p"]');
-    if (pI !== act) { const man = String(l.p == null ? '' : l.p).trim() !== ''; pI.value = man ? l.p : (r.auto != null ? won(r.auto) : ''); pI.classList.toggle('auto', !man && r.auto != null); }
+    ['n', 'q', 'cost', 'mr', 'p', 'a'].forEach(k => tr.querySelector('[data-l="' + k + '"]').classList.toggle('bad', !!(r.err && r.bad && r.bad[k])));
+    /* 단가 · 금액(vat 별도): 손으로 적은 칸은 적은 그대로(검정), 비운 칸은 계산한 값(파랑) */
+    [['p', r.p], ['a', r.amt]].forEach(([k, v]) => { const x = tr.querySelector('[data-l="' + k + '"]'); if (x === act) return; const man = String(l[k] == null ? '' : l[k]).trim() !== '', has = !r.skip && !r.err; x.value = man ? l[k] : (has ? won(v) : ''); x.classList.toggle('auto', !man && has); });
+    tr.querySelector('[data-l="a"]').placeholder = r.err ? '확인' : '-';
     tr.querySelector('[data-l="mr"]').placeholder = Number.isNaN(dr) ? '' : String(dr / 100);
     const set = (c, t, cls) => { const e = tr.querySelector('[data-c="' + c + '"]'); e.textContent = t; e.className = 'cv' + (cls ? ' ' + cls : ''); };
-    if (r.skip) { ['amt', 'incl', 'pi', 'ca', 'mg', 'rt'].forEach(c => set(c, '-', 'dim')); return; }
-    if (r.err) { set('amt', '확인', 'red'); ['incl', 'pi', 'ca', 'mg', 'rt'].forEach(c => set(c, '', '')); return; }
-    set('amt', won(r.amt)); set('incl', won(r.incl)); set('pi', won(Math.round(r.p * 11 / 10)));
+    if (r.skip) { ['incl', 'pi', 'ca', 'mg', 'rt'].forEach(c => set(c, '-', 'dim')); return; }
+    if (r.err) { ['incl', 'pi', 'ca', 'mg', 'rt'].forEach(c => set(c, '', '')); return; }
+    set('incl', won(r.incl)); set('pi', won(Math.round(r.p * 11 / 10)));
     set('ca', r.costAmt != null ? won(r.costAmt) : '-', r.costAmt != null ? '' : 'dim');
     set('mg', r.margin != null ? won(r.margin) : '-', r.margin != null ? (r.margin <= 0 ? 'red' : '') : 'dim');
     set('rt', r.margin != null ? pct(r.margin, r.amt) : '-', r.margin != null ? (r.margin <= 0 ? 'red' : '') : 'dim');
@@ -941,6 +975,8 @@ function renderTotals() {
   }
   $('hQCnt').textContent = T.n ? T.n + '개 품목' + (T.noCost ? ' · 매입단가 없는 ' + T.noCost + '줄은 마진 계산에서 빠짐' : '') : '';
   $('hQErr').innerHTML = T.errs.length ? '<div class="err">' + T.errs.map(esc).join('<br>') + '<br>고칠 때까지 인쇄·저장이 막혀요.</div>' : '';
+  const off = T.res.filter(r => r.off).map(r => r.off);
+  if (off.length) $('hQErr').innerHTML += '<div class="note">' + off.map(esc).join('<br>') + '<br>견적서에는 적은 금액 그대로 나가요. 단가로 맞추려면 금액 칸을 비우세요.</div>';
   renderDoc(T);
   return T;
 }
@@ -970,10 +1006,35 @@ $('hQSheet').addEventListener('input', e => {
   if (t.dataset.hq) { Q[t.dataset.hq] = t.value; qSaveDraft(); renderTotals(); return; }
   if (t.dataset.hs) { SUP[t.dataset.hs] = t.value; LS.set('supplier', SUP); renderDoc(qTotals()); return; }
   if (!t.dataset.l) return;
-  const i = +t.closest('tr').dataset.i; Q.lines[i][t.dataset.l] = t.value; if (t.dataset.l === 'p') t.classList.remove('auto'); qSaveDraft(); renderTotals();
+  const i = +t.closest('tr').dataset.i; Q.lines[i][t.dataset.l] = t.value;
+  // 단가와 금액은 나중에 적은 쪽을 따름 (한쪽을 적으면 다른 쪽은 다시 계산)
+  if (t.dataset.l === 'p' || t.dataset.l === 'a') { t.classList.remove('auto'); if (t.value.trim()) Q.lines[i][t.dataset.l === 'p' ? 'a' : 'p'] = ''; } qSaveDraft(); renderTotals();
 });
-$('hQSheet').addEventListener('focusin', e => { const t = e.target; if (t.dataset.l === 'p' && t.classList.contains('auto')) { const r = qTotals().res[+t.closest('tr').dataset.i]; if (r && r.auto != null) { t.value = String(r.auto); t.select(); } } });
-$('hQSheet').addEventListener('focusout', e => { if (e.target.dataset.l === 'p') setTimeout(renderTotals, 0); });
+$('hQSheet').addEventListener('focusin', e => { const t = e.target, k = t.dataset.l; if ((k === 'p' || k === 'a') && t.classList.contains('auto')) { const r = qTotals().res[+t.closest('tr').dataset.i], v = r && (k === 'p' ? r.p : r.amt); if (v != null) { t.value = String(v); t.select(); } } });
+$('hQSheet').addEventListener('focusout', e => { if (e.target.dataset.l === 'p' || e.target.dataset.l === 'a') setTimeout(renderTotals, 0); });
+/* ERP · 엑셀에서 복사한 칸을 누른 칸부터 오른쪽 · 아래로 그대로 붙여넣기.
+   화면에 보이는 칸 순서 그대로 세고, 계산 칸(null) 자리의 값은 넣지 않고 건너뜀 → 뒤 칸이 밀리지 않음 */
+const PKEYS = ['code', 'n', 'br', 'sp', 'p', 'q', 'a', null, 'm', null, 'cost', 'mr'];
+$('hQSheet').addEventListener('paste', e => {
+  const t = e.target, c0 = PKEYS.indexOf(t.dataset.l); if (!t.dataset.l || c0 < 0) return;
+  const g = clipGrid(e.clipboardData || window.clipboardData); if (!g) return;   // 한 칸짜리는 보통 붙여넣기
+  e.preventDefault();
+  const before = JSON.parse(JSON.stringify(Q)), r0 = +t.closest('tr').dataset.i; let skip = 0;
+  g.rows.forEach((row, ri) => {
+    while (Q.lines.length <= r0 + ri) Q.lines.push(blankLine());
+    const l = Q.lines[r0 + ri], put = {};
+    row.forEach((v, ci) => { const k = PKEYS[c0 + ci]; if (k) { l[k] = v; put[k] = v; } else if (v) skip++; });
+    if (put.p && !put.a) l.a = ''; else if (put.a && !put.p) l.p = '';
+    // 단가 × 수량과 같은 금액은 따로 들고 있지 않음 (나중에 수량을 바꾸면 금액도 바뀌게)
+    const q = numIn(l.q), p = numIn(l.p), a = numIn(l.a); if (q && p !== null && a !== null && Math.round(Math.round(q * 100) * p / 100) === a) l.a = '';
+  });
+  qSaveDraft(); renderSheet();
+  const f = $('hQSheet').querySelector('tr[data-i="' + r0 + '"] [data-l="' + t.dataset.l + '"]'); if (f) f.focus({ preventScroll: true });
+  $('hQUndo').innerHTML = '<div class="ok" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' + g.rows.length + '줄을 붙여 넣었어요' + (g.head ? ' (제목 줄은 뺐어요)' : '') + (skip ? ' · 계산 칸에 걸린 값 ' + skip + '개는 넣지 않았어요' : '') + '. <button class="btn sm" id="hQUndoBtn">↩ 되돌리기</button></div>';
+  $('hQUndoBtn').addEventListener('click', () => { Q.lines = before.lines; qSaveDraft(); renderSheet(); $('hQUndo').innerHTML = ''; toast('되돌렸어요.'); });
+  clearTimeout(undoT); undoT = setTimeout(() => { undoQ = null; $('hQUndo').innerHTML = ''; }, 20000);
+  toast(g.rows.length + '줄을 붙여 넣었어요.');
+});
 $('hQSheet').addEventListener('keydown', e => {
   const t = e.target; if (e.key !== 'Enter' || !t.dataset.l || e.isComposing) return;
   e.preventDefault();
@@ -1749,8 +1810,8 @@ const TWO = (() => {
     const txt = cd.getData('text') || '';
     if (!/[\t\n]/.test(txt.replace(/\s+$/, ''))) return;
     e.preventDefault();
-    const PQ = smartParse(txt); if (!PQ.err && PQ.lines.length) { applyImport(PQ); return; }
-    const rows = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(r => r.split('\t'));
+    const PQ = parseQuote(txt); if (!PQ.err && PQ.lines.length) { applyImport(PQ); return; }
+    const g = clipGrid(cd); if (!g) return; const rows = g.rows;
     const keys = cols().filter(d => d[4] === 'in').map(d => d[0]), c0 = keys.indexOf(t.dataset.l), r0 = +t.closest('tr').dataset.i;
     if (c0 < 0) return;
     rows.forEach((r, ri) => { while (T.lines.length <= r0 + ri) T.lines.push(blank()); r.forEach((v, ci) => { const k = keys[c0 + ci]; if (k) T.lines[r0 + ri][k] = v.trim(); }); });
