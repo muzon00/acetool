@@ -66,6 +66,7 @@ button { cursor: pointer; }
 .samples small { color: var(--ink3); font-size: .74em; }
 .row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px 8px; align-items: center; margin: 6px 0; font-size: .92em; }
 .row select, .row input { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); min-width: 0; }
+.row select { overflow: hidden; text-overflow: ellipsis; }
 .size { display: flex; gap: 6px; align-items: center; }
 .size input { width: 0; flex: 1; }
 .seg { display: flex; gap: 4px; }
@@ -794,7 +795,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16f';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

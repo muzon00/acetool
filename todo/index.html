@@ -79,7 +79,7 @@ button, input, select { font: inherit; color: var(--ink); }
 .qpill { text-decoration: none; background: var(--mint-soft); color: var(--mint-ink); border: 1px solid #a7f3d0; font-size: .84em; font-weight: 700; padding: 7px 12px; border-radius: 9px; }
 
 /* ===== 2단: 왼쪽 일정 · 전달 사항 / 오른쪽 직원별 할 일 ===== */
-.dash { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
 .card h2 { margin: 0 0 8px; font-size: 1.02em; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .card h2 .tag { font-size: .7em; }
@@ -118,7 +118,7 @@ button, input, select { font: inherit; color: var(--ink); }
 .sec { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 2px 4px 10px; }
 .sec b { font-size: 1.02em; font-weight: 800; color: var(--navy); }
 .sec .muted { font-size: .78em; }
-.people { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .people .card { margin-bottom: 0; }
 .pc.me { border: 1.5px solid var(--mint); background: linear-gradient(180deg, #fff 0%, #f5fdf9 100%); }
 .pc.off { opacity: .6; }
@@ -171,7 +171,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16f';
 (function () {
   let busy = false;
   async function check() {

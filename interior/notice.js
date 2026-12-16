@@ -9,7 +9,7 @@
     '.intnt .hd{background:#d71920;color:#fff;padding:14px 20px;font-weight:900;font-size:1.2em;letter-spacing:-.3px}' +
     '.intnt .hd small{display:block;font-weight:700;font-size:.68em;opacity:.9;margin-top:2px}' +
     '.intnt .bd{padding:6px 20px 4px;overflow:auto;-webkit-overflow-scrolling:touch}' +
-    '.intnt .it{border-bottom:1px solid #e6e9ef;padding:12px 0}.intnt .it:last-child{border-bottom:0}' +
+    '.intnt .it{display:block;border-bottom:1px solid #e6e9ef;padding:12px 0}.intnt .it:last-child{border-bottom:0}' +
     '.intnt h4{margin:0 0 6px;font-size:1.05em;color:#b3141a;line-height:1.35}' +
     '.intnt p{margin:4px 0;font-size:.95em;line-height:1.6;color:#2b3445;word-break:keep-all}' +
     '.intnt .tg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.intnt .tg span{background:#fff1f1;border:1px solid #f3c2c4;color:#9b1218;border-radius:7px;padding:2px 8px;font-size:.86em;font-weight:800}' +
