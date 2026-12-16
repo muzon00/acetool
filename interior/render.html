@@ -25,7 +25,7 @@
 <style>
 /* 🛁 시공 후 미리보기 — 고객 욕실 사진(시공 전) ↔ 우리 패키지 · 타일로 꾸민 3D 욕실(시공 후)
    고객 사진은 이 기기 화면에만 있고 서버로 보내지 않음 (새로고침하면 사라짐) */
-:root { --red: #c8102e; --red-d: #9e0c24; --navy: #c8102e; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #8b8b8b; --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
+:root { --red: #c8102e; --red-d: #9e0c24; --navy: #c8102e; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #666666; --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
@@ -140,6 +140,15 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
   .view { min-height: 360px; }
   .vbar .seg button { padding: 7px 8px; font-size: .82em; }
   .row select, .row input { font-size: 16px; }
+}
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+@media screen {
+  .badge, .pcard .grip, .pcard .sp, .pcard .mallq, .srow small, .setbar small, .bundles button small, .vtabs button small, .co .ci small, .bi .nm small, .nobc, .chips button small, .it .nm small, .ith, .info label, .card h2 small, .samples small, .muted small { font-size: max(12px, .78em); }
+  .chips button small { opacity: .9; }
+}
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  .qbar .qst, select.chip, .pmemo, #aiExtra, .modal input, .modal select, .modal textarea, .info input { font-size: 16px !important; }
 }
 </style>
 </head>
@@ -785,7 +794,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-16e';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
@@ -799,5 +808,6 @@ const BUILD = '2026-12-13a';
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 <script src="../feedback.js?v=1" defer></script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

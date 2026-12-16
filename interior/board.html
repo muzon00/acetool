@@ -27,7 +27,7 @@
 <meta name="apple-mobile-web-app-title" content="인테리어 견적">
 <style>
 /* 🖼 상담 안내판 — 매장 안내판 사진(반듯하게 펴고 밝게 보정)을 태블릿 전체 화면으로. 가볍게: 그림 한 장씩만 불러오고 옆 장은 미리 받아 둠 */
-:root { --navy: #1d3557; --red: #d71920; --ink: #172033; --ink3: #8a94a6; --line: #dfe4ec; --app-h: 100vh; }
+:root { --navy: #1d3557; --red: #d71920; --ink: #172033; --ink3: #5f6979; --line: #dfe4ec; --app-h: 100vh; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; background: #2b3240; color: var(--ink); overflow: hidden; }
@@ -101,7 +101,7 @@ body.fs .exitfs { display: block; }
 .btn { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 14px; min-height: 40px; font-weight: 700; } .btn.pri { background: var(--navy); color: #fff; border-color: var(--navy); } .muted { color: var(--ink3); }
 .tools .instbtn.ready { background: #ffd24d; color: #1d3557; border-color: #ffd24d; }
 </style>
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -236,7 +236,7 @@ setWide(wide); show(cur);
 })();
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (전체 화면으로 보는 중이 아닐 때) */
-const BUILD = '2026-12-12c';
+const BUILD = '2026-12-16e';
 (function () { const check = async () => { if (document.body.classList.contains('fs') || document.querySelector('.modal')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('board.reloadTo') !== m[1]) { sessionStorage.setItem('board.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
@@ -249,5 +249,6 @@ const BUILD = '2026-12-12c';
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

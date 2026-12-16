@@ -39,7 +39,7 @@
 function liteToggle() { try { localStorage.setItem('int.lite', window.LITE ? '0' : '1'); } catch (e) { } location.reload(); }
 </script>
 <style>
-:root { --bg: #eef1f5; --surface: #fff; --surface2: #f6f8fb; --line: #dfe4ec; --ink: #172033; --ink2: #4d586b; --ink3: #8a94a6; --navy: #1d3557; --red: #d71920; --ok: #1f7a4d; --warn: #b26a00; --r: 14px; }
+:root { --bg: #eef1f5; --surface: #fff; --surface2: #f6f8fb; --line: #dfe4ec; --ink: #172033; --ink2: #4d586b; --ink3: #5f6979; --navy: #1d3557; --red: #d71920; --ok: #1f7a4d; --warn: #b26a00; --r: 14px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body { font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; overflow: hidden; }
@@ -105,7 +105,7 @@ button { cursor: pointer; }
 table.wk { width: 100%; border-collapse: collapse; font-size: .88em; } table.wk th { background: #f2f4f7; padding: 6px; border-bottom: 1.5px solid #000; } table.wk td { border-bottom: 1px solid #e3e7ee; padding: 5px 6px; vertical-align: middle; } table.wk td.r { text-align: right; white-space: nowrap; } table.wk td.wg { font-weight: 800; color: var(--navy); white-space: nowrap; } table.wk tr.g1 td { border-top: 1.5px solid #c8ced8; } table.wk td.memo { color: var(--ink2); font-size: .88em; min-width: 200px; } table.wk tr.cx td { color: var(--red); }
 .nobc.svc { color: var(--ink2); border-color: #c9d6e6; background: #f6f9fd; }
 @media (max-width: 700px) { .sr1 { grid-template-columns: 60px 1fr auto; } .sr1 .mt { grid-column: 2 / -1; } .ssum { grid-template-columns: 1fr; } .spick { margin-left: 0; } }
-.pcard .mall.no { background: #f4f4f4; color: #8a94a6; border-style: dashed; flex: 1; }
+.pcard .mall.no { background: #f4f4f4; color: #5f6979; border-style: dashed; flex: 1; }
 .pcard .mallrow { display: flex; gap: 4px; } .pcard .mallx { border: 1px solid var(--line); background: #fff; border-radius: 9px; min-width: 34px; color: var(--ink3); font-weight: 800; }
 .pcard .mallq { border: 1px dashed #e7a0aa; background: #fff7f8; color: #9e0c24; border-radius: 9px; min-height: 32px; font-size: .76em; padding: 2px 6px; }
 .pcard .mall { border: 1px solid #c9d6e6; background: #f3f7fc; color: var(--navy); border-radius: 9px; min-height: 34px; font-size: .8em; font-weight: 700; padding: 0 8px; }
@@ -156,7 +156,7 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 /* ===== 실제 상품 · 자주 사는 구성 · 같이 산 상품 · 올리기 ===== */
 .pcard .nm { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
 .badge { display: inline-block; font-size: .7em; font-weight: 800; border-radius: 6px; padding: 1px 6px; margin-right: 4px; vertical-align: middle; }
-.badge.hot { background: #ffe8e8; color: var(--red); } .badge.stop { background: #eee; color: #777; } .badge.low { background: #fff3d6; color: var(--warn); }
+.badge.hot { background: #ffe8e8; color: var(--red); } .badge.stop { background: #eee; color: #5f5f5f; } .badge.low { background: #fff3d6; color: var(--warn); }
 .chips button.brand { border: 1.5px solid var(--navy); color: var(--navy); font-weight: 800; } .chips button.brand.on { background: var(--navy); color: #fff; } .chips button small { opacity: .7; }
 .pcard .pcode { font-size: .8em; color: var(--ink2); font-variant-numeric: tabular-nums; letter-spacing: .02em; } .pcard .pcode b { color: var(--navy); font-weight: 800; }
 .pcard .stk { font-size: .8em; font-weight: 800; } .pcard .stk.ok { color: var(--ok); } .pcard .stk.no { color: var(--red); } .pcard .stk small { font-weight: 500; color: var(--ink3); }
@@ -267,10 +267,18 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 .tmenu .btn { text-align: left; justify-content: flex-start; color: #1e1e1e !important; background: #fff !important; border-color: #e6e6e6 !important; margin: 0 !important; width: 100%; }
 .tmenu .btn:hover { background: #f6f6f6 !important; }
 .alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+@media screen {
+  .srow small, .note.bad, .badge, .pcard .grip, .pcard .sp, .pcard .mallq, .srow small, .setbar small, .bundles button small, .vtabs button small, .co .ci small, .bi .nm small, .nobc, .chips button small, .it .nm small, .ith, .info label, .card h2 small, .samples small, .muted small { font-size: max(12px, .78em); }
+  .chips button small { opacity: .9; }
+}
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  .qbar .qst, select.chip, .pmemo, #aiExtra, input.search, .pinfo input, .paste, .modal input, .modal select, .modal textarea, .info input { font-size: 16px !important; }
+}
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
 <style>
@@ -309,7 +317,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-16e';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -1083,5 +1091,6 @@ window.addEventListener('load', function () { setTimeout(function () { var s = d
 </script>
 <script src="notice.js?v=1"></script>
 <script src="../feedback.js?v=1" defer></script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

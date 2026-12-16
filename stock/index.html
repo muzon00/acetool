@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.sheetjs.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
 <title>장기재고 스캔</title>
 <meta name="description" content="바코드 스캔으로 장기재고 확인 (ACE Hardware 일산점)">
 <meta property="og:type" content="website">
@@ -21,13 +23,13 @@
 <meta name="apple-mobile-web-app-title" content="장기재고">
 <style>
 :root {
-  --bg: #eef1f4; --surface: #ffffff; --surface2: #f6f8fa; --ink: #111827; --ink2: #4b5563; --ink3: #8a94a3; --line: #dfe3e8;
+  --bg: #eef1f4; --surface: #ffffff; --surface2: #f6f8fa; --ink: #111827; --ink2: #4b5563; --ink3: #5f6979; --line: #dfe3e8;
   --pri: #0f766e; --pri-ink: #ffffff; --ok: #15803d; --ok-bg: #e8f7ee; --short: #b45309; --short-bg: #fff4e0; --over: #b91c1c; --over-bg: #fdecec; --none: #6b7280; --unk-bg: #f3e8ff; --unk: #6d28d9;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0d1014; --surface: #161a20; --surface2: #1d222a; --ink: #e8ebef; --ink2: #aab3bf; --ink3: #6f7987; --line: #2a313b; --pri: #2dd4bf; --pri-ink: #062a27; --ok: #4ade80; --ok-bg: #12301f; --short: #fbbf24; --short-bg: #33270e; --over: #f87171; --over-bg: #3a1717; --unk-bg: #2a1d3f; --unk: #c4b5fd; }
+  :root:not([data-theme="light"]) { --bg: #0d1014; --surface: #161a20; --surface2: #1d222a; --ink: #e8ebef; --ink2: #aab3bf; --ink3: #98a3b1; --none: #a3adba; --line: #2a313b; --pri: #2dd4bf; --pri-ink: #062a27; --ok: #4ade80; --ok-bg: #12301f; --short: #fbbf24; --short-bg: #33270e; --over: #f87171; --over-bg: #3a1717; --unk-bg: #2a1d3f; --unk: #c4b5fd; }
 }
-:root[data-theme="dark"] { --bg: #0d1014; --surface: #161a20; --surface2: #1d222a; --ink: #e8ebef; --ink2: #aab3bf; --ink3: #6f7987; --line: #2a313b; --pri: #2dd4bf; --pri-ink: #062a27; --ok: #4ade80; --ok-bg: #12301f; --short: #fbbf24; --short-bg: #33270e; --over: #f87171; --over-bg: #3a1717; --unk-bg: #2a1d3f; --unk: #c4b5fd; }
+:root[data-theme="dark"] { --bg: #0d1014; --surface: #161a20; --surface2: #1d222a; --ink: #e8ebef; --ink2: #aab3bf; --ink3: #98a3b1; --none: #a3adba; --line: #2a313b; --pri: #2dd4bf; --pri-ink: #062a27; --ok: #4ade80; --ok-bg: #12301f; --short: #fbbf24; --short-bg: #33270e; --over: #f87171; --over-bg: #3a1717; --unk-bg: #2a1d3f; --unk: #c4b5fd; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif; }
 button, input, select { font: inherit; color: inherit; }
@@ -249,10 +251,14 @@ body { overflow-x: hidden; }
   .acts .btn { min-height: 52px; font-size: 1.02em; }
   .hit > .st { font-size: 1.15em; padding: 11px 12px; }
 }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+@media screen {
+  .sub, .scanhint, .hit .cat, .qty small, .prog small, .tag, td .zb, tr.grp td, .log, .ppph figcaption { font-size: max(12px, .82em); }
+}
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-13b';
+const BUILD = '2026-12-16e';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -271,7 +277,7 @@ const BUILD = '2026-12-13b';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 30 * 60 * 1000);
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="top">
@@ -1002,5 +1008,6 @@ onAuthStateChanged(auth, async u => {
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 <script src="../feedback.js?v=1" defer></script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

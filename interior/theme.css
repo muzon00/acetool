@@ -4,7 +4,7 @@
   --navy: #c8102e;          /* 주 색: 빨강 (버튼 · 헤더 · 강조) */
   --red: #c8102e;
   --red-d: #9e0c24;
-  --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #8b8b8b;
+  --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #666666;
   --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7;
   --r: 10px;
 }
@@ -154,3 +154,5 @@ html.lite .bar .btn[data-act="scan"], html.lite .top { box-shadow: none !importa
   .lbar .qbar .btn { padding: 0 8px; }
 }
 .lmore .tmenu { right: 0; left: auto; }
+/* 더보기 메뉴(흰 바탕) 안의 가벼운 모드 버튼: 흰 글씨라 안 보이던 것 고침 (2026-12-16 점검) */
+html:not(.lite) .top .tmenu .litebtn { color: #1e1e1e !important; }

@@ -21,7 +21,7 @@
 <meta name="theme-color" content="#1d3557">
 <style>
 /* 📨 담당자용 예정 매출 입력 (로그인 없음, 이름 선택) — 담당자가 받은 견적 · 발주를 적으면 점장님이 매출현황 › 예정 매출에서 확인하고 반영 */
-:root { --navy: #1d3557; --ink: #172033; --ink2: #4d586b; --ink3: #8a94a6; --line: #dfe4ec; --bg: #eef1f5; --ok: #1f7a4d; --bad: #b3261e; }
+:root { --navy: #1d3557; --ink: #172033; --ink2: #4d586b; --ink3: #5f6979; --line: #dfe4ec; --bg: #eef1f5; --ok: #1f7a4d; --bad: #b3261e; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -49,6 +49,8 @@ textarea { min-height: 64px; resize: vertical; }
 .tag.new { background: #fff4d6; color: #8a5a00; } .tag.ok { background: #e3f4ea; color: var(--ok); } .tag.no { background: #fde8e7; color: var(--bad); }
 .x { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 9px; font-size: .85em; }
 .hide { display: none !important; }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+.tag { font-size: max(12px, .75em); } .x { min-height: 36px; }
 </style>
 </head>
 <body>
@@ -122,5 +124,6 @@ $('add').addEventListener('click', async () => {
 });
 loadNames(); loadList();
 </script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

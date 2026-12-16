@@ -1781,7 +1781,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-16d';
+const POS_BUILD = '2026-12-16e';
 (function () {
   let shown = false;
   const check = async () => {
@@ -11598,5 +11598,6 @@ async function loadMembers() {
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

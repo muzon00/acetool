@@ -26,7 +26,7 @@
 <meta name="theme-color" content="#1d3557">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root { --bg: #f2f4f6; --surface: #fff; --surface2: #f9fafb; --line: #e5e8eb; --ink: #191f28; --ink2: #4e5968; --ink3: #8b95a1; --s1: #1f7a4d; --s1h: #17643f; --chip: #e7f4ec; --chip-ink: #17643f; --ok-bg: #e8f8ef; --ok-ink: #0b7a3e; --warn-bg: #fff8e1; --warn-ink: #8a5a00; --bad: #d22030; --bad-bg: #fdecee; --top: #1d3557; }
+:root { --bg: #f2f4f6; --surface: #fff; --surface2: #f9fafb; --line: #e5e8eb; --ink: #191f28; --ink2: #4e5968; --ink3: #5f6977; --s1: #1f7a4d; --s1h: #17643f; --chip: #e7f4ec; --chip-ink: #17643f; --ok-bg: #e8f8ef; --ok-ink: #0b7a3e; --warn-bg: #fff8e1; --warn-ink: #8a5a00; --bad: #d22030; --bad-bg: #fdecee; --top: #1d3557; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font: 16px/1.55 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
@@ -418,10 +418,18 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 .qstale { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 95; background: #fff8e1; border: 2px solid #f0b400; border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 94vw; color: #1e1e1e; }
 @media print { .qstale { display: none !important; } }
 .alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+.xs .del { color: #5f6979; }
+.xs .cv.dim { color: #666e78; }
+@media screen { .swipe, .tag, .ql.hd, .ql .cap span { font-size: max(12px, .78em); } }
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  .mg-in, .ed4 { min-height: 40px; font-size: 16px; }
+  .mg-t .del { min-width: 40px; min-height: 40px; }
+}
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16d';
+const BUILD = '2026-12-16e';
 (function () {
   let busy = false;
   async function check() {
@@ -2090,5 +2098,6 @@ showMode(['two', 'mg'].includes(LS.get('qmode', 'one')) ? LS.get('qmode', 'one')
     document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4000); };
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

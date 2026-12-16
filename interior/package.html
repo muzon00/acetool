@@ -39,7 +39,7 @@
 function liteToggle() { try { localStorage.setItem('int.lite', window.LITE ? '0' : '1'); } catch (e) { } location.reload(); }
 </script>
 <style>
-:root { --bg: #eef1f5; --surface: #fff; --surface2: #f6f8fb; --line: #dfe4ec; --ink: #172033; --ink2: #4d586b; --ink3: #8a94a6; --navy: #1d3557; --red: #d71920; --ok: #1f7a4d; --warn: #b26a00; --r: 14px; }
+:root { --bg: #eef1f5; --surface: #fff; --surface2: #f6f8fb; --line: #dfe4ec; --ink: #172033; --ink2: #4d586b; --ink3: #5f6979; --navy: #1d3557; --red: #d71920; --ok: #1f7a4d; --warn: #b26a00; --r: 14px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body { font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; overflow: hidden; }
@@ -205,10 +205,19 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 .tmenu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 300; box-shadow: 0 10px 30px rgba(0,0,0,.2); min-width: 230px; }
 .tmenu .btn { text-align: left; justify-content: flex-start; color: #1e1e1e !important; background: #fff !important; border-color: #e6e6e6 !important; margin: 0 !important; width: 100%; }
 .tmenu .btn:hover { background: #f6f6f6 !important; }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+@media screen {
+  .badge, .pcard .grip, .pcard .sp, .pcard .mallq, .srow small, .setbar small, .bundles button small, .vtabs button small, .co .ci small, .bi .nm small, .nobc, .chips button small, .it .nm small, .ith, .info label, .card h2 small, .samples small, .muted small { font-size: max(12px, .78em); }
+  .chips button small { opacity: .9; }
+}
+details > summary:not(.btn) { min-height: 32px; }
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  .qbar .qst, select.chip, .pmemo, #aiExtra, input.search, .pinfo input, .paste, .modal input, .modal select, .modal textarea, .info input { font-size: 16px !important; }
+}
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -227,7 +236,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-13a';
+const BUILD = '2026-12-16e';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -721,5 +730,6 @@ window.addEventListener('load', function () { setTimeout(function () { var s = d
 </script>
 <script src="notice.js?v=1"></script>
 <script src="../feedback.js?v=1" defer></script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>

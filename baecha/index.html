@@ -17,7 +17,7 @@
     --surface2: #f8fafc;
     --ink: #0f172a;
     --ink2: #334155;
-    --mut: #64748b;
+    --mut: #5b6a80;
     --line: rgba(15, 23, 42, 0.09);
     --line-strong: rgba(15, 23, 42, 0.16);
     --navy: #0f2537;
@@ -340,8 +340,8 @@
   }
   .btn:hover { background: #f8fafc; border-color: rgba(15, 23, 42, 0.25); }
   .btn.pri { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .btn.mint { background: var(--mint); color: #fff; border-color: var(--mint); }
-  .btn.mint:hover { background: var(--mint-dark); }
+  .btn.mint { background: #047857; color: #fff; border-color: #047857; }
+  .btn.mint:hover { background: #065f46; }
   .btn.soft { background: var(--blue-soft); color: var(--blue); border-color: rgba(37, 99, 235, 0.22); }
   .btn.f-on { background: var(--navy); color: #fff; border-color: var(--navy); }
 
@@ -386,7 +386,7 @@
   tr.miss td { background: #fff1f2 !important; }
   tr.miss td.need { background: #ffe4e6 !important; box-shadow: inset 0 0 0 1px #fda4af; }
   tr.orph td { background: #fffbeb !important; }
-  tr.cxl td { color: #94a3b8; text-decoration: line-through; background: #f8fafc !important; }
+  tr.cxl td { color: #64748b; text-decoration: line-through; background: #f8fafc !important; }
   tr.off td { opacity: 0.42; }
 
   .st { font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -421,7 +421,7 @@
   .bcol-sum b { color: var(--ink); }
   .dhead { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #475569; margin: 12px 2px 4px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); }
   .bhead, .brow { display: grid; grid-template-columns: 78px minmax(0, 1fr) 92px 136px; gap: 6px; align-items: center; }
-  .bhead { font-size: 11px; color: #94a3b8; font-weight: 700; padding: 0 4px; }
+  .bhead { font-size: 12px; color: #5b6a80; font-weight: 700; padding: 0 4px; }
   .brow { padding: 6px 4px; border-radius: 10px; }
   .brow + .brow { border-top: 1px solid #f1f5f9; }
   .brow input, .brow select { width: 100%; min-width: 0; font: inherit; font-size: 13px; padding: 6px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
@@ -461,6 +461,16 @@
     .cockpit, .drop, .how-steps, .bar, .files, #cmpCard, #uploadCard, #reqCard { display: none !important; }
     .card { border: 0; box-shadow: none; padding: 0; }
   }
+/* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
+input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
+.chip button { width: 28px; height: 28px; color: #be123c; }
+.chip select { min-height: 30px; }
+@media screen { .wip, .tab-cnt, .miss-pill, .st-pill, .v-badge, .bnote, .mod-pill, .undo, .kpi-glass .ks { font-size: 12px; } .undo { min-height: 26px; } }
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  input[type=checkbox] { width: 24px; height: 24px; }
+  .brow input:not([type=checkbox]), .brow select, .rf input[type="text"], .rf input[type="date"], .rf input:not([type]), .rf select, .store-box input, .sel-pill select, .chip select, .dlg input, textarea { font-size: 16px; }
+  .undo { min-height: 34px; }
+}
 </style>
 </head>
 <body>
@@ -598,9 +608,9 @@
   <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" type="button" id="lOut" hidden>로그아웃</button><button class="btn" type="button" id="lCancel">닫기</button><button class="btn pri" type="button" id="lGo">로그인</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script>
-const BUILD = '2026-12-14b';
+const BUILD = '2026-12-16e';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -1466,5 +1476,6 @@ onAuthStateChanged(auth, u => {
   window.cloudState();
 });
 </script>
+<script src="../labels.js?v=1" defer></script>
 </body>
 </html>
