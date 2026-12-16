@@ -1765,7 +1765,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-14f';
+const POS_BUILD = '2026-12-16a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2119,6 +2119,9 @@ function parseSms(text, opts) {
 }
 
 /* ===================== 계산 (홈: 일별 합계만 사용) ===================== */
+/* 특이 매출(시공 건처럼 한 번뿐인 큰 건, 설정 noCost의 amt): 실적에는 그대로 두고, 앞으로의 예상 · 평소 마진율을 낼 때만 뺌 */
+function oneOffDay(d, o) { return (S.noCost || []).reduce((v, x) => Number(x.d) === d && Number(x.amt) > 0 && v >= Number(x.amt) * 0.99 ? v - Number(x.amt) : v, o); }
+function oneOffMonth(ym, upto) { return (S.noCost || []).filter(x => ymOf(Number(x.d)) === ym && dayOf(Number(x.d)) <= upto && Number(x.amt) > 0).reduce((s, x) => ({ net: s.net + Number(x.amt), mar: s.mar + Number(x.amt) * Number(x.rate) }), { net: 0, mar: 0 }); }
 // daily: { ym: { day: {n, o} } }
 function scenarioForecast(daily, ym, remainTypes) {
   const defs = [{ key: '보수', months: 6, trim: true }, { key: '기본', months: 6, trim: false }, { key: '낙관', months: 3, trim: false }];
@@ -2127,7 +2130,7 @@ function scenarioForecast(daily, ym, remainTypes) {
     const dd = [];
     for (let k = def.months; k >= 1; k--) {
       const m = addMonths(ym, -k), days = daily[m] || {};
-      Object.keys(days).forEach(dk => dd.push({ d: m * 100 + Number(dk), n: Number(days[dk].n) || 0, o: Number(days[dk].o) || 0 }));
+      Object.keys(days).forEach(dk => dd.push({ d: m * 100 + Number(dk), n: Number(days[dk].n) || 0, o: oneOffDay(m * 100 + Number(dk), Number(days[dk].o) || 0) }));
     }
     if (!dd.length) { out[def.key] = null; return; }
     any = true;
@@ -10091,7 +10094,9 @@ function mtNextFc(N) {
   /* 수주팀 = 예정에 적은 수주팀 건과 평소 수주팀 매출 중 큰 값 (둘을 더하지 않음 — 평소 매출 안에 예정 건이 들어 있으니) */
   const sjLo = Math.max(Psj + Csj, sjBase * 0.7), sjMid = Math.max(Psj + Csj + Lsj, sjBase), sjHi = Math.max(Psj + Csj + Lsj, sjBase * 1.15);
   /* 마진율: 최근 3개월 (상세 자료 있는 달만) → 없으면 작년 같은 달 */
-  const dm = ag.filter(a => a.det), sum = (k, g) => dm.reduce((s, a) => s + a[k][g], 0);
+  const dm = ag.filter(a => a.det), one = { net: 0, mar: 0 };
+  recent.forEach((m, i) => { if (ag[i].det) { const z = oneOffMonth(m, eaUpto(m)); one.net += z.net; one.mar += z.mar; } });   /* 특이 매출은 평소 외판 마진율에서 뺌 */
+  const sum = (k, g) => dm.reduce((s, a) => s + a[k][g], 0) - (g === 'o' ? one[k] : 0);
   let rn = dm.length && sum('net', 'n') ? sum('mar', 'n') / sum('net', 'n') : null, ro = dm.length && sum('net', 'o') ? sum('mar', 'o') / sum('net', 'o') : null;
   if (rn === null && ly.det && ly.net.n) rn = ly.mar.n / ly.net.n;
   if (ro === null && ly.det && ly.net.o) ro = ly.mar.o / ly.net.o;
