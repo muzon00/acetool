@@ -214,6 +214,8 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 .scan .qn { font-size: 1.15em; background: #fff6e0; color: #6b4300; border-radius: 12px; padding: 10px 16px; } .scan .qn b { font-size: 1.5em; }
 .scan .sf { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .scan .sf .btn { flex: 1; justify-content: center; min-height: 60px; font-size: 1.1em; }
+.bczb { cursor: zoom-in; } .bczb:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+#bcz { cursor: zoom-out; } #bcz .big { width: 100%; max-width: 900px; padding: 10px 12px; } #bcz .big svg { margin: 0 auto; max-width: none; } #bcz .big .nobc { margin-top: 12px; font-size: 1em; }
 .scan .tip { font-size: .8em; color: var(--ink3); }
 .scan .alll { width: 100%; max-width: 900px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; text-align: left; }
 .scan .alll > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px; } .scan .alll > div.ok { opacity: .45; }
@@ -317,7 +319,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -410,6 +412,8 @@ function lineBc(l, h) {
   const p = PC[l.c], warn = !DB ? '' : !DB.bm ? 'PMS 미확인 — 전산 바코드 아님' : p && p.reg === false ? '전산 미등록 상품' : !p ? '지금 목록에 없는 상품' : '';
   return bcSvg(l.b || l.c, h) + (warn ? '<div class="nobc">⚠ ' + warn + '</div>' : '');
 }
+/* 견적서 바코드: 누르면 크게 (그릴 바코드가 있는 줄만) */
+const bcCell = (l, i) => { const h = lineBc(l, 34); return h.startsWith('<svg') ? '<div class="bczb" role="button" tabindex="0" data-bcz="' + i + '" title="누르면 크게 보여요" aria-label="' + esc(l.n) + ' 바코드 크게 보기">' + h + '</div>' : h; };
 const products = () => PL;
 /* 쇼핑몰 사진 없음 표시: 직원이 쇼핑몰에서 확인하고 표시 → 모든 기기 공유 (☁️ int_cfg/mallno) */
 let MALLNO = LS.get('mallno', {});
@@ -470,7 +474,7 @@ function renderLeft() {
     '<div class="pinfo">' + inf('name', '고객명') + inf('tel', '연락처') + inf('addr', '현장 주소') + inf('date', '상담일', 'date') + inf('staff', '담당자') + inf('valid', '유효기간') + '</div>' +
     '<div class="pdrop">' + (C.lines.length ? '<table class="qt"><tr><th>No</th><th style="text-align:left">품명</th><th>수량</th><th>단가</th><th>금액</th><th>바코드</th><th class="noprint"></th></tr>' +
       C.lines.map((l, i) => '<tr data-li="' + i + '"><td class="c">' + (i + 1) + '</td><td class="nm"><b>' + esc(l.n) + '</b><small>' + esc(codeTxt(l.c)) + (l.s ? (codeTxt(l.c) ? ' · ' : '') + esc(l.s) : '') + '</small></td><td class="c">' + qtyB(i, l.q) + '</td>' +
-        '<td class="r"><input class="pr-in' + (l.op != null ? ' chg' : '') + '" inputmode="numeric" data-pi="' + i + '" value="' + won(lineP(l)) + '" title="눌러서 단가 고치기 (할인 등)"></td><td class="r"><b>' + won(lineP(l) * l.q) + '</b></td><td class="bcc">' + lineBc(l, 34) + '</td><td class="noprint"><button class="del" type="button" data-del="' + i + '" aria-label="빼기">✕</button></td></tr>').join('') + '</table>'
+        '<td class="r"><input class="pr-in' + (l.op != null ? ' chg' : '') + '" inputmode="numeric" data-pi="' + i + '" value="' + won(lineP(l)) + '" title="눌러서 단가 고치기 (할인 등)"></td><td class="r"><b>' + won(lineP(l) * l.q) + '</b></td><td class="bcc">' + bcCell(l, i) + '</td><td class="noprint"><button class="del" type="button" data-del="' + i + '" aria-label="빼기">✕</button></td></tr>').join('') + '</table>'
       : '<div class="empty"><b>오른쪽 상품을 여기로 끌어오세요</b><br>또는 상품을 눌러서 담아요. 위쪽 <b>⚡ 자주 사는 구성</b>을 누르면 욕실 1개소 · 2개소에 보통 들어가는 상품을 한 번에 골라 담을 수 있어요.<br>담으면 상품 옆에 <b>바코드</b>가 같이 나와서 계산할 때 POS에서 바로 찍어요.</div>') + '</div>' +
     '<div class="ptot"><div>공급가액</div><div>' + won(T.sup) + '원</div><div>부가세</div><div>' + won(T.vat) + '원</div><div class="g">합계 (부가세 포함)</div><div>' + won(T.t) + '원</div></div>' +
     '<textarea class="pmemo" data-info="memo" placeholder="비고 (예: 시공비 별도 · 배송 3일 소요)">' + esc(C.info.memo || '') + '</textarea>' + (window.SHOT ? SHOT.html(true) : '');
@@ -1002,6 +1006,23 @@ document.addEventListener('change', e => {
   if (t.dataset.pi !== undefined) { const l = C.lines[+t.dataset.pi]; if (!l) return; const v = num(t.value); if (!Number.isNaN(v) && v >= 0) l.op = Math.round(v) === l.p ? null : Math.round(v); else toast('단가를 숫자로 적어 주세요'); save(); renderLeft(); }
 });
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.pi !== undefined) e.target.select(); });
+
+/* ===== 🔍 견적서 바코드를 누르면 그 상품만 크게 — 아무 곳이나 누르면 닫힘 ===== */
+function openBcz(i) {
+  const l = C.lines[i]; if (!l || $('bcz')) return;
+  const back = document.activeElement, at = Date.now(), el = document.createElement('div'); el.id = 'bcz'; el.className = 'scan'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '바코드 크게 보기');
+  el.innerHTML = '<div class="sh"><b>🔍 바코드 크게 보기</b><span style="margin-left:auto"></span><button class="btn sm" type="button">닫기 ✕</button></div><div class="sb"><div class="nm">' + esc(l.n) + '<small>' + won(lineP(l)) + '원' + (codeTxt(l.c) ? ' · 상품코드 ' + esc(l.c) : '') + '</small></div><div class="big">' + lineBc(l, 42) + '</div><div class="qn">수량 <b>' + esc(l.q) + '</b>개</div><div class="tip">화면 밝기를 최대로 올려 주세요 · 아무 곳이나 누르면 닫혀요</div></div>';
+  document.body.appendChild(el);
+  /* 막대 한 칸이 화면 점에 딱 맞게 (굵기가 들쭉날쭉하면 스캐너가 못 읽음) */
+  const v = el.querySelector('.big svg'), b = v && v.getAttribute('viewBox').split(' ').map(Number);
+  const fit = () => { if (!b) return; const z = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1) * (window.devicePixelRatio || 1), k = Math.max(1, Math.floor(Math.min(el.querySelector('.big').clientWidth - 24, 640) * z / b[2])) / z; v.style.width = b[2] * k + 'px'; v.style.height = b[3] * k + 'px'; };
+  const shut = () => { el.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll: true }); };
+  const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) shut(); } else if (e.key === 'Tab') e.preventDefault(); };
+  el.addEventListener('click', () => { if (Date.now() - at > 350) shut(); });   /* 두 번 눌러도 바로 닫히지 않게 */
+  fit(); window.addEventListener('resize', fit); document.addEventListener('keydown', key, true); el.focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-bcz]'); if (b) openBcz(+b.dataset.bcz); });
+document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-bcz]'); if (b && !$('bcz') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBcz(+b.dataset.bcz); } });
 
 /* ===== 🧾 결제 스캔: 바코드를 하나씩 크게 → POS 스캐너로 찍고 다음 ===== */
 let SC = null;
