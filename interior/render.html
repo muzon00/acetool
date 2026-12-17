@@ -781,9 +781,10 @@ $('attach').addEventListener('click', async () => {
   const ai = AI.list[AI.cur], useAi = ai && (ST.mode === 'ai' || ST.mode === 'cmp' || ST.scope !== 'pkg');
   if (!useAi && ST.scope !== 'pkg') { toast('먼저 🤖 AI 사진을 만들어 주세요'); return; }
   draw(); const p = pkgOf(ST.pkg), ph = ST.photos[ST.cur];
-  const v = { at: Date.now(), ai: !!useAi, after: await shrink(useAi ? ai.url : cvs.toDataURL('image/jpeg', 0.9), 1000), before: ph ? await shrink(ph, 1000) : '',
+  let page = ''; try { page = localStorage.getItem('int.page') || ''; } catch (e) { }   /* 마지막으로 본 견적 화면에만 붙임 */
+  const v = { at: Date.now(), page, ai: !!useAi, after: await shrink(useAi ? ai.url : cvs.toDataURL('image/jpeg', 0.9), 1000), before: ph ? await shrink(ph, 1000) : '',
     title: useAi ? ai.pkg : p.n, look: useAi ? ai.look : WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') };
-  try { localStorage.setItem('int.shot', JSON.stringify(v)); toast('📎 견적서에 붙였어요 — 상품 견적 · 전체 인테리어의 인쇄 · 보내기에 같이 나가요', 4000); }
+  try { localStorage.setItem('int.shot', JSON.stringify(v)); toast('📎 ' + ({ item: '상품 견적', pkg: '전체 인테리어' }[page] || '상품 견적 · 전체 인테리어') + ' 견적서에 붙였어요 — 인쇄 · 보내기에 같이 나가요', 4000); }
   catch (e) { toast('⚠️ 저장 공간이 모자라 붙이지 못했어요'); }
 });
 
@@ -795,7 +796,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-16f';
+const BUILD = '2026-12-16g';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

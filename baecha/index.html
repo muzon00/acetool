@@ -610,7 +610,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script>
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16g';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -781,14 +781,27 @@ function creditOf(m) {
 }
 function shipDate(m, t0) {
   const y = t0.getFullYear(), c = [];
-  let r, re = /(\d{1,2})\s*\/\s*(\d{1,2})\s*\(/g;
-  while ((r = re.exec(m))) c.push(new Date(y, r[1] - 1, +r[2]));
+  /* 연말 · 월말: 다음 해 · 다음 달 날짜도 후보에 넣음 (아래 "요청일부터 7일 안"에 들어올 때만 뽑힘) · 없는 날짜(2/30 등)는 뺌 */
+  const next = (yy, mo, d, to) => { const x = new Date(yy, mo, +d); if (x.getDate() === +d) (to || c).push(x); };
+  const DAYWORD = /^\s*[(（]\s*(?:[일월화수목금토](?:요일)?(?![가-힣])|내일|모레|오전|오후)/;
+  let r, re = /(\d{1,2})\s*\/\s*(\d{1,2})\s*\((?!\s*반\s*[)）])/g;
+  while ((r = re.exec(m))) { c.push(new Date(y, r[1] - 1, +r[2])); if (+r[1] <= 12 && DAYWORD.test(m.slice(re.lastIndex - 1))) next(y + 1, r[1] - 1, r[2]); }
   re = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;
-  while ((r = re.exec(m))) c.push(new Date(y, r[1] - 1, +r[2]));
+  while ((r = re.exec(m))) { c.push(new Date(y, r[1] - 1, +r[2])); if (+r[1] <= 12) next(y + 1, r[1] - 1, r[2]); }
   re = /(?:^|[^\d/월])(\d{1,2})\s*일\s*(?=[(（]|오전|오후|\d|\s*\d)/g;
-  while ((r = re.exec(m))) c.push(new Date(y, t0.getMonth(), +r[1]));
+  while ((r = re.exec(m))) {
+    c.push(new Date(y, t0.getMonth(), +r[1]));
+    const be = m.slice(0, r.index + r[0].indexOf(r[1])), af = m.slice(re.lastIndex);   /* "3월 2일" · "1~2일"은 다음 달로 보지 않음 */
+    if (!/[월~∼\-]\s*$/.test(be) && (DAYWORD.test(af) || /^\s*(?:오전|오후|\d{1,2}\s*(?:시|:\d))/.test(af))) next(y, t0.getMonth() + 1, r[1]);
+  }
   const d0 = new Date(y, t0.getMonth(), t0.getDate());
-  const ok = c.filter(d => d >= d0 && d - d0 <= 7 * 864e5);
+  const near = d => d >= d0 && d - d0 <= 7 * 864e5;
+  let ok = c.filter(near);
+  if (!ok.length) {   /* 요일 괄호 없는 "12/17 배송": 분수 · 규격과 헷갈리지 않게 뒤에 배송 · 도착 같은 말이 올 때만 */
+    const c2 = []; re = /(?<![\d/.\-])(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*일)?\s*(?:(?:배송|도착|출고|납품)(?![비료지처품서])|오전|오후)/g;
+    while ((r = re.exec(m))) if (+r[1] >= 1 && +r[1] <= 12) { next(y, r[1] - 1, r[2], c2); next(y + 1, r[1] - 1, r[2], c2); }
+    ok = c2.filter(near);
+  }
   return ok.length ? new Date(Math.max(...ok)) : null;
 }
 const mmdd = d => d ? p2(d.getMonth() + 1) + p2(d.getDate()) : '';
@@ -848,7 +861,7 @@ function build(msgs, vendor) {
 }
 
 /* ---------- 화면 ---------- */
-const FILES = []; let ROWS = []; let FILTER = 'all'; let IS_DEMO = false;
+const FILES = []; let ROWS = []; let FILTER = 'all'; let IS_DEMO = false, READY_LATER = false;
 /* 담당자가 고친 내용 (이 화면 안에만 · 저장 안 함) */
 const EDITS = {}; let EXPORTED = true;
 const EDIT_KEYS = ['rd', 'sd', 'who', 'from', 'to', 'cust', 'plate', 'driver', 'car', 'amt', 'credit'];
@@ -878,6 +891,7 @@ function pushCloud() {
   Object.keys(by).forEach(ym => { const j = JSON.stringify(by[ym]); if (LAST_PUSH[ym] === j) return; LAST_PUSH[ym] = j; window.CLOUD.putRows(ym, by[ym]); });
 }
 window.cloudReady = () => {
+  if (IS_DEMO) { READY_LATER = true; return; }   /* 샘플을 보는 중에 로그인하면: 샘플이 끝난 뒤 실제 자료를 올림 */
   pushCloud();
   ROWS.forEach(r => { const e = EDITS[rowKey(r)]; if (e) Object.keys(e).filter(k => SYNC_KEYS.includes(k)).forEach(k => window.CLOUD.putEdit(r.ym, rowKey(r), k, e[k])); });
 };
@@ -910,7 +924,7 @@ function setField(r, k, v) {
   if (r.orig && r.orig[k] === v) delete e[k]; else e[k] = v;
   if (!Object.keys(e).length) delete EDITS[key];
   EXPORTED = false; saveAll();
-  if (SYNC_KEYS.includes(k) && cloudOn()) window.CLOUD.putEdit(r.ym, key, k, r.orig && r.orig[k] === v ? null : v);
+  if (SYNC_KEYS.includes(k) && cloudOn() && (!IS_DEMO || r.cloud)) window.CLOUD.putEdit(r.ym, key, k, r.orig && r.orig[k] === v ? null : v);
   return true;
 }
 /* ---------- 이 기기(브라우저)에 저장 · 서버로는 안 보냄 ---------- */
@@ -933,6 +947,13 @@ function loadAll(quiet) {
     if (FILES.length && !quiet) { VIEW_MODE = 'parse'; rebuild(); toast('💾 저장해 둔 배차 내역을 불러왔습니다'); }
   } catch (e) { }
 }
+/* 샘플 보기 끝: 샘플 화면에서 고친 값은 버리고, 저장해 둔 실제 자료 · 고친 값을 다시 불러온 뒤 화면을 그림 (빈 목록이 먼저 저장되지 않게) */
+function leaveDemo() {
+  FILES.length = 0; IS_DEMO = false; clearEdits(); loadAll(true);
+  if (READY_LATER && cloudOn()) { rebuild(); window.cloudReady(); } else window.cloudData(CLOUD_DOCS);
+  READY_LATER = false;
+}
+const clearEdits = () => Object.keys(EDITS).forEach(k => delete EDITS[k]);
 const msgKey = m => Math.floor(+m.t / 6e4) + '|' + m.u + '|' + m.m;
 function mergeSameVendor() {
   for (let i = FILES.length - 1; i >= 0; i--) {
@@ -959,7 +980,7 @@ const vendorOfName = (n, text) => {
 };
 
 function addFiles(list) {
-  if (IS_DEMO) { FILES.length = 0; IS_DEMO = false; loadAll(true); }
+  if (IS_DEMO) leaveDemo();
   [...list].forEach(f => {
     const rd = new FileReader();
     rd.onload = () => {
@@ -1133,7 +1154,7 @@ document.addEventListener('click', e => {
   if (t.dataset.raw != null) { const el = $('raw' + t.dataset.raw); el.hidden = !el.hidden; }
   if (t.dataset.undo != null) { const r = ROWS[+t.dataset.undo]; modKeys(r).forEach(k => setField(r, k, r.orig[k])); render(); toast('↺ 원래대로 되돌렸습니다'); }
   if (t.dataset.undoall) { ROWS.forEach(r => modKeys(r).forEach(k => setField(r, k, r.orig[k]))); render(); toast('↺ 모든 수정을 되돌렸습니다'); }
-  if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); if (!FILES.length) IS_DEMO = false; rebuild(); }
+  if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); if (!FILES.length && IS_DEMO) leaveDemo(); else rebuild(); }
   if (t.dataset.delall) {
     if (!DEL_ARM) { DEL_ARM = true; rebuild(); setTimeout(() => { if (DEL_ARM) { DEL_ARM = false; rebuild(); } }, 5000); return; }
     DEL_ARM = false; FILES.length = 0; Object.keys(EDITS).forEach(k => delete EDITS[k]);
@@ -1179,7 +1200,7 @@ dz($('drop2'), $('fi2'), fs => fs[0] && readCmp(fs[0]));
 
 /* ---------- 디자인 미리보기용 샘플 데이터 ---------- */
 $('demoBtn').addEventListener('click', () => {
-  FILES.length = 0; IS_DEMO = true;
+  FILES.length = 0; IS_DEMO = true; clearEdits();   /* 실제로 고친 값은 이 기기에 저장돼 있음 — 샘플이 끝나면 다시 불러옴 */
   const y1 = [
     { t: new Date(2026, 11, 10, 9, 12), u: '일산점 김종현', m: '상차지: 일산점\n하차지: 파주시 야당동 124-3 한빛인테리어 010-2345-6789\n요청차량: 1톤\n비용구분: 신용' },
     { t: new Date(2026, 11, 10, 9, 25), u: '영광운수 배차', m: '경기88바1234 이민수 010-9988-7766 55,000원' },
@@ -1194,13 +1215,18 @@ $('demoBtn').addEventListener('click', () => {
   ];
   FILES.push({ name: '샘플_영광운수_일산점.csv', vendor: '영광', msgs: y1, demo: true });
   FILES.push({ name: '샘플_로드협력사_일산점.csv', vendor: '로드', msgs: l1, demo: true });
-  rebuild();
+  window.cloudData(CLOUD_DOCS);
   toast('👀 디자인 미리보기용 샘플이 채워졌습니다 (실제 파일 드롭 시 자동 교체)');
 });
 
 /* ---------- 엑셀 받기 (본사 「점포」 시트 모양) ---------- */
 $('dl').addEventListener('click', () => { if (monthRows().some(r => r.cloud)) toast('⚠️ 카톡 파일이 없는 건은 하차지가 시 · 구까지만, 고객명은 빈칸으로 들어갑니다 — 본사용은 점장님 PC에서 받으세요'); }, true);
-$('dl').addEventListener('click', () => exportHQ(monthRows('로드').filter(r => r.on), monthRows('영광').filter(r => r.on), +$('ym').value, '배차정리'));
+$('dl').addEventListener('click', () => {
+  /* 본사 양식에는 로드 · 영광 칸만 있음 → 업체를 안 고른 건이 있으면 먼저 물어봄 */
+  const lost = monthRows().filter(r => r.on && r.vendor !== '로드' && r.vendor !== '영광');
+  if (lost.length && !confirm(`업체 미지정 ${lost.length}건 · 금액 ${won(lost.reduce((a, r) => a + (r.amt || 0), 0))}원이 빠져요. 그래도 받을까요?\n(업체는 위쪽 파일 이름 옆에서 고를 수 있어요)`)) return;
+  exportHQ(monthRows('로드').filter(r => r.on), monthRows('영광').filter(r => r.on), +$('ym').value, '배차정리');
+});
 function exportHQ(L, Y, ym, label) {
   if (typeof XLSX === 'undefined') { toast('엑셀 도구를 못 불러왔어요. 인터넷 연결 후 새로고침'); return; }
   const m = ym % 100, pm = m === 1 ? 12 : m - 1, n = Math.max(L.length, Y.length);

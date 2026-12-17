@@ -28,11 +28,20 @@
     const s = q.sum || {};
     return { id: cfg.page + '_' + q.id, d: Number(String(s.date || today()).replace(/-/g, '')) || 0, kind: cfg.page, total: Math.round(s.total || 0), status: q.status || 'talk', title: String(s.title || '').slice(0, 60), n: s.n || 0 };
   }
+  let FL = false;
   async function flush() {
     const C = window.CLOUD; if (!C || !C.logConsult || !C.canRead || !C.canRead()) return;
-    const L = read(); let ch = false;
-    for (const q of L) { if (q.sync) continue; try { await C.logConsult(cloudRec(q)); q.sync = true; ch = true; } catch (e) { break; } }
-    if (ch) write(L);
+    if (FL) return;   /* 이미 보내는 중 — 아래에서 건마다 새로 읽으니 그 사이 저장한 견적도 이어서 올라감 */
+    FL = true; const skip = new Set(); let q;
+    try {
+      while ((q = read().find(x => !x.sync && !skip.has(x.id)))) {
+        const id = q.id, rec = cloudRec(q), sent = JSON.stringify(rec);
+        try { await C.logConsult(rec); } catch (e) { break; }
+        /* 보내는 동안 목록이 바뀌었을 수 있어 새로 읽어서, 내용이 그대로인 건에만 표시 (지운 견적이 되살아나거나 고친 내용이 되돌아가지 않게) */
+        const L = read(), n = L.find(x => x.id === id);
+        if (n && JSON.stringify(cloudRec(n)) === sent) { n.sync = true; if (!write(L)) skip.add(id); }
+      }
+    } finally { FL = false; }
   }
   window.addEventListener('cloud-auth', () => setTimeout(flush, 1500));
 
@@ -53,9 +62,10 @@
     cfg.set(cfg.fresh()); bar(); toast('＋ 새 견적 (오늘 날짜)');
   }
   function openQ(id) {
-    const cur = cfg.get(); if (cur.qid !== id) saveNow(true);
+    const other = cfg.get().qid !== id; if (other) saveNow(true);
     const q = read().find(x => x.id === id); if (!q) return;
-    cfg.set(clone(q.state)); bar(); toast('📂 ' + (q.sum.name || '고객명 없음') + ' 견적을 열었어요');
+    const shot = other && window.SHOT && SHOT.get(); if (shot) SHOT.clear();   /* 다른 견적이면 앞 고객의 시공 사진을 뺌 */
+    cfg.set(clone(q.state)); bar(); toast('📂 ' + (q.sum.name || '고객명 없음') + ' 견적을 열었어요' + (shot ? ' · 앞 고객 사진은 뺐어요' : ''));
   }
   function setStatus(id, s) {
     const L = read(), q = L.find(x => x.id === id); if (!q) return;
@@ -120,10 +130,14 @@
     init(c) {
       cfg = c; KEY = 'int.quotes.' + c.page;
       const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+      /* 마지막으로 본 견적 화면: 시공 후 미리보기의 [📎 견적서에 붙이기]가 이 화면 견적에만 붙음 */
+      const here = () => { if (document.visibilityState === 'visible') try { localStorage.setItem('int.page', c.page); } catch (e) { } };
+      here(); window.addEventListener('pageshow', here); window.addEventListener('focus', here); document.addEventListener('visibilitychange', here);
       purge(); bar(); setTimeout(staleCheck, 600); setTimeout(flush, 4000);
     },
     autosave() { clearTimeout(AT); AT = setTimeout(() => { const st = cfg && cfg.get(); if (st && st.qid) upsert(st); }, 2500); },   /* 이미 목록에 있는 견적은 고칠 때마다 목록도 갱신 */
     refresh: () => bar(),
-    save: saveNow
+    save: saveNow,
+    get page() { return cfg ? cfg.page : ''; }
   };
 })();

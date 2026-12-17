@@ -88,6 +88,11 @@ label.f { display: block; font-size: .85em; font-weight: 600; color: var(--ink2)
 #vdDlg::backdrop { background: rgba(0,0,0,.55); }
 #vdDlg .vdh { position: sticky; top: 0; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); z-index: 1; }
 #vdDlg .vdh b { font-size: 1.12em; }
+#thDlg { width: min(calc(94vw / var(--z, 1)), 480px); border: 0; border-radius: 18px; padding: 0; }
+#thDlg::backdrop { background: rgba(0,0,0,.55); }
+#thDlg .vdh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#thDlg .vdh b { font-size: 1.12em; }
+#thB { padding: 14px 16px 16px; } #thB p { margin: 0 0 12px; } #thB .btn { display: block; width: 100%; margin-top: 8px; }
 #vdB { padding: 14px 16px 18px; }
 #vdB .vdtop { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 680px) { #vdB .vdtop { grid-template-columns: 1fr; } }
@@ -360,7 +365,7 @@ body.wideq .wrap { max-width: 1530px; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16g';
 (function () {
   let busy = false;
   async function check() {
@@ -488,6 +493,7 @@ const BUILD = '2026-12-16e';
 <div class="fab-bar"><a class="fab" href="../sch/">📅 근무표</a></div>
 <div id="toast"></div>
 <dialog id="vdDlg"><div class="vdh"><b id="vdT"></b><button class="btn ghost sm" id="vdX" type="button">닫기 ✕</button></div><div id="vdB"></div></dialog>
+<dialog id="thDlg"><div class="vdh"><b>홈센터 견적서에 넣기</b><button class="btn ghost sm" data-th="x" type="button">닫기 ✕</button></div><div id="thB"></div></dialog>
 <dialog id="phDlg"><img id="phImg" alt=""><p id="phNm"></p><p id="phCr" class="muted" style="font-weight:500;font-size:.8em"></p><button class="btn ghost sm" id="phX" style="width:100%">닫기</button></dialog>
 
 <script>
@@ -1400,6 +1406,21 @@ function priceCalc() {
   });
   return { ok, bad, errs, tot, n };
 }
+/* 홈센터 견적서의 합계(부가세 포함) — 저장 목록에 보이는 금액. quote의 lineCalc · autoPrice와 같은 계산, 잘못 적은 줄은 뺌 */
+function hqTotal(H) {
+  const good = v => v === null || Number.isInteger(v), ru = H.ru || '10u', unit = Number(ru.slice(0, -1)); let t = 0;
+  (H.lines || []).forEach(l => {
+    const q = numIn(l.q), cost = numIn(l.cost), p = numIn(l.p), a = numIn(l.a); if (!String(l.n || '').trim() || q === null || Number.isNaN(q) || !good(cost) || !good(p) || !good(a)) return;
+    const q100 = Math.round(q * 100), r = numIn(String(l.mr == null ? '' : l.mr).trim() || H.mr); let u = p;
+    if (a === null && u === null) {
+      if (cost === null || r === null || Number.isNaN(r) || (H.mode === 'sale' && r >= 100)) return;
+      const r100 = Math.round(r * 100), num = H.mode === 'markup' ? cost * (10000 + r100) : cost * 10000, den = (H.mode === 'markup' ? 10000 : 10000 - r100) * unit;
+      u = (ru.slice(-1) === 'u' ? Math.floor((num + den - 1) / den) : Math.floor((2 * num + den) / (2 * den))) * unit;
+    }
+    t += Math.round((a !== null ? a : Math.round(q100 * u / 100)) * 11 / 10);
+  });
+  return t;
+}
 function updPrice() {
   const R = LASTR; if (!R || !$('pTot')) return;
   const P = priceCalc(), B = R.base && R.base.v > 0 ? R.base : null, per = a => won(Math.round(a / B.v)) + '원';
@@ -1435,14 +1456,34 @@ function renderCalcOut() {
   });
   /* 홈센터 견적서 앱(같은 사이트, 같은 저장소)에 줄을 넣고 그 앱으로 이동 */
   $('cToH').addEventListener('click', () => {
-    const H = LS.get('hquote', null) || { id: 'q' + Date.now(), to: '', site: '', cman: '', ctel: '', date: '', memo: '', mr: '10', mode: 'markup', ru: '10u', lines: [] };
-    const blank = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', m: '' });
-    const nonEmpty = (H.lines || []).filter(l => ['code', 'n', 'br', 'sp', 'q', 'cost', 'p'].some(k => String(l[k] == null ? '' : l[k]).trim()));
+    const old = LS.get('hquote', null), has = v => String(v == null ? '' : v).trim() !== '';
+    const blank = () => ({ code: '', n: '', br: '', sp: '', u: '', q: '', cost: '', mr: '', p: '', a: '', m: '' });
+    /* 홈센터 견적서의 [새 견적]과 같은 모양 (마진율 · 계산 방법만 이어 씀) */
+    const fresh = () => Object.assign({ id: 'q' + Date.now(), to: '', site: '', cman: '', ctel: '', date: today(), valid: '', due: '', pay: '', ship: '', memo: '', mr: '10', mode: 'sale', ru: '100u', dk: 'quote', lines: [] },
+      old ? ['mr', 'mode', 'ru'].reduce((o, k) => { if (has(old[k])) o[k] = old[k]; return o; }, {}) : {});
+    const nonEmpty = ((old && old.lines) || []).filter(l => ['code', 'n', 'br', 'sp', 'q', 'cost', 'p', 'a'].some(k => has(l[k])));
     const P = priceCalc();
-    R.lines.forEach((l, i) => nonEmpty.push(Object.assign(blank(), { n: l.n, sp: l.sp, u: l.u, q: String(l.q), p: P.ok[i] ? String(P.ok[i].p) : '' })));
-    H.lines = nonEmpty;
-    if (!LS.set('hquote', H)) { toast('저장하지 못했어요.'); return; }
-    location.href = '../quote/';
+    const put = (H, lines) => {
+      H.lines = lines.concat(R.lines.map((l, i) => Object.assign(blank(), { n: l.n, sp: l.sp, u: l.u, q: String(l.q), p: P.ok[i] ? String(P.ok[i].p) : '' })));
+      if (!LS.set('hquote', H)) { toast('저장하지 못했어요.'); return; }
+      location.href = '../quote/';
+    };
+    if (!nonEmpty.length && !(old && ['to', 'site', 'cman', 'ctel'].some(k => has(old[k])))) { put(old ? Object.assign(fresh(), old, { date: today(), no: '' }) : fresh(), []); return; }
+    /* 쓰던 견적이 있으면 어떻게 할지 물어봄 (말없이 앞 고객 견적 뒤에 붙지 않게) */
+    $('thB').innerHTML = '<p>홈센터 견적서에 쓰던 내용이 있어요.<br><b>받는 분: ' + esc(has(old.to) ? old.to : '(적지 않음)') + '</b> · ' + nonEmpty.length + '줄' + (has(old.date) ? ' · ' + esc(old.date) : '') + '</p>' +
+      '<button class="btn" type="button" data-th="new">새 견적으로 시작 (쓰던 것은 저장 목록에 보관)</button><button class="btn ghost" type="button" data-th="add">쓰던 견적 뒤에 이어 붙이기</button><button class="btn ghost" type="button" data-th="x">그만두기</button>';
+    $('thDlg').onclick = e => {
+      const b = e.target.closest('[data-th]'), k = b ? b.dataset.th : e.target === $('thDlg') ? 'x' : ''; if (!k) return;
+      $('thDlg').close();
+      if (k === 'add') put(old, nonEmpty);
+      if (k === 'new') {
+        const keep = Object.assign({ id: 'q' + (Date.now() - 1) }, old), L = LS.get('hsaved', []).filter(s => s.id !== keep.id);
+        L.unshift(Object.assign(JSON.parse(JSON.stringify(keep)), { total: hqTotal(old), savedAt: Date.now() }));
+        if (!LS.set('hsaved', L.slice(0, 50))) { toast('쓰던 견적을 보관하지 못해서 그만뒀어요 (이 브라우저가 저장을 막고 있어요).'); return; }
+        put(fresh(), []);
+      }
+    };
+    $('thDlg').showModal();
   });
   updPrice();
 }

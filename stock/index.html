@@ -258,7 +258,7 @@ body { overflow-x: hidden; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16g';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -446,9 +446,9 @@ function parseBook(wb, fname) {
 }
 function applyList(res, keepCnt, fromCloud) {
   S.items = res.items; S.meta = res.meta || { file: res.fname, basis: res.basis, at: Date.now() };
-  if (!keepCnt) { S.cnt = {}; S.log = []; S.unknown = {}; S.pend = []; }
+  if (!keepCnt) { S.cnt = {}; S.log = []; S.unknown = {}; S.pend = pendKeep(); }
   if (!fromCloud && CL()) { CL().pushList(S.meta, S.items).then(() => toast('☁️ 리스트를 연동했어요 — 다른 기기에도 들어가요')).catch(e => toast('⚠️ 리스트 연동 실패: ' + e.message, 5000)); if (!keepCnt) CL().resetCounts(); }
-  save(); buildIdx(); showMain();
+  save(); buildIdx(); showMain(); pendBadge();
   if (!fromCloud) toast('✅ 일산점 ' + num(S.items.length) + '품목 · ' + num(S.items.reduce((s, x) => s + x.q, 0)) + '개를 불러왔어요', 4000);
 }
 function readFile(f, keepCnt) {
@@ -487,6 +487,8 @@ const PQ = {
   setMany: (cs, v) => cs.forEach(c => pq({ k: 's', c, v })), learn: (b, c) => pq({ k: 'l', b, c }), loc: (c, v) => pq({ k: 'lc', c, v })
 };
 const SY = () => CL() || PQ;
+/* 실사 수량을 지울 때: 안 올린 수량은 버리고 위치 · 연결한 바코드는 남겨 로그인하면 서버에 올림 */
+const pendKeep = () => (S.pend || []).filter(o => o.k === 'lc' || o.k === 'l');
 function pendBadge() { const b = $('bCloud'), n = (S.pend || []).filter(o => o.k !== 'l' && o.k !== 'lc').length; if (b && !CL()) b.textContent = '☁️ 로그인 · 연동' + (n ? ' (안 올린 ' + n + '건)' : ''); }
 /* 모아 둔 것을 상품마다 하나로: 바꾼 값(set)이 있으면 그 값 + 뒤에 더한 수, 없으면 더한 수만 */
 function pendMerge() {
@@ -677,13 +679,13 @@ $('bPick').onclick = () => $('file').click();
 $('file').onchange = e => { readFile(e.target.files[0], KEEP); e.target.value = ''; KEEP = false; };
 ['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $('vLoad').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $('vLoad').classList.remove('over'); }));
-document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readFile(f, !!S.items.length && confirm('지금까지 센 실사 수량을 그대로 두고 새 리스트로 바꿀까요?\n(취소 = 실사 수량도 지우고 새로 시작)')); });
+document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (S.items.length && !confirm('새 리스트로 바꿀까요? 지금까지 센 실사 수량은 그대로 남아요.\n(취소 = 그만두기 — 아무것도 바뀌지 않아요. 수량까지 지우려면 ⚙️ 파일 · 초기화에서)')) return; readFile(f, !!S.items.length); });
 
 /* ===== 메뉴 ===== */
 $('bMenu').onclick = () => { const o = countsAll(); $('mInfo').textContent = (S.meta ? S.meta.file + ' · ' + (S.meta.basis || '') + ' · 불러온 시각 ' + new Date(S.meta.at).toLocaleString('ko-KR') : '') + ' · 확인 ' + (o.all - o.none) + '/' + o.all + '품목 · 연결한 바코드 ' + Object.keys(S.learned).length + '개'; $('dMenu').classList.add('on'); };
 $('mClose').onclick = () => closeDlg();
 $('mReload').onclick = () => { KEEP = true; closeDlg(); $('file').click(); };
-$('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (리스트와 연결한 바코드는 남아요)' + (CL() ? '\n☁️ 연동 중이라 다른 기기의 실사 수량도 지워져요.' : ''))) return; if (CL()) CL().resetCounts(); S.cnt = {}; S.log = []; S.pend = []; S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); toast('실사 수량을 지웠어요'); };
+$('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (📍 위치는 남아요 · 리스트와 연결한 바코드도 남아요)' + (CL() ? '\n☁️ 연동 중이라 다른 기기의 실사 수량도 지워져요.' : ''))) return; if (CL()) CL().resetCounts(); S.cnt = {}; S.log = []; S.pend = pendKeep(); S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); pendBadge(); toast('실사 수량을 지웠어요'); };
 $('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연결한 바코드를 모두 지울까요? 먼저 ⬇️ 결과 엑셀을 받아 두세요.')) return; localStorage.removeItem(KEY); location.reload(); };
 
 /* ===== 결과 엑셀 ===== */
@@ -952,7 +954,7 @@ const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', a
 /* 인터넷이 잠깐 끊겨도: 센 것을 이 기기(IndexedDB)에 보관했다가 다시 연결되면 서버로 보냄 — 창을 닫았다 열어도 유지 */
 let fs; try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) { fs = getFirestore(app); }
 const auth = getAuth(app), D = id => doc(fs, 'stk_ilsan', id);
-let user = null, on = false, unsubs = [];
+let user = null, on = false, unsubs = [], cntKeys = null;   /* cntKeys: 서버에 있는 수량 칸 이름 (c+상품코드) */
 const st = () => ({ on, user: user && user.email });
 const fail = e => { console.warn(e); toast('⚠️ 연동 저장 실패 — ' + (/permission/i.test(e.message) ? '서버 규칙에 장기재고 자리가 없어요 (점장님께 문의)' : e.message), 5000); };
 window.CLOUD = {
@@ -960,7 +962,16 @@ window.CLOUD = {
   login: (e, p) => signInWithEmailAndPassword(auth, e, p),
   logout: () => signOut(auth),
   pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, by: user.email, ts: serverTimestamp() }),
-  resetCounts: () => setDoc(D('counts'), { _at: Date.now() }).catch(fail),
+  /* 수량 칸(c…)만 지우고 위치 칸(l…)은 남김 — 다른 기기도 수량만 지워지고 위치는 그대로 */
+  resetCounts: async () => {
+    const mine = Object.keys(S.cnt).map(c => 'c' + c);
+    try {
+      let ks = cntKeys;
+      if (!ks) { const s = await getDoc(D('counts')); ks = s.exists() ? Object.keys(s.data()).filter(k => k[0] === 'c') : []; }
+      const o = { _at: Date.now() }; ks.concat(mine).forEach(k => { o[k] = deleteField(); });
+      await setDoc(D('counts'), o, { merge: true });
+    } catch (e) { fail(e); }
+  },
   add: (c, d) => setDoc(D('counts'), { ['c' + c]: increment(d) }, { merge: true }).catch(fail),
   set: (c, v) => setDoc(D('counts'), { ['c' + c]: v }, { merge: true }).catch(fail),
   setMany: (cs, v) => { const o = {}; cs.forEach(c => { o['c' + c] = v; }); return setDoc(D('counts'), o, { merge: true }).catch(fail); },
@@ -969,7 +980,7 @@ window.CLOUD = {
   loc: (c, v) => setDoc(D('counts'), { ['l' + c]: v ? String(v).slice(0, 30) : deleteField() }, { merge: true }).catch(fail)
 };
 onAuthStateChanged(auth, async u => {
-  unsubs.forEach(f => f()); unsubs = []; user = u; on = false;
+  unsubs.forEach(f => f()); unsubs = []; user = u; on = false; cntKeys = null;
   if (u) {
     try {
       const L = await getDoc(D('list'));
@@ -993,7 +1004,7 @@ onAuthStateChanged(auth, async u => {
         if (n) toast('☁️ 로그인 전에 이 기기에서 센 ' + n + '개 상품을 서버 수량에 합쳤어요', 5000);
       }
       unsubs.push(onSnapshot(D('list'), s => { if (!s.exists()) return; try { const b = JSON.parse(s.data().j); cloudList(b.meta, b.items); } catch (e) { } }, fail));
-      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; const lm = {}; Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); else if (k[0] === 'l' && typeof d[k] === 'string') lm[k.slice(1)] = d[k]; }); cloudCounts(m); cloudLoc(lm); }, fail));
+      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; const lm = {}; cntKeys = Object.keys(d).filter(k => k[0] === 'c'); Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); else if (k[0] === 'l' && typeof d[k] === 'string') lm[k.slice(1)] = d[k]; }); cloudCounts(m); cloudLoc(lm); }, fail));
       unsubs.push(onSnapshot(D('learned'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'b') m[k.slice(1)] = d[k]; }); cloudLearned(m); }, fail));
     } catch (e) { on = false; fail(e); }
   }

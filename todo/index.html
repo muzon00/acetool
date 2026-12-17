@@ -171,7 +171,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16f';
+const BUILD = '2026-12-16g';
 (function () {
   let busy = false;
   async function check() {
@@ -298,6 +298,19 @@ function watchDay() {
   S.unsubDay = onSnapshot(doc(db, 'sch_schedule', ds), s => { S.sched[ds] = s.exists() ? s.data() : {}; render(); });
 }
 watchDay();
+/* 밤새 켜 두어도 새 날짜로: 1분마다 · 화면으로 돌아올 때 · 버튼을 누를 때 확인. '오늘'을 보고 있었을 때만 넘어가고, 일부러 다른 날을 보는 중이면 그대로 */
+let DAY = S.date;
+function rollDay(quiet) {
+  const t = todayInt(); if (t === DAY) return;
+  const was = DAY; DAY = t;
+  if (S.date === was) { S.date = t; watchDay(); }
+  showDate(); if (!quiet) render();   /* 글을 쓰는 중이면 render가 미뤄 두었다가 다 쓴 뒤에 그림 */
+}
+setInterval(() => rollDay(), 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rollDay(); });
+window.addEventListener('pageshow', () => rollDay());
+window.addEventListener('focus', () => rollDay());
+function showDate() { const d = S.date; $('dateTxt').textContent = md(d) + ' (' + DOW[dowOf(d)] + ')' + (d === todayInt() ? ' · 오늘' : ''); }
 
 function fillMe() {
   const staff = S.roster.filter(m => m.group !== '캐셔' && m.name);
@@ -308,15 +321,15 @@ function setMe(v) { S.me = v || ''; $('meSel').value = S.me; try { S.me ? localS
 $('meSel').addEventListener('change', e => setMe(e.target.value));
 /* 이름 칩: 누르면 그 사람 칸이 맨 앞으로, 다시 누르면 전체 */
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-me]'); if (!b) return; setMe(b.dataset.me === S.me ? '' : b.dataset.me); });
-$('prev').addEventListener('click', () => { S.date = addDays(S.date, -1); watchDay(); render(); });
-$('next').addEventListener('click', () => { S.date = addDays(S.date, 1); watchDay(); render(); });
+$('prev').addEventListener('click', () => { rollDay(true); S.date = addDays(S.date, -1); watchDay(); render(); });
+$('next').addEventListener('click', () => { rollDay(true); S.date = addDays(S.date, 1); watchDay(); render(); });
 $('today').addEventListener('click', () => { S.date = todayInt(); watchDay(); render(); });
 
 // 입력 중에 다른 사람 변경으로 화면을 다시 그리면 쓰던 글자가 사라지므로, 입력 칸에 글자가 있으면 다 쓸 때까지 미룸
-function busyTyping() { const a = document.activeElement; return a && a.closest('#people .add, #people .rng-row') && (a.type !== 'text' || a.value.trim()); }  /* 할 일 적는 칸 · 기간 고르는 칸을 쓰는 동안엔 다시 그리지 않음 */
+function busyTyping() { const a = document.activeElement; return a && a.closest('#people .add, #people .rng-row, #people input.ed') && (a.type !== 'text' || a.value.trim() || a.classList.contains('ed')); }  /* 할 일 적는 칸 · 기간 고르는 칸을 쓰는 동안엔 다시 그리지 않음 */
 /* 다시 그려도 적던 내용 · 고른 기간이 그대로 남게 (다른 직원이 체크하면 화면을 다시 그림) */
 function saveDrafts() { const k = {}; document.querySelectorAll('#people .card[data-who]').forEach(c => { const i = c.querySelector('.add input'), sl = c.querySelector('.add select'); if (!i || (!i.value && sl.value === 'day')) return; k[c.dataset.who] = { t: i.value, k: sl.value, rs: c.querySelector('.rs').value, re: c.querySelector('.re').value }; }); return k; }
-function loadDrafts(k) { Object.keys(k).forEach(w => { const c = document.querySelector('#people .card[data-who="' + CSS.escape(w) + '"]'); if (!c) return; const v = k[w]; c.querySelector('.add input').value = v.t; c.querySelector('.add select').value = v.k; c.querySelector('.rs').value = v.rs; c.querySelector('.re').value = v.re; c.querySelector('.rng-row').classList.toggle('hide', v.k !== 'range'); }); }  // 전달 사항 입력 칸은 다시 그리는 곳 밖이라 해당 없음
+function loadDrafts(k) { Object.keys(k).forEach(w => { const c = document.querySelector('#people .card[data-who="' + CSS.escape(w) + '"]'); if (!c) return; const v = k[w]; c.querySelector('.add input').value = v.t; c.querySelector('.add select').value = v.k; if (v.k === 'range') { c.querySelector('.rs').value = v.rs; c.querySelector('.re').value = v.re; } c.querySelector('.rng-row').classList.toggle('hide', v.k !== 'range'); }); }  // 전달 사항 입력 칸은 다시 그리는 곳 밖이라 해당 없음
 document.addEventListener('focusout', () => setTimeout(() => { if (S.pending && !busyTyping()) render(true); }, 0));
 // 산길 위 내 위치: 진행률만큼 길을 칠하고 점을 옮김 (다 하면 정상 깃발)
 function climb(r) {
@@ -329,7 +342,7 @@ function render(force) {
   if (!force && busyTyping()) { S.pending = true; return; }
   S.pending = false;
   const drafts = saveDrafts();
-  const d = S.date, ds = dash(d), sc = S.sched[ds] || {}, today = todayInt();
+  const d = S.date, ds = dash(d), sc = S.sched[ds] || {};
   const staff = S.roster.filter(m => m.group !== '캐셔' && m.name && (!m.start || m.start <= ds) && (!m.end || m.end >= ds));
   const st = m => sc[m.id] || '', hrs = s => s === '조출' ? '조출 07~17' : s === '조출반차' ? '조출+반차' : (s === '마감' || !s) ? '10~20' : s;
   const on = staff.filter(m => !OFF.includes(st(m))), off = staff.filter(m => OFF.includes(st(m)));
@@ -341,7 +354,7 @@ function render(force) {
   const doneOf = t => !!(t.done || {})[keyOf(t, fut(t) ? t.s : d)];
   // 위쪽 인사
   const me = S.roster.find(m => m.id === S.me), mine = (me ? list(me.id).concat(list('all')) : vis).filter(t => !fut(t)), md2 = mine.filter(doneOf).length;
-  $('dateTxt').textContent = md(d) + ' (' + DOW[dowOf(d)] + ')' + (d === today ? ' · 오늘' : '');
+  showDate();
   const left = mine.length - md2, ratio = mine.length ? md2 / mine.length : 0;
   $('hello').innerHTML = !mine.length ? '오늘은 할 일이 없어요' : left ? '정상까지 <em>' + left + '개</em> 남았어요' : '정상 도착! <em>다 했어요</em>';
   $('helloSub').textContent = (me ? tName(me) + '님 · ' : '매장 전체 · ') + '할 일 ' + mine.length + '개 중 ' + md2 + '개 완료' + (me ? '' : ' · 아래 이름을 누르면 내 칸이 맨 앞으로 와요');
@@ -414,6 +427,7 @@ function bind() {
     sel.addEventListener('change', () => { rr.classList.toggle('hide', sel.value !== 'range'); });
     const add = async () => {
       const t = clean(inp.value); if (!t) { inp.focus(); toast('할 일 내용을 먼저 적어 주세요'); return; }
+      rollDay(true);   /* 누르는 순간 날짜가 바뀌어 있으면 새 날짜로 넣음 */
       const me = S.roster.find(m => m.id === S.me);
       btn.disabled = true;
       /* 기간 지정은 kind 'day' + 시작일 s · 끝날 e 로 저장 (매출 현황 TO DO와 같은 규칙) */
@@ -424,7 +438,8 @@ function bind() {
         if (b < a) { toast('끝날이 시작일보다 빨라요'); btn.disabled = false; return; }
         kind = 'day'; s0 = a; e0 = b > a ? b : 0;
       }
-      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind, s: s0, e: e0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; sel.value = 'day'; S.refocus = who; render(true); toast(e0 ? '추가했어요 · ' + md(s0) + '~' + md(e0) : '추가했어요'); }
+      try { await addDoc(collection(db, 'pos_todo'), { who, t, kind, s: s0, e: e0, done: {}, at: serverTimestamp(), by: me ? me.name : '직원', src: 'staff' }); inp.value = ''; const now = document.querySelector('#people .card[data-who="' + CSS.escape(who) + '"] .add input'); if (now && clean(now.value) === t) now.value = '';   /* 넣는 사이 화면을 다시 그렸으면 새 칸의 글도 비움 */
+        sel.value = 'day'; S.refocus = who; render(true); toast(e0 ? '추가했어요 · ' + md(s0) + '~' + md(e0) : '추가했어요'); }
       catch (e) { toast('추가 실패: ' + errMsg(e)); btn.disabled = false; }
     };
     btn.addEventListener('click', add);
@@ -432,6 +447,7 @@ function bind() {
     card.querySelectorAll('.li').forEach(li => {
       const t = S.tasks.find(x => x.id === li.dataset.id); if (!t) return;
       li.querySelector('input[type=checkbox]').addEventListener('change', async e => {
+        rollDay(true);
         const k = keyOf(t, isFut(t, S.date) ? t.s : S.date), v = e.target.checked;
         try { await setDoc(doc(db, 'pos_todo', t.id), { done: { [k]: v } }, { merge: true }); }
         catch (err) { e.target.checked = !v; toast('저장 실패: ' + errMsg(err)); }
@@ -451,6 +467,7 @@ function bind() {
         kk.addEventListener('change', sync); sync(); kk.focus();
         box.querySelector('.kno').addEventListener('click', () => render(true));
         box.querySelector('.kok').addEventListener('click', async () => {
+          rollDay(true);
           const v = kk.value, a = Number(box.querySelector('.ks').value.replace(/-/g, '')), b = Number(box.querySelector('.ke').value.replace(/-/g, ''));
           let rec;
           if (v === 'day') { if (!a) { toast('날짜를 골라 주세요'); return; } rec = { kind: 'day', s: a, e: 0 }; }

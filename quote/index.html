@@ -429,7 +429,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16g';
 (function () {
   let busy = false;
   async function check() {
@@ -852,8 +852,9 @@ function staleCheck(m) {
       else { $('tSave').click(); yes(() => $('tClear').click()); }
       toast('💾 지난 견적은 저장했어요 — 새 견적은 오늘 날짜예요');
     } else if (k === 'today') {
-      if (m === 'one') { const q = HOME.Q; q.date = td; q.no = ''; LS.set('hquote', q); HOME.render(); }
-      else if (m === 'two') { const t = TWO.T; t.d1.date = td; t.d1.no = ''; if (t.d2.date) t.d2.date = td; t.d2.no = ''; LS.set('h2quote', t); TWO.render(); }
+      /* 속 번호(id)도 새로: 저장해 둔 지난 견적을 덮지 않고 새 견적으로 저장되게 */
+      if (m === 'one') { const q = HOME.Q; q.id = 'q' + Date.now(); q.date = td; q.no = ''; LS.set('hquote', q); HOME.render(); }
+      else if (m === 'two') { const t = TWO.T; t.id = 't' + Date.now(); t.d1.date = td; t.d1.no = ''; if (t.d2.date) t.d2.date = td; t.d2.no = ''; LS.set('h2quote', t); TWO.render(); }
       else { $('mgDate').value = td; $('mgDate').dispatchEvent(new Event('input')); }
       toast('📅 오늘 날짜로 바꿨어요' + (m !== 'mg' ? ' (견적번호도 오늘 번호로)' : ''));
     }
@@ -2039,6 +2040,8 @@ const MERGE = (() => {
     if (!L.length) { toast('먼저 견적 캡처를 붙여넣어 주세요.'); return; }
     if (!s_(M.to)) { toast('받는 분을 적어 주세요.'); $('mgTo').focus(); return; }
     if (L.some(l => !s_(l.n))) { toast('제품명이 빈 줄이 있어요. 빨간 줄을 고쳐 주세요.'); return; }
+    const zero = L.filter(l => !Number(l.q) || !Number(l.p));   /* 서비스 품목일 수 있어 막지는 않고 물어봄 */
+    if (zero.length && !confirm('단가나 수량이 비었거나 0인 줄이 ' + zero.length + '개 있어요. 견적서에 0원으로 나가요.\n\n' + zero.slice(0, 10).map(l => '· ' + s_(l.n)).join('\n') + (zero.length > 10 ? '\n· 외 ' + (zero.length - 10) + '개' : '') + '\n\n이대로 만들까요? (취소 = 만들지 않고 고치기)')) return;
     if (!confirm('2단계 견적서의 최종 견적서를 이 ' + L.length + '줄로 만들까요?\n(2단계에서 쓰던 견적은 「저장한 2단계 견적」에 자동으로 저장돼요)')) return;
     TWO.loadFinal({ lines: L, to: s_(M.to), site: s_(M.site), date: M.date || td() });
     showMode('two'); toast('최종 견적서를 만들었어요. 보내기 · PDF · 엑셀로 내보내세요.');

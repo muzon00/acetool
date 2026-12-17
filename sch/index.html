@@ -502,7 +502,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-16g';
 (function () {
   let busy = false;
   async function check() {
@@ -725,8 +725,18 @@ function renderSummary(y, m) {
 }
 function renderWarn(y, m) {
   const warn = [], work = ['', '조출', '조출반차', '마감', '반차', '생일반차', '결혼기념일', '교육', '건강검진', '본사회의', '예비군', '시험'];
+  /* 앞달 말에서 이어진 근무 일수 (근무표는 모든 달이 S.sched에 들어와 있어 따로 읽지 않음). 앞달의 빈칸 · 휴직 · 입사 전은 근무로 세지 않음 */
+  const before = e => {
+    let n = 0;
+    for (let k = 0; k < 31; k++) {
+      const t = new Date(y, m - 1, -k), ds = dateKey(t.getFullYear(), t.getMonth() + 1, t.getDate()), s = status(ds, e);
+      if (!s || !work.includes(s) || !isActiveOn(e, ds)) break;
+      n++;
+    }
+    return n;
+  };
   membersForMonth(y, m).forEach(e => {
-    let c = 0;
+    let c = before(e);
     for (let d = 1; d <= dim(y, m); d++) {
       const ds = dateKey(y, m, d);
       if (!isActiveOn(e, ds)) { c = 0; continue; }
