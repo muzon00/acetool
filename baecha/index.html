@@ -610,7 +610,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script>
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
@@ -807,6 +807,11 @@ function shipDate(m, t0) {
 const mmdd = d => d ? p2(d.getMonth() + 1) + p2(d.getDate()) : '';
 
 /* ---------- 요청 글 ↔ 업체 답장 짝 맞추기 ---------- */
+/* 글 번호: 몇 분에 온 어떤 글인지만 구별 (글 내용은 되살릴 수 없음). 맥 · 윈도우 · 휴대폰에서 내보낸 같은 글은 번호가 같음
+   줄마다 관련된 글 번호를 모아 둠 — q: 요청(다시 올리기 전 것도) · p: 답장 · x: 취소 같은 짧은 글 */
+const bare = m => String(m || '').replace(/\s+/g, '');
+function msgId(x) { let h = 5381; const m = bare(x.m); for (let i = 0; i < m.length; i++) h = (h * 33 ^ m.charCodeAt(i)) >>> 0; return Math.floor(+x.t / 6e4).toString(36) + '-' + ((h ^ h >>> 16) & 0xffff).toString(16); }
+const addId = (r, kind, x) => { const i = kind + msgId(x); if (!r.ids.includes(i)) r.ids.push(i); };
 function build(msgs, vendor) {
   msgs = msgs.slice().sort((a, b) => a.t - b.t);
   const rows = [];
@@ -818,36 +823,39 @@ function build(msgs, vendor) {
       const d = dropOf(m), who = shortName(x.u);
       const prev = open().filter(r => r.who === who && x.t - r.req.t <= 30 * 6e4 && r.from === loadOf(m)).pop();
       if (prev) rows.splice(rows.indexOf(prev), 1);
-      rows.push({ vendor, req: x, rep: null, who: shortName(x.u), from: loadOf(m), to: d.place, cust: d.cust, car: carOf(m), credit: creditOf(m), plate: '', driver: '', amt: 0, cxl: false, on: true });
+      rows.push({ vendor, ids: prev ? prev.ids : [], req: x, rep: null, who: shortName(x.u), from: loadOf(m), to: d.place, cust: d.cust, car: carOf(m), credit: creditOf(m), plate: '', driver: '', amt: 0, cxl: false, on: true });
+      addId(rows[rows.length - 1], 'q', x);
       continue;
     }
     if (isReply(m)) {
       const ri = replyInfo(m), cand = open().filter(r => x.t - r.req.t <= 3 * 864e5);
       let r = cand[cand.length - 1];
-      if (!r) { r = { vendor, req: null, rep: null, who: '', from: '', to: '', cust: '', car: '', credit: '', plate: '', driver: '', amt: 0, cxl: false, on: true }; rows.push(r); }
-      r.rep = x; r.plate = ri.plate; r.driver = ri.name; r.amt = ri.amt; if (ri.cod) r.credit = '착불';
+      if (!r) { r = { vendor, ids: [], req: null, rep: null, who: '', from: '', to: '', cust: '', car: '', credit: '', plate: '', driver: '', amt: 0, cxl: false, on: true }; rows.push(r); }
+      addId(r, 'p', x); r.rep = x; r.plate = ri.plate; r.driver = ri.name; r.amt = ri.amt; if (ri.cod) r.credit = '착불';
       if (!r.car) { const c = m.match(CAR); if (c) r.car = carNorm(c[1]); }
       continue;
     }
     if (/취소/.test(m) && /(재배|다시)/.test(m)) {
       const last = rows.filter(r => r.rep && x.t - r.rep.t <= 60 * 6e4).pop();
-      if (last) { last.rep = null; last.plate = last.driver = ''; last.amt = 0; }
+      if (last) { addId(last, 'x', x); last.rep = null; last.plate = last.driver = ''; last.amt = 0; }
       continue;
     }
     if (/취소/.test(m) && !/취소\s*(안|아니)/.test(m)) {
       const last = rows.filter(r => { const lt = (r.rep || r.req).t; return x.t - lt <= 30 * 6e4 && x.t >= lt; }).pop();
-      if (last) { last.cxl = true; last.on = false; }
+      if (last) { addId(last, 'x', x); last.cxl = true; last.on = false; }
       continue;
     }
     const h = carHint(m);
-    if (h) { const o = open(); if (o.length) o[o.length - 1].car = carNorm(h); }
+    if (h) { const o = open(); if (o.length) { o[o.length - 1].car = carNorm(h); addId(o[o.length - 1], 'x', x); } }
     if (m.length <= 40 && rows.length) {
       const r = rows[rows.length - 1], lt = (r.rep || r.req).t;
       if (x.t - lt <= 15 * 6e4 && !r.cxl) {
+        const was = r.credit + '|' + r.car;
         if (/착불/.test(m) && !/\?/.test(m)) r.credit = '착불';
         else if (/신용/.test(m) && !/\?|인가요/.test(m) && !r.credit) r.credit = '신용';
         const c = m.match(/(다마스|라보|오토바이|\d+(?:\.\d+)?\s*톤)/);
         if (c && !r.car && !/\?/.test(m)) r.car = carNorm(c[1]);
+        if (was !== r.credit + '|' + r.car) addId(r, 'x', x);
       }
     }
   }
@@ -861,12 +869,13 @@ function build(msgs, vendor) {
 }
 
 /* ---------- 화면 ---------- */
-const FILES = []; let ROWS = []; let FILTER = 'all'; let IS_DEMO = false, READY_LATER = false;
+const FILES = []; let ROWS = []; let FILTER = 'all'; let IS_DEMO = false;
 /* 담당자가 고친 내용 (이 화면 안에만 · 저장 안 함) */
 const EDITS = {}; let EXPORTED = true;
 const EDIT_KEYS = ['rd', 'sd', 'who', 'from', 'to', 'cust', 'plate', 'driver', 'car', 'amt', 'credit'];
 const KLABEL = { rd: '요청일자', sd: '배송일자', who: '배차자', from: '상차지', to: '하차지', cust: '고객명', plate: '차량번호', driver: '성명', car: '톤수', amt: '공급가액', credit: '신용여부', on: '포함' };
-const rowKey = r => r.vendor + '_' + (+(r.req || r.rep).t);
+const rowKey = r => r.k || r.vendor + '_' + (+(r.req || r.rep).t);
+const keyYm = k => { const d = new Date(+k.split('_')[1]); return d.getFullYear() * 100 + d.getMonth() + 1; };
 /* ☁️ 공유: 고객 정보를 뺀 칸만 서버(bc_ilsan/연월)에 올림 */
 const SYNC_KEYS = ['rd', 'sd', 'who', 'plate', 'driver', 'car', 'amt', 'credit', 'on'];
 let CLOUD_DOCS = {}; const LAST_PUSH = {};
@@ -882,32 +891,109 @@ function shortPlace(t) {
 const cloudOn = () => !!(window.CLOUD && window.CLOUD.on());
 function cloudRow(r) {
   const o = r.orig || r;
-  return { v: r.vendor, t: +(r.req || r.rep).t, ym: r.ym, rd: o.rd || '', sd: o.sd || '', who: o.who || '', from: shortPlace(o.from), to: shortPlace(o.to), car: o.car || '', plate: o.plate || '', driver: o.driver || '', amt: o.amt || 0, credit: o.credit || '', on: !!o.on, cxl: !!r.cxl, q: !!r.req, p: !!r.rep };
+  return { v: r.vendor, t: +(r.req || r.rep).t, ym: r.ym, rd: o.rd || '', sd: o.sd || '', who: o.who || '', from: shortPlace(o.from), to: shortPlace(o.to), car: o.car || '', plate: o.plate || '', driver: o.driver || '', amt: o.amt || 0, credit: o.credit || '', on: !!o.on, cxl: !!r.cxl, q: !!r.req, p: !!r.rep, m: r.ids };
 }
 function pushCloud() {
-  if (!cloudOn() || IS_DEMO) return;
+  if (!cloudOn() || !SYNCED || IS_DEMO) return;
   const by = {};
-  ROWS.filter(r => !r.cloud).forEach(r => { (by[r.ym] || (by[r.ym] = {}))[rowKey(r)] = cloudRow(r); });
+  ROWS.filter(r => !r.cloud && !r.late).forEach(r => { (by[r.ym] || (by[r.ym] = {}))[rowKey(r)] = cloudRow(r); });
   Object.keys(by).forEach(ym => { const j = JSON.stringify(by[ym]); if (LAST_PUSH[ym] === j) return; LAST_PUSH[ym] = j; window.CLOUD.putRows(ym, by[ym]); });
 }
-window.cloudReady = () => {
-  if (IS_DEMO) { READY_LATER = true; return; }   /* 샘플을 보는 중에 로그인하면: 샘플이 끝난 뒤 실제 자료를 올림 */
-  pushCloud();
-  ROWS.forEach(r => { const e = EDITS[rowKey(r)]; if (e) Object.keys(e).filter(k => SYNC_KEYS.includes(k)).forEach(k => window.CLOUD.putEdit(r.ym, rowKey(r), k, e[k])); });
-};
-window.cloudData = docs => {
-  CLOUD_DOCS = docs;
+/* 고친 값은 서버가 받았다고 할 때까지 PEND에 적어 둠 (고친 시각) → 다른 PC가 나중에 고친 값을 옛 값으로 덮지 않음
+   SYNCED: 로그인한 뒤 서버 자료를 한 번 받았는지 — 받기 전에는 아무것도 올리지 않음 · GONE: 업체를 바꿔서 서버에서 뺄 옛 줄 */
+const PEND = {}, GONE = {}; let SYNCED = false, NEED_SYNC = false;
+const dropPend = (key, k) => { if (PEND[key]) { delete PEND[key][k]; if (!Object.keys(PEND[key]).length) delete PEND[key]; } };
+function sendEdit(key, k) {
+  const t = (PEND[key] || {})[k]; if (t == null || !cloudOn() || !SYNCED) return;
+  const e = EDITS[key] || {};
+  window.CLOUD.putEdit(keyYm(key), key, k, k in e ? e[k] : null, t || Date.now()).then(ok => { if (ok && (PEND[key] || {})[k] === t) { dropPend(key, k); saveAll(); } });
+}
+function putEditAt(key, k, v) {   /* v === undefined: 고친 값 지움 */
+  const e = EDITS[key] || (EDITS[key] = {});
+  if (v === undefined) delete e[k]; else e[k] = v;
+  if (!Object.keys(e).length) delete EDITS[key];
+  if (SYNC_KEYS.includes(k)) { (PEND[key] || (PEND[key] = {}))[k] = Date.now(); sendEdit(key, k); }
+}
+const moveEdits = (from, to, keys) => Object.keys(EDITS[from] || {}).filter(k => !keys || keys.includes(k)).forEach(k => { const v = EDITS[from][k]; if (!(k in (EDITS[to] || {}))) putEditAt(to, k, v); putEditAt(from, k); });
+function dropGone() { Object.keys(GONE).forEach(k => window.CLOUD.delRow(keyYm(k), k).then(ok => { if (ok) { delete GONE[k]; saveAll(); } })); }
+window.cloudReady = () => { SYNCED = false; NEED_SYNC = true; };
+window.cloudData = (docs, server) => {
+  CLOUD_DOCS = docs; if (server) SYNCED = true; else if (!cloudOn()) SYNCED = false;
   Object.values(docs).forEach(d => {
     const se = d.e || {};
     Object.keys(d.r || {}).forEach(k => {
-      const loc = EDITS[k] || {}, keep = {};
+      const loc = EDITS[k] || {}, keep = {}, sv = Object.assign({}, se[k]), st = sv._t || {}; delete sv._t;
       Object.keys(loc).forEach(x => { if (!SYNC_KEYS.includes(x)) keep[x] = loc[x]; });
-      Object.assign(keep, se[k] || {});
+      Object.assign(keep, sv);
+      if (!IS_DEMO) Object.keys(PEND[k] || {}).forEach(x => {
+        const t = PEND[k][x];
+        if (t ? t > (st[x] || 0) : !st[x] && !(x in sv)) { if (x in loc) keep[x] = loc[x]; else delete keep[x]; }
+        else if (SYNCED) dropPend(k, x);
+      });
       if (Object.keys(keep).length) EDITS[k] = keep; else delete EDITS[k];
     });
   });
+  if (SYNCED && NEED_SYNC && !IS_DEMO) { NEED_SYNC = false; Object.keys(PEND).forEach(key => Object.keys(PEND[key]).forEach(k => sendEdit(key, k))); dropGone(); }
   rebuild();
 };
+/* ---------- 이 PC의 줄 ↔ 서버 줄: 같은 배차는 한 줄만 ----------
+   요청을 다시 올림 · 답장만 있던 옛 파일 · 맥과 윈도우 파일의 초 차이 때문에 같은 배차가 다른 줄로 서버에 남아 금액이 두 번 잡히던 것을 막음.
+   카톡 글을 더 많이 아는 쪽을 남김. 서버에서 지우지는 않고 화면 · 엑셀에서만 뺌 */
+const minOf = t => Math.floor(+t / 6e4);
+const idMins = ids => ids.filter(i => i[0] !== 'x').map(i => parseInt(i.slice(1), 36));
+function sameJob(a, b) {   /* a · b: { k, v, ids, t, q, p, who, amt, plate } */
+  if (a.k === b.k) return true;
+  if (a.v !== b.v) return false;
+  if (a.ids && b.ids) { const kind = a.q && b.q ? 'q' : 'p'; return a.ids.some(i => i[0] === kind && b.ids.includes(i)); }
+  if (!a.ids === !b.ids) return false;
+  const o = a.ids ? b : a, n = a.ids ? a : b;   /* o: 글 번호가 없던 때 올라간 옛 줄 */
+  if (!idMins(n.ids).includes(minOf(o.t))) return false;
+  return o.q ? n.q && o.who === n.who && (!o.p || (o.amt === n.amt && o.plate === n.plate)) : o.amt === n.amt && o.plate === n.plate;
+}
+const sameIds = (a, b) => a.ids && b.ids && a.ids.length === b.ids.length && a.ids.every(i => b.ids.includes(i));
+function joinCloud() {
+  const local = ROWS.map(r => ({ r, k: rowKey(r), v: r.vendor, ids: r.ids, t: +(r.req || r.rep).t, q: !!r.req, p: !!r.rep, who: r.who, amt: r.amt, plate: r.plate }));
+  const own = new Set(local.map(x => x.k));
+  const cl = []; Object.values(CLOUD_DOCS).forEach(d => Object.entries(d.r || {}).forEach(([k, c]) => { if (c && c.t && !GONE[k]) cl.push({ c, k, v: c.v, ids: Array.isArray(c.m) ? c.m : null, t: c.t, q: !!c.q, p: !!c.p, who: c.who, amt: c.amt || 0, plate: c.plate || '' }); }));
+  const mates = new Map(), rest = [];
+  cl.forEach(x => {
+    const l = own.has(x.k) ? local.find(y => y.k === x.k) : local.find(y => sameJob(y, x));
+    if (l) mates.has(l) ? mates.get(l).push(x) : mates.set(l, [x]);
+    else if (!(x.v === '기타' && local.some(y => sameIds(x, y)))) rest.push(x);
+  });
+  const gone = new Set();
+  mates.forEach((ms, l) => {
+    const r = l.r, twin = x => x.q === l.q && minOf(x.t) === minOf(l.t);
+    const best = ms.filter(x => x.ids && x.ids.length > l.ids.length && l.ids.every(i => x.ids.includes(i))).sort((a, b) => b.ids.length - a.ids.length || (a.k < b.k ? -1 : 1))[0];
+    if (best && !twin(best)) { gone.add(r); rest.push(best); return; }   /* 이 PC 파일이 옛것: 다시 올린 요청이 서버에 있음 */
+    r.k = [l.k, ...ms.filter(twin).map(x => x.k)].sort()[0];             /* 초만 다른 같은 줄은 모든 PC가 같은 이름을 씀 */
+    if (best) { const c = best.c; Object.assign(r, { plate: c.plate || '', driver: c.driver || '', car: c.car || '', amt: c.amt || 0, credit: c.credit || '', cxl: !!c.cxl, on: !!c.on, late: true }); if (c.p && !r.rep) r.rep = { t: new Date(c.t), u: '', m: '(답장은 더 최근 카톡 파일을 넣은 PC에서만 보입니다)' }; if (!c.p) r.rep = r.req ? null : r.rep; }
+    if (SYNCED && !IS_DEMO) ms.concat(l).forEach(x => { if (x.k !== r.k) moveEdits(x.k, r.k, twin(x) ? null : x.q ? ['amt', 'plate', 'driver'] : ['amt', 'plate', 'driver', 'credit', 'car', 'who']); });
+  });
+  if (gone.size) ROWS = ROWS.filter(r => !gone.has(r));
+  const kept = [], n = x => x.ids ? x.ids.length : 0;
+  [...new Set(rest)].sort((a, b) => n(b) - n(a) || (a.v === '기타') - (b.v === '기타') || (a.k < b.k ? -1 : 1)).forEach(x => { if (!kept.some(y => sameJob(y, x) || (x.v === '기타' && sameIds(x, y)))) kept.push(x); });
+  kept.forEach(({ k, c }) => {
+    const stub = { t: new Date(c.t), u: '', m: '(카톡 원문은 카톡 파일을 넣은 PC에서만 보입니다)' };
+    ROWS.push({ k, vendor: c.v, req: c.q || !c.p ? stub : null, rep: c.p ? stub : null, who: c.who, from: c.from, to: c.to, cust: '', car: c.car, plate: c.plate, driver: c.driver, amt: c.amt || 0, credit: c.credit, cxl: !!c.cxl, on: !!c.on, ym: c.ym, rd: c.rd, sd: c.sd, cloud: true });
+  });
+}
+/* 파일의 업체를 바꿈: 고친 값은 새 업체 줄로 옮기고, 서버에 남은 옛 업체 줄은 뺌 */
+function changeVendor(i, v) {
+  const from = FILES[i].vendor, old = IS_DEMO ? [] : ROWS.filter(r => !r.cloud && r.vendor === from);
+  FILES[i].vendor = v; mergeSameVendor();
+  if (old.length) {
+    const now = []; FILES.forEach(f => now.push(...build(f.msgs, f.vendor)));
+    old.forEach(r => {
+      const same = x => x.ids.some(id => id[0] === (x.req && r.req ? 'q' : 'p') && r.ids.includes(id));
+      if (now.some(x => x.vendor === from && same(x))) return;
+      const n = now.find(x => x.vendor === v && same(x)); if (!n) return;
+      moveEdits(rowKey(r), rowKey(n)); GONE[rowKey(r)] = 1; delete GONE[rowKey(n)];
+    });
+    if (cloudOn() && SYNCED) dropGone();
+  }
+  rebuild();
+}
 window.cloudState = () => {
   const on = cloudOn(), u = on ? window.CLOUD.user() : '';
   $('cloudBtn').textContent = on ? '☁️ 공유 중 · ' + String(u).split('@')[0] : '☁️ 공유 로그인';
@@ -920,11 +1006,11 @@ function setField(r, k, v) {
   if (k === 'amt') v = +String(v).replace(/[^\d]/g, '') || 0; else if (k !== 'on') v = String(v).trim();
   if (r[k] === v) return false;
   r[k] = v;
-  const key = rowKey(r), e = EDITS[key] || (EDITS[key] = {});
-  if (r.orig && r.orig[k] === v) delete e[k]; else e[k] = v;
-  if (!Object.keys(e).length) delete EDITS[key];
-  EXPORTED = false; saveAll();
-  if (SYNC_KEYS.includes(k) && cloudOn() && (!IS_DEMO || r.cloud)) window.CLOUD.putEdit(r.ym, key, k, r.orig && r.orig[k] === v ? null : v);
+  const key = rowKey(r), back = r.orig && r.orig[k] === v;
+  EXPORTED = false;
+  if (IS_DEMO && !r.cloud) { const e = EDITS[key] || (EDITS[key] = {}); if (back) delete e[k]; else e[k] = v; if (!Object.keys(e).length) delete EDITS[key]; }
+  else putEditAt(key, k, back ? undefined : v);
+  saveAll();
   return true;
 }
 /* ---------- 이 기기(브라우저)에 저장 · 서버로는 안 보냄 ---------- */
@@ -933,8 +1019,8 @@ function saveAll() {
   if (IS_DEMO) return;
   try {
     const real = FILES.filter(f => !f.demo);
-    if (!real.length && !Object.keys(EDITS).length) localStorage.removeItem(SAVE_KEY);
-    else localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), files: real.map(f => ({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(m => [+m.t, m.u, m.m]) })), edits: EDITS }));
+    if (!real.length && ![EDITS, PEND, GONE].some(o => Object.keys(o).length)) localStorage.removeItem(SAVE_KEY);
+    else localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), files: real.map(f => ({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(m => [+m.t, m.u, m.m]) })), edits: EDITS, pend: PEND, gone: GONE }));
     SAVED_AT = Date.now(); SAVE_FAIL = false;
     if (navigator.storage && navigator.storage.persist && !saveAll.asked) { saveAll.asked = true; navigator.storage.persist().catch(() => { }); }
   } catch (e) { SAVE_FAIL = true; toast('⚠️ 저장 공간이 부족해 저장하지 못했어요. 엑셀을 먼저 받아 두세요'); }
@@ -942,19 +1028,22 @@ function saveAll() {
 function loadAll(quiet) {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d) return;
-    (d.files || []).forEach(f => FILES.push({ name: f.name, vendor: f.vendor, msgs: f.msgs.map(([t, u, m]) => ({ t: new Date(t), u, m })) }));
-    Object.assign(EDITS, d.edits || {}); SAVED_AT = d.at || 0;
+    (d.files || []).forEach(f => FILES.push({ name: f.name, vendor: f.vendor, msgs: uniqMsgs(f.msgs.map(([t, u, m]) => ({ t: new Date(t), u, m }))) }));
+    Object.assign(EDITS, d.edits || {}); Object.assign(PEND, d.pend || {}); Object.assign(GONE, d.gone || {});
+    if (!d.pend) Object.keys(EDITS).forEach(key => Object.keys(EDITS[key]).filter(k => SYNC_KEYS.includes(k)).forEach(k => { (PEND[key] || (PEND[key] = {}))[k] = 0; }));   /* 0: 언제 고쳤는지 모르는 옛 값 — 서버에 값이 없을 때만 올림 */
+    SAVED_AT = d.at || 0;
     if (FILES.length && !quiet) { VIEW_MODE = 'parse'; rebuild(); toast('💾 저장해 둔 배차 내역을 불러왔습니다'); }
   } catch (e) { }
 }
 /* 샘플 보기 끝: 샘플 화면에서 고친 값은 버리고, 저장해 둔 실제 자료 · 고친 값을 다시 불러온 뒤 화면을 그림 (빈 목록이 먼저 저장되지 않게) */
 function leaveDemo() {
   FILES.length = 0; IS_DEMO = false; clearEdits(); loadAll(true);
-  if (READY_LATER && cloudOn()) { rebuild(); window.cloudReady(); } else window.cloudData(CLOUD_DOCS);
-  READY_LATER = false;
+  window.cloudData(CLOUD_DOCS);
 }
-const clearEdits = () => Object.keys(EDITS).forEach(k => delete EDITS[k]);
-const msgKey = m => Math.floor(+m.t / 6e4) + '|' + m.u + '|' + m.m;
+const clearEdits = () => [EDITS, PEND, GONE].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+/* 같은 글: 같은 분 · 같은 내용 (띄어쓰기 · 줄바꿈 무시). 긴 글은 보낸 사람 이름이 기기마다 다르게 저장돼 있어도 같은 글로 봄 */
+function msgKey(m) { const b = bare(m.m); return Math.floor(+m.t / 6e4) + '|' + (b.length >= 15 ? '' : m.u) + '|' + b; }
+function uniqMsgs(ms) { const seen = new Set(); return ms.filter(m => { if (bare(m.m).length < 15) return true; const k = msgKey(m); return !seen.has(k) && seen.add(k); }); }
 function mergeSameVendor() {
   for (let i = FILES.length - 1; i >= 0; i--) {
     const f = FILES[i]; if (f.vendor === '기타' || f.demo) continue;
@@ -984,7 +1073,7 @@ function addFiles(list) {
   [...list].forEach(f => {
     const rd = new FileReader();
     rd.onload = () => {
-      const msgs = parseKakao(String(rd.result));
+      const msgs = uniqMsgs(parseKakao(String(rd.result)));
       if (!msgs.length) { toast('⚠️ ' + f.name + ' : 카톡 대화 파일이 아닌 것 같아요'); return; }
       const v = vendorOfName(f.name, rd.result), before = FILES.filter(x => x.vendor === v).reduce((a, x) => a + x.msgs.length, 0);
       FILES.push({ name: f.name, vendor: v, msgs });
@@ -1000,12 +1089,7 @@ function addFiles(list) {
 function rebuild() {
   ROWS = [];
   FILES.forEach(f => ROWS.push(...build(f.msgs, f.vendor)));
-  const have = new Set(ROWS.map(rowKey));
-  Object.values(CLOUD_DOCS).forEach(d => Object.entries(d.r || {}).forEach(([k, c]) => {
-    if (have.has(k) || !c || !c.t) return; have.add(k);
-    const stub = { t: new Date(c.t), u: '', m: '(카톡 원문은 카톡 파일을 넣은 PC에서만 보입니다)' };
-    ROWS.push({ vendor: c.v, req: c.q || !c.p ? stub : null, rep: c.p ? stub : null, who: c.who, from: c.from, to: c.to, cust: '', car: c.car, plate: c.plate, driver: c.driver, amt: c.amt || 0, credit: c.credit, cxl: !!c.cxl, on: !!c.on, ym: c.ym, rd: c.rd, sd: c.sd, cloud: true });
-  }));
+  joinCloud();
   const addrKey = t => (t || '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
   ROWS.forEach(r => {
     if (r.cust || !r.to || r.to.length < 8) return;
@@ -1157,9 +1241,9 @@ document.addEventListener('click', e => {
   if (t.dataset.x != null) { FILES.splice(+t.dataset.x, 1); if (!FILES.length && IS_DEMO) leaveDemo(); else rebuild(); }
   if (t.dataset.delall) {
     if (!DEL_ARM) { DEL_ARM = true; rebuild(); setTimeout(() => { if (DEL_ARM) { DEL_ARM = false; rebuild(); } }, 5000); return; }
-    DEL_ARM = false; FILES.length = 0; Object.keys(EDITS).forEach(k => delete EDITS[k]);
+    DEL_ARM = false; FILES.length = 0; clearEdits();
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
-    rebuild(); toast('🗑 이 기기에 저장된 배차 내역을 지웠습니다');
+    window.cloudData(CLOUD_DOCS); toast('🗑 이 기기에 저장된 배차 내역을 지웠습니다');
   }
   if (t.dataset.flt) {
     FILTER = t.dataset.flt;
@@ -1178,7 +1262,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.v != null) { FILES[+t.dataset.v].vendor = t.value; mergeSameVendor(); rebuild(); }
+  if (t.dataset.v != null) changeVendor(+t.dataset.v, t.value);
   if (t.dataset.on != null) { setField(ROWS[+t.dataset.on], 'on', t.checked); render(); }
   if (t.dataset.bk != null) { if (setField(ROWS[+t.dataset.bi], t.dataset.bk, t.value)) { render(); toast('✏️ 수정됨 — 엑셀에 자동 반영됩니다'); } }
   if (t.id === 'ym') render();
@@ -1490,14 +1574,16 @@ window.CLOUD = {
   login: (e, p) => signInWithEmailAndPassword(auth, e, p),
   logout: () => signOut(auth),
   putRows: (ym, map) => setDoc(D(ym), { r: map, at: serverTimestamp() }, { merge: true }).catch(fail),
-  putEdit: (ym, key, k, v) => setDoc(D(ym), { e: { [key]: { [k]: v === null ? deleteField() : v } }, at: serverTimestamp() }, { merge: true }).catch(fail)
+  delRow: (ym, key) => setDoc(D(ym), { r: { [key]: deleteField() }, at: serverTimestamp() }, { merge: true }).then(() => true, e => { fail(e); return false; }),
+  /* _t: 칸마다 고친 시각 — 어느 PC가 나중에 고쳤는지 가림 */
+  putEdit: (ym, key, k, v, t) => setDoc(D(ym), { e: { [key]: { [k]: v === null ? deleteField() : v, _t: { [k]: t } } }, at: serverTimestamp() }, { merge: true }).then(() => true, e => { fail(e); return false; })
 };
 onAuthStateChanged(auth, u => {
   if (unsub) { unsub(); unsub = null; }
   on = !!u;
   if (u) {
     try { window.cloudReady(); } catch (e) { console.warn(e); }
-    unsub = onSnapshot(collection(fs, 'bc_ilsan'), s => { const d = {}; s.forEach(x => { d[x.id] = x.data(); }); window.cloudData(d); }, fail);
+    unsub = onSnapshot(collection(fs, 'bc_ilsan'), s => { const d = {}; s.forEach(x => { d[x.id] = x.data(); }); window.cloudData(d, !(s.metadata && s.metadata.fromCache)); }, fail);
   } else { window.cloudData({}); }
   window.cloudState();
 });
