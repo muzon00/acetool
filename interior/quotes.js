@@ -2,7 +2,8 @@
    - 이 기기 localStorage 'int.quotes.<page>' 에 최근 견적 보관 (30일 지나면 자동 삭제 — 고객 이름 · 연락처가 태블릿에 오래 남지 않게)
    - 상담 결과(상담 중 · 계약 · 보류 · 안 함)는 로그인돼 있으면 매출현황으로 보냄: int_consult/{page_id}
      보내는 것: 날짜 · 종류 · 금액 · 결과 · 제목(패키지 이름 등). 고객 이름 · 연락처 · 주소는 보내지 않음
-   쓰는 법: QUOTES.init({ page, label, host, get, set, fresh, sum, setDate }) */
+   쓰는 법: QUOTES.init({ page, label, host, get, set, fresh, sum, setDate, showTitle })
+     showTitle(q): 목록 화면에 보이는 제목만 바꿈 (원가 · 마진 숨김일 때 업체 이름 가리기) — 저장되는 제목 sum.title은 그대로 */
 (function () {
   'use strict';
   const DAY = 864e5, KEEP = 30;
@@ -95,7 +96,7 @@
     box.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" style="width:min(820px,100%)"><div class="mh"><b>📂 ' + esc(cfg.label) + ' 견적 목록</b><span class="muted">이 기기에만 · 30일 지나면 자동 삭제</span><button class="btn sm x" type="button" data-qx="close">닫기 ✕</button></div>' +
       '<div style="padding:10px 14px"><div class="qsum">' + Object.keys(ST).map(k => '<span>' + ST[k][0] + ' ' + ST[k][1] + ' <b>' + cnt(k) + '</b></span>').join('') + '</div>' +
       '<button class="btn pri" type="button" data-qx="new" style="margin:8px 0">＋ 새 견적 시작 (오늘 날짜)</button>' +
-      (L.length ? '<div class="qlist">' + L.map(q => { const s = q.sum || {}; return '<div class="qrow' + (q.id === cur ? ' cur' : '') + '" data-id="' + q.id + '"><div class="qm"><b>' + esc(s.name || '(고객명 없음)') + '</b>' + (q.id === cur ? ' <span class="qnow">지금 보는 견적</span>' : '') + '<small>' + esc(s.date || '') + (s.addr ? ' · ' + esc(s.addr) : '') + (s.title ? ' · ' + esc(s.title) : '') + '</small></div>' +
+      (L.length ? '<div class="qlist">' + L.map(q => { const s = q.sum || {}, tt = cfg.showTitle ? cfg.showTitle(q) : s.title; return '<div class="qrow' + (q.id === cur ? ' cur' : '') + '" data-id="' + q.id + '"><div class="qm"><b>' + esc(s.name || '(고객명 없음)') + '</b>' + (q.id === cur ? ' <span class="qnow">지금 보는 견적</span>' : '') + '<small>' + esc(s.date || '') + (s.addr ? ' · ' + esc(s.addr) : '') + (tt ? ' · ' + esc(tt) : '') + '</small></div>' +
         '<div class="qt">' + won(s.total) + '<small>' + (s.n || 0) + '개 품목</small></div>' +
         '<div class="qs">' + Object.keys(ST).map(k => '<button type="button" data-st="' + k + '"' + (q.status === k ? ' class="on"' : '') + ' title="' + ST[k][1] + '">' + ST[k][0] + '<span>' + ST[k][1] + '</span></button>').join('') + '</div>' +
         '<div class="qb"><button class="btn sm" type="button" data-qx="open">열기</button><button class="btn sm" type="button" data-qx="del" title="지우기">🗑</button></div></div>'; }).join('') + '</div>'

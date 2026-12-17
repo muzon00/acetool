@@ -18,14 +18,23 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#0F2537">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=10">
+<script>/* 🐢 가벼운 모드: 다른 인테리어 화면에서 켜 둔 이 기기 설정을 그대로 따름 (그림자 · 움직임 없음 · 3D도 가볍게) */
+(function () {
+  var v = null; try { v = localStorage.getItem('int.lite'); } catch (e) { }
+  var n = navigator, ua = n.userAgent || '';
+  var slow = (n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || /Android [4-9]\.|CPU OS (9|1[0-3])_/.test(ua);
+  window.LITE = v === '1' || (v !== '0' && !!slow);
+  if (window.LITE) document.documentElement.className += ' lite';
+})();
+</script>
 <style>
 /* 🛁 시공 후 미리보기 — 고객 욕실 사진(시공 전) ↔ 우리 패키지 · 타일로 꾸민 3D 욕실(시공 후)
    고객 사진은 이 기기 화면에만 있고 서버로 보내지 않음 (새로고침하면 사라짐) */
-:root { --red: #c8102e; --red-d: #9e0c24; --navy: #c8102e; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #666666; --line: #e2e2e2; --bg: #f3f3f3; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
+:root { --red: #E11D48; --red-d: #BE123C; --navy: #0F2537; --deep: #0F2537; --ink: #1e1e1e; --ink2: #4a4a4a; --ink3: #666666; --line: #e2e2e2; --bg: #f1f4f8; --surface: #fff; --surface2: #f7f7f7; --ok: #1f7a4d; --app-h: 100vh; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
@@ -33,20 +42,26 @@ body { font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgu
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.top { background: linear-gradient(120deg, #0F2537 0%, #16334b 60%, #1d4a6b 100%); border-bottom: 3px solid #E11D48; color: #fff; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.apptabs { display: flex; gap: 4px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
-.apptabs a { color: #c9d7e6; text-decoration: none; font-weight: 800; padding: 7px 12px; border-radius: 8px; font-size: .92em; white-space: nowrap; }
+.top { background: #0F2537; border-bottom: 3px solid #E11D48; color: #fff; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.apptabs { display: flex; gap: 4px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 3px; }
+.apptabs a { color: #c9d7e6; text-decoration: none; font-weight: 800; letter-spacing: -.2px; font-size: 14px; line-height: 20px; padding: 8px 12px; border-radius: 9px; white-space: nowrap; }   /* 다른 세 화면(theme.css)의 탭과 같은 크기 */
+.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .apptabs a.on { background: #E11D48; color: #fff; }
-.main { flex: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 12px; padding: 12px; max-width: 1500px; width: 100%; margin: 0 auto; }
-@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); } .side { order: 2; } }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-.card h2 { font-size: 1em; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; padding: 16px; max-width: 1500px; width: 100%; margin: 0 auto; }
+@media (max-width: 1199px) { .main { grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; padding: 12px; } }
+@media (max-width: 980px) { .main { grid-template-columns: minmax(0, 1fr); } }
+/* 큰 화면 아래: 자재 분위기 · 고객 사진 (넓으면 나란히) */
+.rv-b { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+.rv-b .card { margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+.card h2 { font-size: 1.06em; margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
 .card h2 small { font-weight: 600; color: var(--ink3); font-size: .78em; }
 .muted { color: var(--ink3); font-size: .85em; }
 .btn { border: 1px solid #d6d6d6; background: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 800; }
 .btn:hover { border-color: #bdbdbd; }
+.btn.deep { background: var(--deep); border-color: var(--deep); color: #fff; }
 .btn.pri { background: var(--red); border-color: var(--red); color: #fff; }
-.btn.sm { padding: 5px 9px; font-size: .85em; }
+.btn.sm { padding: 5px 11px; font-size: .85em; min-height: 40px; } .rv-fb { min-height: 40px; } .row select, .row input, .seg button { min-height: 42px; }
 /* 고객 사진 */
 .drop { display: block; border: 2px dashed #cfcfcf; border-radius: 12px; padding: 16px 10px; text-align: center; cursor: pointer; background: var(--surface2); }
 .drop.over { border-color: var(--red); background: #fff5f6; }
@@ -57,13 +72,14 @@ button { cursor: pointer; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumbs i { position: absolute; top: 1px; right: 1px; background: rgba(0,0,0,.6); color: #fff; font-style: normal; font-size: 11px; line-height: 16px; width: 16px; border-radius: 50%; }
 /* 샘플 */
-.samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.samples button { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 6px; text-align: left; }
-.samples button.on { border-color: var(--red); background: #fff5f6; }
-.samples .sw { height: 34px; border-radius: 6px; margin-bottom: 4px; display: flex; overflow: hidden; }
+.samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.samples button { position: relative; border: 2px solid transparent; background: none; border-radius: 14px; padding: 4px 4px 6px; text-align: center; }
+.samples button.on { border-color: var(--deep); }
+.samples button.on::after { content: '✓'; position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: var(--deep); color: #fff; font-size: 13px; font-weight: 900; }
+.samples .sw { height: 76px; border-radius: 10px; margin-bottom: 8px; display: flex; overflow: hidden; border: 1px solid rgba(0,0,0,.08); }
 .samples .sw span { flex: 1; }
-.samples b { display: block; font-size: .86em; line-height: 1.25; }
-.samples small { color: var(--ink3); font-size: .74em; }
+.samples b { display: block; font-size: .9em; line-height: 1.3; }
+.samples small { color: var(--ink3); font-size: .74em; word-break: keep-all; }
 .row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px 8px; align-items: center; margin: 6px 0; font-size: .92em; }
 .row select, .row input { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); min-width: 0; }
 .row select { overflow: hidden; text-overflow: ellipsis; }
@@ -71,41 +87,57 @@ button { cursor: pointer; }
 .size input { width: 0; flex: 1; }
 .seg { display: flex; gap: 4px; }
 .seg button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 4px; font-weight: 700; font-size: .88em; }
-.seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.price { font-size: 1.5em; font-weight: 900; color: var(--red); letter-spacing: -.5px; }
-.items { margin: 6px 0 0; padding: 0; list-style: none; font-size: .86em; }
-.items li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
-.items li span:first-child { color: var(--ink3); white-space: nowrap; }
-.items li span:last-child { text-align: right; }
+.seg button.on { background: var(--deep); color: #fff; border-color: var(--deep); }
+/* 적용 자재 · 예상 견적: 줄마다 금액은 없음 (모두 패키지 금액에 포함) */
+.items { margin: 0; padding: 0; list-style: none; }
+.items li { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #eef1f5; }
+.items .pi { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); flex: none; margin-right: 10px; background: #fff; object-fit: contain; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.items li div { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.35; letter-spacing: -.3px; }
+.items small { display: block; font-size: 12px; font-weight: 600; color: var(--ink3); }
+.rv-tot { display: flex; align-items: flex-end; justify-content: space-between; border-top: 2px solid #cbd5e1; margin-top: 10px; padding-top: 12px; }
+.items:empty + .rv-tot { border-top: 0; margin-top: 0; padding-top: 0; }
+.rv-tot span { font-weight: 800; white-space: nowrap; padding-bottom: 5px; margin-right: 8px; }
+.price { font-size: 32px; line-height: 1.15; font-weight: 900; color: var(--deep); letter-spacing: -1px; text-align: right; }
+.rv-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.rv-go .btn { min-height: 52px; padding: 6px 8px; line-height: 1.3; border-radius: 12px; }
+.rv-go .btn small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+@media (max-width: 1199px) { .price { font-size: 28px; } }
 /* 보기 */
-.view { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; }
-.vbar { display: flex; gap: 6px; padding: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+.view { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; }
+.vbar { display: flex; gap: 6px; padding: 10px 12px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
 .vbar .seg { flex: none; }
-.vbar .seg button { padding: 7px 12px; }
+.vbar .seg button { flex: none; padding: 7px 12px; white-space: nowrap; }
 .vbar .sp { flex: 1; }
-.stage { position: relative; flex: 1 1 auto; min-height: 360px; height: calc(100vh - 190px); max-height: 820px; background: #2b3240; touch-action: none; user-select: none; -webkit-user-select: none; }
-.stage canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.stage { position: relative; flex: none; height: calc(100vh - 330px); height: calc(var(--app-h) - 330px); min-height: 360px; max-height: 680px; background: #2b3240; user-select: none; -webkit-user-select: none; }
+.stage canvas.gl { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+@media (max-width: 980px) { .stage { height: 56vh; min-height: 300px; } }
 .stage canvas.gl:active { cursor: grabbing; }
-.layer { position: absolute; inset: 0; display: none; }
+.layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; }
 .layer.on { display: block; }
 .layer img { width: 100%; height: 100%; object-fit: contain; display: block; background: #2b3240; }
-.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #cfd6e2; text-align: center; padding: 20px; gap: 8px; }
+.empty { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #cfd6e2; text-align: center; padding: 20px; gap: 8px; }
 .tag { position: absolute; top: 10px; padding: 4px 10px; border-radius: 999px; font-weight: 900; font-size: .85em; color: #fff; z-index: 3; pointer-events: none; }
 .tag.b { left: 10px; background: rgba(0,0,0,.6); }
 .tag.a { right: 10px; background: var(--red); }
 .cap { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; color: #fff; background: rgba(0,0,0,.55); border-radius: 10px; padding: 8px 12px; font-size: .88em; pointer-events: none; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .cap b { font-size: 1.05em; }
 /* 비교: 왼쪽 시공 전 / 오른쪽 시공 후, 가운데 손잡이를 밀어서 */
-.cmp { position: absolute; inset: 0; overflow: hidden; }
-.cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cmp { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; touch-action: pan-y; cursor: ew-resize; }
+.cmp img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .cmp .after { clip-path: inset(0 0 0 50%); }
 .cmp .bar { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.4); z-index: 2; cursor: ew-resize; }
-.cmp .bar::after { content: '◀ ▶'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: var(--red); font-weight: 900; font-size: 12px; padding: 8px 6px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.cmp .bar::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; line-height: 43px; text-align: center; background: #fff; color: var(--deep); font-weight: 900; font-size: 22px; border-radius: 50%; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.cmp .bar:focus { outline: none; } .cmp .bar:focus-visible::after { outline: 3px solid #2563eb; }
+/* 사진이 없을 때: 올리면 비교할 수 있다고 알려 줌 */
+.rv-tip { position: absolute; left: 10px; top: 10px; z-index: 4; background: #fff; color: var(--deep); font-weight: 800; font-size: 13px; line-height: 18px; padding: 9px 14px; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+@media (max-width: 640px) { .rv-tip { top: 46px; } .stage .hint { bottom: 106px; } }
 .hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: .8em; padding: 5px 10px; border-radius: 999px; z-index: 3; pointer-events: none; white-space: nowrap; transition: opacity .6s; }
 .note { font-size: .8em; color: var(--ink3); padding: 6px 10px 10px; }
-body.fs .top, body.fs .side, body.fs .note { display: none; }
+.rv-fb { border: 0; background: none; color: var(--ink2); font-weight: 700; text-decoration: underline; padding: 4px; white-space: nowrap; }
+body.fs .top, body.fs .side, body.fs .note, body.fs .rv-b { display: none; }
 body.fs .main { grid-template-columns: minmax(0, 1fr); padding: 0; max-width: none; }
 body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h); }
+body.fs .stage { flex: 1; height: auto; max-height: none; min-height: 0; }
 /* 🤖 AI (제미나이) */
 .ai textarea { width: 100%; min-height: 54px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); resize: vertical; font: inherit; font-size: .9em; }
 .ai label.ck { display: flex; gap: 6px; align-items: flex-start; font-size: .88em; margin: 6px 0; cursor: pointer; }
@@ -118,11 +150,11 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
 .aithumbs button.on { border-color: #6d28d9; }
 .aithumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tag.ai { right: 10px; background: #6d28d9; }
-.spin { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(20,24,32,.72); color: #fff; z-index: 5; font-weight: 800; text-align: center; padding: 20px; }
+.spin { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(20,24,32,.72); color: #fff; z-index: 5; font-weight: 800; text-align: center; padding: 20px; }
 .spin.on { display: flex; }
 .spin i { width: 44px; height: 44px; border-radius: 50%; border: 5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: sp 1s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
-.dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 90; padding: 14px; }
+.dlg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 90; padding: 14px; }
 .dlg.on { display: flex; }
 .dlg .box { background: #fff; border-radius: 14px; padding: 16px 18px; width: min(560px, 100%); max-height: 92vh; overflow: auto; }
 .dlg h3 { margin: 0 0 8px; }
@@ -136,12 +168,19 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1e1e1e; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 99; max-width: 92vw; text-align: center; }
 @media (max-width: 640px) {
   .main { padding: 8px; gap: 8px; }
-  .apptabs a { padding: 6px 8px; font-size: .8em; }
-  .stage { min-height: 300px; }
+  .rv-b { gap: 8px; margin-top: 8px; } .card { margin-bottom: 8px; }
   .view { min-height: 360px; }
   .vbar .seg button { padding: 7px 8px; font-size: .82em; }
   .row select, .row input { font-size: 16px; }
 }
+/* 휴대폰: 탭은 한 줄로 두고 옆으로 밀어 보기 */
+@media (max-width: 600px) {
+  .alogo { display: none; }
+  .apptabs { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; } .apptabs::-webkit-scrollbar { display: none; }
+  .apptabs a { flex: none; }
+}
+/* 🐢 가벼운 모드 */
+html.lite *, html.lite *::before, html.lite *::after { box-shadow: none !important; text-shadow: none !important; transition: none !important; animation: none !important; }
 /* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
 @media screen {
   .badge, .pcard .grip, .pcard .sp, .pcard .mallq, .srow small, .setbar small, .bundles button small, .vtabs button small, .co .ci small, .bi .nm small, .nobc, .chips button small, .it .nm small, .ith, .info label, .card h2 small, .samples small, .muted small { font-size: max(12px, .78em); }
@@ -156,10 +195,37 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
 <body>
 <div class="app">
   <div class="top">
-    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html" class="on">🛁 시공 후 미리보기</a></div>
+    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html" class="on">🛁 시공 후 미리보기</a></div>
   </div>
+  <script>/* 휴대폰: 지금 화면의 탭이 보이게 밀어 둠 */(function () { var t = document.querySelector('.apptabs'), o = t && t.querySelector('.on'); if (o) t.scrollLeft += o.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - o.offsetWidth) / 2; })();</script>
   <div class="main">
-    <div class="side">
+    <div class="rv-l">
+      <div class="view" id="view">
+        <div class="vbar">
+          <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button><button type="button" data-m="ai" id="mAi" hidden>🤖 AI 시공 후</button></div>
+          <span class="sp"></span>
+          <div class="seg" id="cams"><button type="button" data-c="front">정면</button><button type="button" data-c="left">왼쪽</button><button type="button" data-c="right">오른쪽</button></div>
+          <button class="btn sm" type="button" id="save">💾 이미지 저장</button>
+          <button class="btn sm" type="button" id="fsBtn">⛶ 크게</button>
+        </div>
+        <div class="stage" id="stage">
+          <canvas class="gl" id="gl"></canvas>
+          <div class="layer" id="lBefore"><img id="beforeImg" alt="시공 전 사진"><div class="empty" id="beforeEmpty"><span style="font-size:2.2em">📷</span><b>고객 욕실 사진을 올려 주세요</b><span>아래 「사진 찍기 · 사진 고르기」</span></div></div>
+          <div class="layer" id="lCmp"><div class="cmp" id="cmp"><img id="cmpB" alt="시공 전" draggable="false"><img class="after" id="cmpA" alt="시공 후" draggable="false"><div class="bar" id="cmpBar" role="slider" tabindex="0" aria-label="시공 전 · 후 비교 손잡이" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div></div></div>
+          <div class="layer" id="lAi"><img id="aiImg" alt="AI 시공 후"></div>
+          <div class="spin" id="spin"><i></i><div id="spinT">제미나이가 시공 후 사진을 만드는 중…</div><small>보통 10~40초 걸려요</small></div>
+          <span class="tag b" id="tagB">시공 전</span><span class="tag a" id="tagA">시공 후 (예시)</span><span class="tag ai" id="tagAi" style="display:none">🤖 AI 시공 후 (예시)</span>
+          <label class="rv-tip" id="cmpTip" for="file">📷 사진을 올리면 전 ↔ 후로 비교할 수 있어요</label>
+          <div class="hint" id="hint">👆 화면을 밀면 둘러볼 수 있어요 · 두 손가락 / 휠로 가까이</div>
+          <div class="cap" id="cap"></div>
+        </div>
+        <div class="note">※ 3D 그림은 패키지 · 타일 느낌을 보여 드리는 <b>예시</b>예요. 실제 욕실 구조 · 크기 · 배관 위치와 제품 모양은 다를 수 있어요. <button class="rv-fb" type="button" data-fb>💬 불편한 점 보내기</button></div>
+      </div>
+      <div class="rv-b">
+      <div class="card" id="sampleCard">
+        <h2>🎨 자재 분위기 <small>눌러서 바로 보기</small></h2>
+        <div class="samples" id="samples"></div>
+      </div>
       <div class="card">
         <h2>📷 고객 욕실 사진 <small>시공 전</small></h2>
         <label class="drop" id="drop" for="file"><span style="font-size:1.6em">📷</span><b>사진 찍기 · 사진 고르기</b><span class="muted">여기로 끌어 놓아도 돼요 · 여러 장 가능</span></label>
@@ -167,9 +233,16 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
         <div class="thumbs" id="thumbs"></div>
         <p class="muted" style="margin:8px 0 0">🔒 사진은 이 기기 화면에만 있어요. 서버로 보내지 않고, 새로고침하면 지워져요.</p>
       </div>
-      <div class="card" id="sampleCard">
-        <h2>✨ 샘플 3가지 <small>눌러서 바로 보기</small></h2>
-        <div class="samples" id="samples"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card" id="priceCard">
+        <h2>적용 자재 · 예상 견적 <small id="pkgNote" style="margin-left:auto"></small></h2>
+        <ul class="items" id="items"></ul>
+        <div class="rv-tot"><span id="priceTitle">예상 총 견적</span><b class="price" id="price">-</b></div>
+        <div class="muted" id="priceSub" style="text-align:right"></div>
+        <div class="rv-go"><button class="btn" type="button" id="attach" title="지금 보이는 시공 전 · 후 사진을 견적서에 붙여요 (인쇄 · 보내기에 같이 나가요)">📎 견적서에 담기<small>사진만 붙어요</small></button><button class="btn deep" type="button" id="send" title="지금 보이는 시공 전 · 후 그림을 카톡 · 문자로 보내기">📤 보내기<small>카톡 · 문자</small></button></div>
+        <p class="muted" style="margin:8px 0 0">📎 담기는 <b>사진과 패키지 이름만</b> 견적서에 붙어요. 상품 · 금액은 바뀌지 않아요.</p>
       </div>
       <div class="card">
         <h2>🛠 무엇을 보여 줄까요</h2>
@@ -200,34 +273,6 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
         <div class="st muted" id="aiSt">고른 패키지 · 타일대로 만들어요. 1장에 약 50~200원 (구글 요금).</div>
         <div class="aithumbs" id="aiThumbs"></div>
       </div>
-      <div class="card">
-        <h2><span id="priceTitle">💰 패키지 금액</span> <small id="pkgNote"></small></h2>
-        <div class="price" id="price">-</div>
-        <div class="muted" id="priceSub"></div>
-        <ul class="items" id="items"></ul>
-      </div>
-    </div>
-    <div>
-      <div class="view" id="view">
-        <div class="vbar">
-          <div class="seg" id="mode"><button type="button" data-m="before">시공 전</button><button type="button" data-m="after">시공 후 3D</button><button type="button" data-m="cmp">전 ↔ 후 비교</button><button type="button" data-m="ai" id="mAi" hidden>🤖 AI 시공 후</button></div>
-          <span class="sp"></span>
-          <div class="seg" id="cams"><button type="button" data-c="front">정면</button><button type="button" data-c="left">왼쪽</button><button type="button" data-c="right">오른쪽</button></div>
-          <button class="btn sm" type="button" id="attach" title="지금 보이는 시공 전 · 후 사진을 견적서에 붙여요 (인쇄 · 보내기에 같이 나가요)">📎 견적서에 붙이기</button><button class="btn sm" type="button" id="save">💾 이미지 저장</button>
-          <button class="btn sm" type="button" id="fsBtn">⛶ 크게</button>
-        </div>
-        <div class="stage" id="stage">
-          <canvas class="gl" id="gl"></canvas>
-          <div class="layer" id="lBefore"><img id="beforeImg" alt="시공 전 사진"><div class="empty" id="beforeEmpty"><span style="font-size:2.2em">📷</span><b>고객 욕실 사진을 올려 주세요</b><span>왼쪽 「사진 찍기 · 사진 고르기」</span></div></div>
-          <div class="layer" id="lCmp"><div class="cmp" id="cmp"><img id="cmpB" alt="시공 전"><img class="after" id="cmpA" alt="시공 후"><div class="bar" id="cmpBar"></div></div></div>
-          <div class="layer" id="lAi"><img id="aiImg" alt="AI 시공 후"></div>
-          <div class="spin" id="spin"><i></i><div id="spinT">제미나이가 시공 후 사진을 만드는 중…</div><small>보통 10~40초 걸려요</small></div>
-          <span class="tag b" id="tagB">시공 전</span><span class="tag a" id="tagA">시공 후 (예시)</span><span class="tag ai" id="tagAi" style="display:none">🤖 AI 시공 후 (예시)</span>
-          <div class="hint" id="hint">👆 화면을 밀면 둘러볼 수 있어요 · 두 손가락 / 휠로 가까이</div>
-          <div class="cap" id="cap"></div>
-        </div>
-        <div class="note">※ 3D 그림은 패키지 · 타일 느낌을 보여 드리는 <b>예시</b>예요. 실제 욕실 구조 · 크기 · 배관 위치와 제품 모양은 다를 수 있어요.</div>
-      </div>
     </div>
   </div>
 </div>
@@ -247,6 +292,7 @@ body.fs .view { border-radius: 0; border: 0; height: 100vh; height: var(--app-h)
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="sets.js?v=3"></script>
+<script src="share.js?v=4"></script>
 <script src="vendor/three.min.js?v=r128"></script>
 <script>
 'use strict';
@@ -291,10 +337,10 @@ const finishOf = p => /모노/.test(p.n) ? 'black' : /서스|CORE 서스/.test(p
 
 /* ===== 3D ===== */
 const stage = $('stage'), cvs = $('gl');
-const R = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, preserveDrawingBuffer: true });
-R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+const R = new THREE.WebGLRenderer({ canvas: cvs, antialias: !window.LITE, preserveDrawingBuffer: true });
+R.setPixelRatio(window.LITE ? 1 : Math.min(2, devicePixelRatio || 1));
 R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.7;
-R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.shadowMap.enabled = !window.LITE; R.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#2b3240');
 const cam = new THREE.PerspectiveCamera(62, 1, 0.05, 30);
 /* 금속(수전)이 자연스럽게 비치도록 밝은 방 느낌의 주변광 */
@@ -461,8 +507,12 @@ function placeCam() {
   const ry = THREE.MathUtils.degToRad(yaw), rp = THREE.MathUtils.degToRad(pitch);
   cam.lookAt(cam.position.x - Math.sin(ry) * Math.cos(rp), cam.position.y + Math.sin(rp), cam.position.z - Math.cos(ry) * Math.cos(rp));
 }
-function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); draw(); }
+let cmpT = 0, drawQ = 0;
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); draw();
+  /* 비교 중이면 바뀐 크기로 3D 그림을 다시 찍음 */
+  clearTimeout(cmpT); cmpT = setTimeout(() => { if (ST.mode === 'cmp' && !AI.list[AI.cur]) { draw(); $('cmpA').src = cvs.toDataURL('image/jpeg', 0.9); } }, 150); }
 function draw() { placeCam(); R.render(scene, cam); }
+const drawSoon = () => { if (!drawQ) drawQ = requestAnimationFrame(() => { drawQ = 0; draw(); }); };   /* 끄는 동안에는 화면 한 번에 한 번만 그림 */
 addEventListener('resize', resize);
 new ResizeObserver(resize).observe(stage);
 /* 끌어서 둘러보기 (마우스 · 손가락) */
@@ -473,11 +523,11 @@ new ResizeObserver(resize).observe(stage);
     if (!pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); dist = Math.max(0, Math.min(1, d0 + (d - pinch0) / 300)); }
     else { yaw = Math.max(-170, Math.min(170, yaw + (e.clientX - px) * 0.25)); pitch = Math.max(-40, Math.min(30, pitch + (e.clientY - py) * 0.2)); }
-    moved = true; curCam = ''; document.querySelectorAll('#cams button').forEach(b => b.classList.remove('on')); hideHint(); draw();
+    moved = true; curCam = ''; document.querySelectorAll('#cams button').forEach(b => b.classList.remove('on')); hideHint(); drawSoon();
   });
   const up = e => { pts.delete(e.pointerId); };
   cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
-  cvs.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(0, Math.min(1, dist - e.deltaY / 800)); hideHint(); draw(); }, { passive: false });
+  cvs.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(0, Math.min(1, dist - e.deltaY / 800)); hideHint(); drawSoon(); }, { passive: false });
 })();
 function hideHint() { $('hint').style.opacity = 0; }
 
@@ -521,7 +571,7 @@ function setMode(m) {
   $('beforeImg').style.display = ph ? 'block' : 'none'; $('beforeEmpty').style.display = ph ? 'none' : 'flex'; if (ph) $('beforeImg').src = ph;
   const useAi = m === 'ai' || (m === 'cmp' && ai);
   $('tagB').style.display = m === 'after' || m === 'ai' ? 'none' : 'block'; $('tagA').style.display = m === 'before' || useAi ? 'none' : 'block'; $('tagAi').style.display = useAi ? 'block' : 'none';
-  $('cams').style.visibility = m === 'after' ? 'visible' : 'hidden'; $('hint').style.display = m === 'after' ? 'block' : 'none';
+  $('cams').style.visibility = m === 'after' ? 'visible' : 'hidden'; $('cmpTip').hidden = !(m === 'after' && !ph); $('hint').style.display = m === 'after' ? 'block' : 'none';
   if (m === 'cmp') {
     if (!ph) { toast('먼저 고객 욕실 사진을 올려 주세요'); setMode('after'); return; }
     if (!ai && ST.scope !== 'pkg') { toast('먼저 🤖 AI 사진을 만들어 주세요 (세트 · 제품 하나는 3D가 없어요)'); setMode('before'); return; }
@@ -531,9 +581,10 @@ function setMode(m) {
 }
 document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
 let cmpX = 0.5;
-function cmpAt(f) { cmpX = Math.max(0.02, Math.min(0.98, f)); $('cmpA').style.clipPath = 'inset(0 0 0 ' + (cmpX * 100) + '%)'; $('cmpBar').style.left = (cmpX * 100) + '%'; }
+function cmpAt(f) { cmpX = Math.max(0.02, Math.min(0.98, f)); $('cmpA').style.clipPath = 'inset(0 0 0 ' + (cmpX * 100) + '%)'; $('cmpBar').style.left = (cmpX * 100) + '%'; $('cmpBar').setAttribute('aria-valuenow', Math.round(cmpX * 100)); }
 (function () { const el = $('cmp'); let on = false; const mv = e => { if (!on) return; const r = el.getBoundingClientRect(); cmpAt((e.clientX - r.left) / r.width); };
-  el.addEventListener('pointerdown', e => { on = true; el.setPointerCapture(e.pointerId); mv(e); }); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', () => { on = false; }); el.addEventListener('pointercancel', () => { on = false; }); })();
+  el.addEventListener('pointerdown', e => { on = true; el.setPointerCapture(e.pointerId); mv(e); }); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', () => { on = false; }); el.addEventListener('pointercancel', () => { on = false; });
+  $('cmpBar').addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0; if (d) { e.preventDefault(); cmpAt(cmpX + d); } }); })();
 document.querySelectorAll('#cams button').forEach(b => b.addEventListener('click', () => { setCam(b.dataset.c); dist = 0; draw(); }));
 
 /* ===== 고르기 화면 ===== */
@@ -545,6 +596,10 @@ function caption() {
   if (ST.scope !== 'pkg' || ST.mode === 'before') { $('cap').innerHTML = '<span>고객 욕실 · 시공 전</span>'; return; }
   $('cap').innerHTML = ST.mode === 'before' ? '<span>고객 욕실 · 시공 전</span>' : '<span><b>' + p.n + '</b> · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : '') + '</span><span><b>' + man(priceOf(p)) + '</b></span>';
 }
+/* 적용 자재 한 줄: [그림 · 타일 색] 구분 · 포함 여부 / 이름 — 줄 금액은 적지 않음 (패키지 금액 하나로 안내) */
+const matLi = (pic, role, name, tail) => '<li>' + pic + '<div><small>' + esc(role) + (tail ? ' · ' + tail : '') + '</small>' + esc(name) + '</div></li>';
+const picOf = it => { const u = imgOf(it); return u ? '<img class="pi" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="pi">🛁</span>'; };
+const picCol = c => '<span class="pi" style="background:' + rgb(c) + '"></span>';
 function renderSide() {
   const p = pkgOf(ST.pkg), sc = ST.scope;
   document.querySelectorAll('#scope button').forEach(b => b.classList.toggle('on', b.dataset.s === sc));
@@ -554,28 +609,29 @@ function renderSide() {
   $('aiGo').textContent = sc === 'pkg' ? '🤖 AI로 전체 시공 후 사진 만들기' : sc === 'set' ? '🤖 AI로 기구 세트 교체 사진 만들기' : '🤖 AI로 이 제품 바꾼 사진 만들기';
   if (sc === 'set') {
     const x = setOf(ST.set); $('setSel').value = ST.set;
-    $('priceTitle').textContent = '💰 세트 금액'; $('price').textContent = won(x.p); $('priceSub').textContent = x.n + ' · ' + (BATH.setNote || '');
+    $('priceTitle').textContent = '세트 금액'; $('price').textContent = won(x.p); $('priceSub').textContent = x.n + ' · ' + (BATH.setNote || '');
     $('pkgNote').textContent = '소비자가 · VAT 포함';
-    $('items').innerHTML = x.items.map(i => '<li><span>' + i[0] + '</span><span>' + i[1] + '</span></li>').join('') + '<li><span>타일</span><span>지금 타일 그대로</span></li>';
+    $('items').innerHTML = x.items.map(i => matLi(picOf(i), i[0], i[1], '세트에 포함')).join('') + matLi('<span class="pi">🧱</span>', '타일', '지금 타일 그대로');
     caption(); return;
   }
   if (sc === 'one') {
     const x = prodOf(ST.one), cu = ST.custom; $('oneSel').value = ST.one;
     $('oneImg').src = cu ? cu.url : imgOf(x.it) || ''; $('oneName').textContent = cu ? (($('oneCustomName').value.trim()) || '직접 넣은 제품 사진') : x.n;
     $('oneSub').textContent = cu ? '이번 상담에만 쓰는 사진이에요 (저장 안 됨)' : x.role + (x.m ? ' · ' + x.m : '') + ' · ' + won(x.p); $('oneCustomRow').hidden = !cu;
-    $('priceTitle').textContent = '💰 제품 금액'; $('price').textContent = cu ? '상담 시 안내' : won(x.p); $('priceSub').textContent = cu ? '' : '안내판 가격 · 설치비는 현장에 따라 따로 안내';
+    $('priceTitle').textContent = '제품 금액'; $('price').textContent = cu ? '상담 시 안내' : won(x.p); $('priceSub').textContent = cu ? '' : '안내판 가격 · 설치비는 현장에 따라 따로 안내';
     $('pkgNote').textContent = cu ? '' : '소비자가 · VAT 포함'; $('items').innerHTML = '';
     caption(); return;
   }
-  $('priceTitle').textContent = '💰 패키지 금액';
+  $('priceTitle').textContent = '예상 총 견적';
   $('pkg').value = ST.pkg; $('wall').value = ST.wall; $('floor').value = ST.floor; $('rw').value = ST.W; $('rd').value = ST.D;
   document.querySelectorAll('#tsize button').forEach(b => b.classList.toggle('on', b.dataset.v === ST.t));
   document.querySelectorAll('#samples button').forEach((b, i) => b.classList.toggle('on', i === ST.sample));
   $('price').textContent = won(priceOf(p));
   $('priceSub').textContent = p.n + (ST.t === '600' ? ' · 타일 600각 (+' + man(p.p600 - p.p) + ')' : ' · 기본 타일');
   $('pkgNote').textContent = '소비자가 · VAT 포함';
-  $('items').innerHTML = p.items.map(i => '<li><span>' + i[0] + '</span><span>' + i[1] + '</span></li>').join('') +
-    '<li><span>기본 포함</span><span>' + ((BATH.pkgEtc || []).join(' · ') || '-') + '</span></li><li><span>타일 · 시공</span><span>벽 · 바닥 타일, 철거 · 방수 · 시공 포함</span></li>';
+  $('items').innerHTML = matLi(picCol(WALLS[ST.wall].base), '벽 타일', WALLS[ST.wall].n + (ST.t === '600' ? ' · 600각' : ''), '패키지에 포함') + matLi(picCol(FLOORS[ST.floor].base), '바닥 타일', FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), '패키지에 포함') +
+    p.items.map(i => matLi(picOf(i), i[0], i[1], '패키지에 포함')).join('') +
+    matLi('<span class="pi">➕</span>', '기본 포함', (BATH.pkgEtc || []).join(' · ') || '-') + matLi('<span class="pi">🛠</span>', '타일 · 시공', '벽 · 바닥 타일, 철거 · 방수 · 시공 포함');
   caption();
 }
 function apply(o) { Object.assign(ST, o); renderSide(); build(); if (ST.mode === 'cmp') setMode('cmp'); }
@@ -602,28 +658,41 @@ $('floor').addEventListener('change', e => apply({ floor: e.target.value, sample
 document.querySelectorAll('#tsize button').forEach(b => b.addEventListener('click', () => apply({ t: b.dataset.v, sample: -1 })));
 ['rw', 'rd'].forEach(id => $(id).addEventListener('change', () => { const w = Math.max(1000, Math.min(3500, Number($('rw').value) || 1500)), d = Math.max(1200, Math.min(4000, Number($('rd').value) || 2300)); apply({ W: w, D: d }); }));
 
-/* ===== 이미지 저장: 시공 전 | 시공 후 + 패키지 · 금액 (이 기기 다운로드 폴더로) ===== */
-$('save').addEventListener('click', () => {
-  draw(); const aiS = AI.list[AI.cur], useAi = aiS && (ST.mode === 'ai' || ST.mode === 'cmp'); const after = new Image(); after.onload = () => {
-    const ph = ST.photos[ST.cur], p = pkgOf(ST.pkg), H = 900, pad = 24, head = 90, foot = 70;
-    const fin = before => {
-      const bw = before ? Math.round(H * before.width / before.height) : 0, aw = Math.round(H * after.width / after.height);
-      const c = document.createElement('canvas'); c.width = bw + aw + pad * (before ? 3 : 2); c.height = H + head + foot; const g = c.getContext('2d');
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-      g.fillStyle = '#c8102e'; g.fillRect(0, 0, c.width, 8);
-      g.fillStyle = '#1e1e1e'; g.font = '900 34px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillText('ACE 하드웨어 · 욕실 시공 미리보기', pad, 52);
-      g.font = '700 22px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#4a4a4a'; g.fillText(useAi ? aiS.pkg + ' · ' + aiS.look : p.n + ' · ' + WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), pad, 80);
-      let x = pad;
-      const label = (t, col) => { g.fillStyle = col; g.font = '900 22px sans-serif'; const w = g.measureText(t).width + 24; g.fillRect(x + 12, head + 12, w, 36); g.fillStyle = '#fff'; g.fillText(t, x + 24, head + 38); };
-      if (before) { g.drawImage(before, x, head, bw, H); label('시공 전', 'rgba(0,0,0,.65)'); x += bw + pad; }
-      g.drawImage(after, x, head, aw, H); label(useAi ? 'AI 시공 후 (예시)' : '시공 후 (예시)', '#c8102e');
-      g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const prV = useAi ? aiS.price : priceOf(p), pr = prV ? '금액 ' + won(prV) + ' (VAT 포함)' : ''; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
-      g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText(useAi ? '※ AI로 만든 예시 사진이에요. 실제 시공 결과 · 제품 모양은 다를 수 있어요.' : '※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
-      const a = document.createElement('a'); a.download = '욕실미리보기_' + p.no + '_' + new Date().toISOString().slice(0, 10) + '.jpg'; a.href = c.toDataURL('image/jpeg', 0.9); document.body.appendChild(a); a.click(); a.remove();
-      toast('💾 이미지를 저장했어요 (다운로드 · 사진 앱)');
-    };
-    if (ph) { const b = new Image(); b.onload = () => fin(b); b.src = ph; } else fin(null);
-  }; after.src = useAi ? aiS.url : cvs.toDataURL('image/jpeg', 0.92);
+/* ===== 이미지 저장 · 보내기: 시공 전 | 시공 후 + 패키지 · 금액 (저장은 이 기기 다운로드 폴더로, 보내기는 공유 창으로) ===== */
+const loadImg = u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('그림을 만들지 못했어요')); i.src = u; });
+async function shotCanvas() {
+  /* 붙이기와 같은 규칙: AI 사진이 있으면 그것, 세트 · 제품 하나는 3D가 없으니 AI 사진이 있어야 함 */
+  const aiS = AI.list[AI.cur], useAi = aiS && (ST.mode === 'ai' || ST.mode === 'cmp' || ST.scope !== 'pkg');
+  if (!useAi && ST.scope !== 'pkg') { toast('먼저 🤖 AI 사진을 만들어 주세요'); return null; }
+  draw();
+  const ph = ST.photos[ST.cur], p = pkgOf(ST.pkg), H = 900, pad = 24, head = 90, foot = 70;
+  const look = WALLS[ST.wall].n + ' / ' + FLOORS[ST.floor].n + (ST.t === '600' ? ' · 600각' : ''), price = useAi ? aiS.price : priceOf(p);   /* 그림을 읽는 동안 고른 것이 바뀌어도 안 섞이게 먼저 적어 둠 */
+  const after = await loadImg(useAi ? aiS.url : cvs.toDataURL('image/jpeg', 0.92)), before = ph ? await loadImg(ph) : null;
+  const bw = before ? Math.round(H * before.width / before.height) : 0, aw = Math.round(H * after.width / after.height);
+  const c = document.createElement('canvas'); c.width = bw + aw + pad * (before ? 3 : 2); c.height = H + head + foot; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#c8102e'; g.fillRect(0, 0, c.width, 8);
+  g.fillStyle = '#1e1e1e'; g.font = '900 34px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillText('ACE 하드웨어 · 욕실 시공 미리보기', pad, 52);
+  g.font = '700 22px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.fillStyle = '#4a4a4a'; g.fillText(useAi ? aiS.pkg + ' · ' + aiS.look : p.n + ' · ' + look, pad, 80);
+  let x = pad;
+  const label = (t, col) => { g.fillStyle = col; g.font = '900 22px sans-serif'; const w = g.measureText(t).width + 24; g.fillRect(x + 12, head + 12, w, 36); g.fillStyle = '#fff'; g.fillText(t, x + 24, head + 38); };
+  if (before) { g.drawImage(before, x, head, bw, H); label('시공 전', 'rgba(0,0,0,.65)'); x += bw + pad; }
+  g.drawImage(after, x, head, aw, H); label(useAi ? 'AI 시공 후 (예시)' : '시공 후 (예시)', '#c8102e');
+  g.fillStyle = '#c8102e'; g.font = '900 30px sans-serif'; const pr = price ? '금액 ' + won(price) + ' (VAT 포함)' : ''; g.fillText(pr, c.width - pad - g.measureText(pr).width, head + H + 44);
+  g.fillStyle = '#8b8b8b'; g.font = '600 18px sans-serif'; g.fillText(useAi ? '※ AI로 만든 예시 사진이에요. 실제 시공 결과 · 제품 모양은 다를 수 있어요.' : '※ 3D 그림은 예시예요. 실제 구조 · 크기 · 제품 모양은 다를 수 있어요.', pad, head + H + 44);
+  return { c, name: '욕실미리보기_' + (useAi ? String(aiS.pkg).replace(/[\\/:*?"<>|\s]+/g, '_') : p.no) + '_' + new Date().toISOString().slice(0, 10) };
+}
+$('save').addEventListener('click', async () => {
+  try { const s = await shotCanvas(); if (!s) return;
+    const a = document.createElement('a'); a.download = s.name + '.jpg'; a.href = s.c.toDataURL('image/jpeg', 0.9); document.body.appendChild(a); a.click(); a.remove();
+    toast('💾 이미지를 저장했어요 (다운로드 · 사진 앱)');
+  } catch (e) { toast('⚠️ ' + (e.message || e)); }
+});
+$('send').addEventListener('click', async () => {
+  try { const s = await shotCanvas(); if (!s) return;
+    const b = await new Promise(r => s.c.toBlob(r, 'image/jpeg', 0.9)); if (!b) throw new Error('그림을 만들지 못했어요');
+    await SHAREDOC.file(b, s.name, '💾 그림을 저장했어요 (다운로드) — 카톡에 사진으로 보내면 돼요');
+  } catch (e) { toast('⚠️ ' + (e.message || e)); }
 });
 $('fsBtn').addEventListener('click', () => {
   const on = !document.body.classList.contains('fs'); document.body.classList.toggle('fs', on); $('fsBtn').textContent = on ? '✕ 닫기' : '⛶ 크게';
@@ -711,7 +780,7 @@ $('aiGo').addEventListener('click', async () => {
   if (AI.busy) return;
   const key = lsGet(AIK), ph = ST.photos[ST.cur], st = $('aiSt');
   st.className = 'st bad';
-  if (!ph) { st.textContent = '먼저 위에서 고객 욕실 사진을 올려 주세요.'; return; }
+  if (!ph) { st.textContent = '먼저 고객 욕실 사진을 올려 주세요.'; return; }
   if (!key) { st.textContent = '⚙️ 설정에서 제미나이 키를 먼저 넣어 주세요.'; $('dAi').classList.add('on'); return; }
   if (!$('aiOk').checked) { st.textContent = '고객 동의를 받았는지 체크해 주세요 (사진이 구글로 전송돼요).'; return; }
   AI.busy = true; $('aiGo').disabled = true; $('spin').classList.add('on'); st.className = 'st muted'; st.textContent = '만드는 중…';
@@ -775,7 +844,7 @@ function fromQuote() {
   const pr = PRODS.find(x => (x.m && N.includes(norm(x.m))) || N.includes(norm(x.n))); if (pr) { ST.scope = 'one'; ST.one = pr.k; return true; }
   toast('견적서의 상품을 패키지 · 세트 목록에서 찾지 못했어요 — 직접 골라 주세요', 4000); return false;
 }
-/* [📎 견적서에 붙이기]: 지금 화면의 시공 전 · 후 (AI가 있으면 AI, 없으면 3D) → 상품 견적 · 전체 인테리어 견적서 아래에 붙음 */
+/* [📎 견적서에 담기]: 지금 화면의 시공 전 · 후 (AI가 있으면 AI, 없으면 3D) → 상품 견적 · 전체 인테리어 견적서 아래에 붙음 */
 function shrink(url, max) { return new Promise(res => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = () => res(''); im.src = url; }); }
 $('attach').addEventListener('click', async () => {
   const ai = AI.list[AI.cur], useAi = ai && (ST.mode === 'ai' || ST.mode === 'cmp' || ST.scope !== 'pkg');
@@ -796,7 +865,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

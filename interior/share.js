@@ -23,6 +23,15 @@
       v.replaceWith(c);
     });
   }
+  /* 만든 그림을 공유 창으로, 안 되는 PC는 다운로드로 (🛁 시공 후 미리보기도 같이 씀) */
+  async function give(blob, name, msg) {
+    const file = new File([blob], safe(name) + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); say('📤 공유 창을 열었어요'); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say(msg);
+  }
   async function shoot(el, name) {
     const h2c = await load();
     const canvas = await h2c(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: Math.max(WINW, window.innerWidth),
@@ -32,12 +41,7 @@
         doc.querySelectorAll('textarea').forEach(t => { const d = doc.createElement('div'); d.className = t.className; d.textContent = t.value; d.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;border:0;height:auto'; t.replaceWith(d); });
         doc.querySelectorAll('input').forEach(i => { if (i.type === 'checkbox' || i.type === 'radio' || i.type === 'file') return; const sp = doc.createElement('div'); sp.textContent = i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px' + (i.closest('.pinfo') ? ';flex:1;min-width:0;padding:2px 8px;overflow-wrap:anywhere' : ''); i.replaceWith(sp); }); } });
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
-    const file = new File([blob], safe(name) + '.jpg', { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: name }); say('📤 공유 창을 열었어요'); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say('💾 견적서 그림을 저장했어요 (다운로드) — 카톡에 사진으로 보내면 돼요');
+    await give(blob, name, '💾 견적서 그림을 저장했어요 (다운로드) — 카톡에 사진으로 보내면 돼요');
   }
   /* 🛁 시공 후 미리보기에서 [📎 견적서에 붙이기]로 넘어온 사진 (시공 전 · 후) — localStorage 'int.shot', 새 견적을 시작하거나 다른 견적을 열면 지움
      page: 붙일 때 쓰던 견적 화면(item 상품 견적 · pkg 전체 인테리어) — 다른 화면의 견적에는 안 나옴 (남의 사진이 붙지 않게) */
@@ -57,6 +61,8 @@
   };
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-shotx]')) { window.SHOT.clear(); if (typeof window.onShotChange === 'function') window.onShotChange(); } });
   window.SHAREDOC = {
+    /* 이미 만들어 둔 그림(blob) 보내기 */
+    file: give,
     /* 화면에 있는 요소 그대로 */
     el: async (el, name) => { if (!el) return; say('📤 견적서 그림을 만드는 중…'); try { await shoot(el, name); } catch (e) { say('⚠️ ' + (e.message || e)); } },
     /* 인쇄용 HTML을 잠깐 화면 밖에 그려서 */

@@ -18,7 +18,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1d3557">
+<meta name="theme-color" content="#0F2537">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=10">
@@ -83,7 +83,7 @@ button { cursor: pointer; }
 .pcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; user-select: none; -webkit-user-select: none; position: relative; }
 .pcard:active { transform: scale(.98); }
 /* 화면 밖 카드는 그리지 않음 (지원하는 기기만) */
-.pcard { content-visibility: auto; contain-intrinsic-size: auto 250px; }
+.pcard { content-visibility: auto; contain-intrinsic-size: auto 310px; }
 .more { text-align: center; padding: 6px 0 14px; } .more .btn { width: 100%; justify-content: center; color: var(--ink2); }
 .pcard .ic { height: 70px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
 .pcard .nm { font-weight: 700; font-size: .93em; line-height: 1.3; }
@@ -268,7 +268,6 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 .tmenu { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 300; box-shadow: 0 10px 30px rgba(0,0,0,.2); min-width: 230px; }
 .tmenu .btn { text-align: left; justify-content: flex-start; color: #1e1e1e !important; background: #fff !important; border-color: #e6e6e6 !important; margin: 0 !important; width: 100%; }
 .tmenu .btn:hover { background: #f6f6f6 !important; }
-.alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 /* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
 @media screen {
   .srow small, .note.bad, .badge, .pcard .grip, .pcard .sp, .pcard .mallq, .srow small, .setbar small, .bundles button small, .vtabs button small, .co .ci small, .bi .nm small, .nobc, .chips button small, .it .nm small, .ith, .info label, .card h2 small, .samples small, .muted small { font-size: max(12px, .78em); }
@@ -280,7 +279,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=5">
 </head>
 <body>
 <style>
@@ -294,6 +293,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
     <button class="btn sm" id="cloudBtn" type="button" style="margin-left:auto">☁️ 로그인 (기기 연동)</button>
     <details class="tmore"><summary class="btn sm">⋯ 더보기</summary><div class="tmenu"><button class="btn sm" type="button" data-fb>💬 불편한 점 보내기</button><button class="btn sm litebtn instbtn" id="instBtn" type="button">📲 바탕화면에 설치</button><button class="btn sm litebtn" id="liteBtn" type="button" onclick="liteToggle()" title="구형 태블릿이면 켜 두세요 (글꼴 · 효과를 줄여 빨라져요)"></button><button class="btn sm" type="button" data-act="upload">📥 상품 · 판매 데이터 올리기</button></div></details>
   </div>
+  <script>/* 휴대폰: 지금 화면의 탭이 보이게 밀어 둠 */(function () { var t = document.querySelector('.apptabs'), o = t && t.querySelector('.on'); if (o) t.scrollLeft += o.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - o.offsetWidth) / 2; })();</script>
   <div class="split" id="split">
     <section class="pane left">
       <div class="bar lbar"><span class="muted" id="cnt"></span><span style="margin-left:auto"></span>
@@ -319,7 +319,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17c';
+const BUILD = '2026-12-17d';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -542,8 +542,8 @@ function cardHtml(p) {
   const n = inCart(p.c), lk = look(p), s = stockOf(p.c);
   const badges = (p.promo ? '<span class="badge hot">' + (p.promo.note ? esc(p.promo.note) + ' ' : '') + '행사 ~' + esc(String(p.promo.pr).split(/[-~]/)[1] || '') + '</span>' : '') + (p.reg === false ? '<span class="badge stop">전산 미등록</span>' : '') + (p.bad ? '<span class="badge low">바코드 확인</span>' : '') + (p.k >= G.hot ? '<span class="badge hot">인기</span>' : '') + (s && s.st && s.st !== '정상' ? '<span class="badge stop">' + esc(s.st) + '</span>' : '');
   const stk = !st ? '' : !s ? '<div class="stk no">매장 재고 없음</div>' : s.est > 0 ? '<div class="stk ok">재고 ' + (s.sold ? '약 ' : '') + qf(s.est) + '개' + (s.sold ? ' <small>(판매 ' + qf(s.sold) + ' 빼고)</small>' : '') + '</div>' : '<div class="stk no">재고 없음' + (s.inb ? ' · 입고예정 ' + qf(s.inb) : '') + '</div>';
-  return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>' + n + '</span><button class="add" type="button" data-add="' + esc(p.c) + '" aria-label="담기">＋</button>' +
-    (prodImgs()[p.c] ? '<div class="ic" style="background:#fff"><img src="' + prodImgs()[p.c] + '" alt="" loading="lazy" style="max-height:66px;max-width:100%;object-fit:contain"></div>' : '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div>') + '<div class="nm">' + badges + esc(p.n) + '</div><div class="pcode">상품코드 <b>' + esc(p.c) + '</b></div><div class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</div>' + stk + '<div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
+  return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>' + n + '</span>' +
+    (prodImgs()[p.c] ? '<div class="ic" style="background:#fff"><img src="' + prodImgs()[p.c] + '" alt="" loading="lazy" style="max-height:100px;max-width:100%;object-fit:contain"></div>' : '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div>') + '<div class="nm">' + badges + esc(p.n) + '</div><div class="ptags"><span class="pcode">상품코드 <b>' + esc(p.c) + '</b></span><span class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</span></div>' + stk + '<div class="prow"><div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div><button class="add" type="button" data-add="' + esc(p.c) + '" aria-label="담기">＋</button></div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
 }
 const gridTail = () => G.n < Math.min(G.list.length, GRID_MAX) ? '<div class="more" id="gmore" style="grid-column:1/-1"><button class="btn" type="button" data-act="more">아래로 내리면 더 나와요 · ' + (Math.min(G.list.length, GRID_MAX) - G.n).toLocaleString('ko-KR') + '개 더 보기</button></div>'
   : G.list.length > GRID_MAX ? '<div class="empty" style="grid-column:1/-1">상품이 많아 ' + GRID_MAX + '개까지만 보여요. 위에서 찾거나 분류를 골라 주세요.</div>' : '';
@@ -1055,8 +1055,8 @@ document.addEventListener('keydown', e => {
 renderLeft(); renderRight();
 </script>
 <script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
-<script src="quotes.js?v=5"></script>
-<script src="share.js?v=3"></script>
+<script src="quotes.js?v=6"></script>
+<script src="share.js?v=4"></script>
 <script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) */
 window.onShotChange = () => renderLeft();
 function freshCart() { if (window.SHOT) SHOT.clear(); const c = newCart(); c.info.staff = (C.info && C.info.staff) || ''; return c; }

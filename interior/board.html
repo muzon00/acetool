@@ -18,13 +18,22 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1d3557">
+<meta name="theme-color" content="#0F2537">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=10" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="인테리어 견적">
+<script>/* 🐢 가벼운 모드: 다른 인테리어 화면에서 켜 둔 이 기기 설정을 그대로 따름 (그림자 · 움직임 없음) */
+(function () {
+  var v = null; try { v = localStorage.getItem('int.lite'); } catch (e) { }
+  var n = navigator, ua = n.userAgent || '';
+  var slow = (n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || /Android [4-9]\.|CPU OS (9|1[0-3])_/.test(ua);
+  window.LITE = v === '1' || (v !== '0' && !!slow);
+  if (window.LITE) document.documentElement.className += ' lite';
+})();
+</script>
 <style>
 /* 🖼 상담 안내판 — 매장 안내판 사진(반듯하게 펴고 밝게 보정)을 태블릿 전체 화면으로. 가볍게: 그림 한 장씩만 불러오고 옆 장은 미리 받아 둠 */
 :root { --navy: #1d3557; --red: #d71920; --ink: #172033; --ink3: #5f6979; --line: #dfe4ec; --app-h: 100vh; }
@@ -41,6 +50,7 @@ button { font: inherit; cursor: pointer; }
 .tabs button { flex: none; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; border-radius: 10px; padding: 0 14px; min-height: 42px; font-weight: 800; white-space: nowrap; }
 .tabs button.on { background: #fff; color: var(--navy); }
 .tools { display: flex; gap: 6px; margin-left: auto; }
+@media (max-width: 1700px) { .tabs { order: 3; flex: 1 1 100%; } }   /* 작은 화면: 안내판 5장 탭은 아래 줄에 다 보이게 */
 .tools button { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 10px; min-height: 42px; padding: 0 12px; font-weight: 800; }
 .stage { flex: 1; min-height: 0; position: relative; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
 .stage .pg { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 8px; }
@@ -101,15 +111,16 @@ body.fs .exitfs { display: block; }
 .btn { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 14px; min-height: 40px; font-weight: 700; } .btn.pri { background: var(--navy); color: #fff; border-color: var(--navy); } .muted { color: var(--ink3); }
 .tools .instbtn.ready { background: #ffd24d; color: #1d3557; border-color: #ffd24d; }
 </style>
-<link rel="stylesheet" href="theme.css?v=4">
+<link rel="stylesheet" href="theme.css?v=5">
 </head>
 <body>
 <div class="app">
   <div class="top">
-    <div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html" class="on">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
+    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html" class="on">🖼 상담 안내판</a><a href="render.html">🛁 시공 후 미리보기</a></div>
     <div class="tabs" id="tabs"></div>
     <div class="tools"><button type="button" id="instBtn" class="instbtn">📲 설치</button><button type="button" id="photoBtn" title="매장 안내판 사진(보정본)으로 보기">📷 원본 사진</button><button type="button" id="wideBtn" title="글씨가 작으면 눌러서 가로를 꽉 채워 크게 보고 위아래로 밀어요">🔍 크게</button><button type="button" id="fsBtn">⛶ 전체 화면</button></div>
   </div>
+  <script>/* 휴대폰: 지금 화면의 탭이 보이게 밀어 둠 */(function () { var t = document.querySelector('.apptabs'), o = t && t.querySelector('.on'); if (o) t.scrollLeft += o.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - o.offsetWidth) / 2; })();</script>
   <div class="stage" id="stage"><div class="pg" id="pg"><span class="load">불러오는 중…</span></div>
     <button class="nav l" id="prev" type="button" aria-label="이전">‹</button><button class="nav r" id="next" type="button" aria-label="다음">›</button>
     <button class="exitfs" id="exitFs" type="button">✕ 전체 화면 끝내기</button>
@@ -236,7 +247,7 @@ setWide(wide); show(cur);
 })();
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (전체 화면으로 보는 중이 아닐 때) */
-const BUILD = '2026-12-16e';
+const BUILD = '2026-12-17a';
 (function () { const check = async () => { if (document.body.classList.contains('fs') || document.querySelector('.modal')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('board.reloadTo') !== m[1]) { sessionStorage.setItem('board.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
