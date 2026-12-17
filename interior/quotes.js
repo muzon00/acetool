@@ -45,7 +45,9 @@
   }
   window.addEventListener('cloud-auth', () => setTimeout(flush, 1500));
 
+  let FAIL = false;   /* 방금 저장을 못 했는지 (저장 공간) — 못 했으면 화면의 견적을 비우거나 바꾸지 않음 */
   function upsert(state, extra) {
+    FAIL = false;
     const s = cfg.sum(state); if (isEmpty(s) && !(extra && extra.force)) return null;
     if (!state.qid) state.qid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const L = read(); let q = L.find(x => x.id === state.qid);
@@ -53,16 +55,17 @@
     const before = JSON.stringify(cloudRec(q));
     Object.assign(q, { upd: Date.now(), sum: s, state: clone(state) }, extra && extra.status ? { status: extra.status } : {});
     if (JSON.stringify(cloudRec(q)) !== before) q.sync = false;   /* 매출현황에 보내는 값(날짜 · 금액 · 결과 · 제목)이 바뀔 때만 다시 보냄 */
-    write(L.slice(0, 80)); if (!q.sync) flush();
+    FAIL = !write(L); if (FAIL) return null;   /* 개수 제한 없음(30일 지나면 지움) · 못 저장하면 write가 알려 줌 */
+    if (!q.sync) flush();
     return q;
   }
-  const saveNow = quiet => { const st = cfg.get(), q = upsert(st); if (q) { cfg.set(st, true); if (!quiet) toast('💾 견적을 저장했어요 (' + (q.sum.name || '고객명 없음') + ')'); } else if (!quiet) toast('저장할 내용이 없어요'); bar(); return q; };
+  const saveNow = quiet => { const st = cfg.get(), q = upsert(st); if (q) { cfg.set(st, true); if (!quiet) toast('💾 견적을 저장했어요 (' + (q.sum.name || '고객명 없음') + ')'); } else if (!quiet && !FAIL) toast('저장할 내용이 없어요'); bar(); return q; };
   function newQuote() {
-    saveNow(true);
+    saveNow(true); if (FAIL) return;
     cfg.set(cfg.fresh()); bar(); toast('＋ 새 견적 (오늘 날짜)');
   }
   function openQ(id) {
-    const other = cfg.get().qid !== id; if (other) saveNow(true);
+    const other = cfg.get().qid !== id; if (other) { saveNow(true); if (FAIL) return; }
     const q = read().find(x => x.id === id); if (!q) return;
     const shot = other && window.SHOT && SHOT.get(); if (shot) SHOT.clear();   /* 다른 견적이면 앞 고객의 시공 사진을 뺌 */
     cfg.set(clone(q.state)); bar(); toast('📂 ' + (q.sum.name || '고객명 없음') + ' 견적을 열었어요' + (shot ? ' · 앞 고객 사진은 뺐어요' : ''));

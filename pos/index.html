@@ -1781,7 +1781,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-17b';
+const POS_BUILD = '2026-12-17c';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2369,9 +2369,10 @@ function regDiffHtml(ch) {
   const tot = ks.reduce((a, k) => a + ch[k].now - ch[k].old, 0), sg = v => (v >= 0 ? '+' : '−') + won(Math.abs(v));
   return '<div class="banner warn" style="margin-top:8px">🔁 <b>다시 올려서 금액이 바뀐 날 ' + ks.length + '일</b> (합계 ' + sg(tot) + ')' +
     table(['날짜', '전에 있던 금액', '새 파일 금액', '차이'], ks.map(k => [dLabel(k) + '(' + DOWK[dowOf(k)] + ')', won(ch[k].old), won(ch[k].now), '<b>' + sg(ch[k].now - ch[k].old) + '</b>'])) +
-    '<small class="muted">줄어들었으면 보통 나중에 취소 · 반품이 반영된 거예요. ERP 대조로 한 번 더 확인하세요.</small></div>';
+    '<small class="muted">줄어들었으면 보통 나중에 취소 · 반품이 반영된 거예요. ERP 대조로 한 번 더 확인하세요.</small>' + (lostDays(ch).length ? '<br>👥 <b>' + lostDays(ch).map(mdLabel).join(', ') + '</b>은 매출이 바뀌었는데 이 파일에 객수가 없어서 객수를 비웠어요. POS 원본 파일을 올리면 다시 채워져요.' : '') + '</div>';
 }
-function regDiffTxt(ch) { const ks = Object.keys(ch || {}); if (!ks.length) return ''; const t = ks.reduce((a, k) => a + ch[k].now - ch[k].old, 0); return ' · 🔁 바뀐 날 ' + ks.map(k => mdLabel(Number(k))).join(', ') + ' (' + (t >= 0 ? '+' : '−') + won(Math.abs(t)) + ')'; }
+const lostDays = ch => Object.keys(ch || {}).filter(k => ch[k].lost).map(Number).sort((a, b) => a - b);
+function regDiffTxt(ch) { const ks = Object.keys(ch || {}); if (!ks.length) return ''; const t = ks.reduce((a, k) => a + ch[k].now - ch[k].old, 0); return ' · 🔁 바뀐 날 ' + ks.map(k => mdLabel(Number(k))).join(', ') + ' (' + (t >= 0 ? '+' : '−') + won(Math.abs(t)) + ')' + (lostDays(ch).length ? ' · 👥 객수가 비워진 날 ' + lostDays(ch).map(mdLabel).join(', ') + ' (POS 원본을 올리면 채워져요)' : ''); }
 function regMsg(t) { const el = $('regMsg'); if (el) el.textContent = t; }
 /* 🔟 10대 상품 실시간: 업로드한 날짜마다 상품을 묶음(fams, pos_ref/rpt_top10_ilsan에 정의)으로 합쳐 pos_ref/p10_YYYYMM 에 저장 */
 async function p10Defs() {
@@ -2423,7 +2424,7 @@ async function registerParsed(p) {
       Object.keys(byYm[ym]).forEach(day => {
         if (det[day]) rm += det[day].length;
         det[day] = byYm[ym][day];
-        let n = 0, o = 0;
+        let n = 0, o = 0; const was = sum[day];
         det[day].forEach(x => { if (x.g === 'n') n += x.n; else o += x.n; });
         sum[day] = { n, o };
         // 총결제금액(VAT 포함): POS 원본 파일일 때만 있음
@@ -2437,6 +2438,12 @@ async function registerParsed(p) {
         if (tcn !== undefined && tcn !== null) sum[day].tcn = tcn;
         const tch = p.stats.txhByDay && p.stats.txhByDay[Number(ym) * 100 + Number(day)];
         if (tch && Object.keys(tch).length) sum[day].tch = tch;
+        // 객수 · 결제금액이 없는 파일(백업 CSV 등)을 다시 올린 날: 매출이 그대로면 앞서 저장한 값을 남기고, 매출이 바뀌었으면 맞지 않으니 비우고 알려 줌
+        if (was) {
+          const kept = ['p', 'tc', 'tcn', 'tch'].filter(f => was[f] != null && sum[day][f] === undefined), k = Number(ym) * 100 + Number(day);
+          if (Number(was.n) === n && Number(was.o) === o) kept.forEach(f => { sum[day][f] = was[f]; });
+          else if ((kept.includes('tc') || kept.includes('tcn')) && changes[k]) changes[k].lost = 1;
+        }
         const tp = p.stats.topByDay && p.stats.topByDay[Number(ym) * 100 + Number(day)];
         if (tp) top[day] = tp;
       });
@@ -2470,7 +2477,7 @@ async function registerParsed(p) {
     at: serverTimestamp(), by: S.user.email || '', file: cleanText(p.name, 120), from: dates[0] || 0, to: dates[dates.length - 1] || 0,
     usedRows: p.stats.usedRows, fileNet: p.stats.totalNet, savedNet: saved, match, bad: bad.slice(0, 20)
   });
-  Object.keys(changes).forEach(k => { const w = want[k] || { n: 0, o: 0 }; changes[k].now = w.n + w.o; if (changes[k].now === changes[k].old) delete changes[k]; });
+  Object.keys(changes).forEach(k => { const w = want[k] || { n: 0, o: 0 }; changes[k].now = w.n + w.o; if (changes[k].now === changes[k].old && !changes[k].lost) delete changes[k]; });
   try { if (p.stats.prodByDay) await p10Save(p.stats.prodByDay); } catch (e) { console.warn('10대 상품 반영 실패', e); }   // 실패해도 매출 등록은 그대로
   return { removed, changes, verify: { fileNet: p.stats.totalNet, savedNet: saved, match, bad } };
 }

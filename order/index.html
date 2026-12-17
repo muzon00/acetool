@@ -235,7 +235,7 @@ mark { background: #fff1a8; color: inherit; border-radius: 3px; }
 .tot { margin-top: 12px; border-top: 2px solid var(--ink); padding-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .tot b { text-align: right; }
 .tot .big { font-size: 1.15em; font-weight: 900; }
-.saved { display: flex; flex-direction: column; gap: 6px; }
+.saved { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow: auto; } .saved > * { flex: none; }
 .saved .row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
 .saved .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -302,7 +302,7 @@ body.wideq .wrap { max-width: 1530px; }
 .mrq { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .mrq button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: .88em; font-weight: 600; }
 .mrq button.on { background: var(--s1); color: #fff; border-color: var(--s1); }
-.saved { display: flex; flex-direction: column; gap: 6px; }
+.saved { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow: auto; } .saved > * { flex: none; }
 .saved .row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
 .saved .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -365,7 +365,7 @@ body.wideq .wrap { max-width: 1530px; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 (function () {
   let busy = false;
   async function check() {
@@ -1479,7 +1479,7 @@ function renderCalcOut() {
       if (k === 'new') {
         const keep = Object.assign({ id: 'q' + (Date.now() - 1) }, old), L = LS.get('hsaved', []).filter(s => s.id !== keep.id);
         L.unshift(Object.assign(JSON.parse(JSON.stringify(keep)), { total: hqTotal(old), savedAt: Date.now() }));
-        if (!LS.set('hsaved', L.slice(0, 50))) { toast('쓰던 견적을 보관하지 못해서 그만뒀어요 (이 브라우저가 저장을 막고 있어요).'); return; }
+        if (!LS.set('hsaved', L)) { toast('쓰던 견적을 보관하지 못해서 그만뒀어요 (이 브라우저가 저장을 막고 있어요).'); return; }
         put(fresh(), []);
       }
     };
@@ -1626,7 +1626,7 @@ function renderSaved() {
 $('qSave').addEventListener('click', () => {
   const T = ready(); if (!T) return;
   const L = savedList().filter(s => s.id !== Q.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(Q)), { total: T.total, savedAt: Date.now() }));
-  if (!LS.set('saved', L.slice(0, 50))) { toast('저장하지 못했어요 (이 브라우저가 저장을 막고 있어요).'); return; }
+  if (!LS.set('saved', L)) { toast('저장하지 못했어요 (이 브라우저가 저장을 막고 있어요).'); return; }
   renderSaved(); toast('저장했어요.');
 });
 $('qSaved').addEventListener('click', e => {

@@ -28,6 +28,8 @@
     const canvas = await h2c(el, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: Math.max(WINW, window.innerWidth),
       onclone: (doc, box) => { if (box) box.style.minWidth = MINW + 'px'; const st = doc.createElement('style'); st.textContent = CAP_CSS; doc.head.appendChild(st); doc.body.classList.add('cap-on'); sharpBars(doc);
         /* 입력칸 글자를 그대로 보이게 (날짜 칸 등) */
+        /* 여러 줄 칸(비고): 그림 도구가 줄바꿈을 한 줄로 붙여서, 글 상자로 바꿔 적은 줄 그대로 */
+        doc.querySelectorAll('textarea').forEach(t => { const d = doc.createElement('div'); d.className = t.className; d.textContent = t.value; d.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;border:0;height:auto'; t.replaceWith(d); });
         doc.querySelectorAll('input').forEach(i => { if (i.type === 'checkbox' || i.type === 'radio' || i.type === 'file') return; const sp = doc.createElement('div'); sp.textContent = i.value; sp.style.cssText = 'display:inline-block;min-width:1em;font:inherit;padding:2px 4px' + (i.closest('.pinfo') ? ';flex:1;min-width:0;padding:2px 8px;overflow-wrap:anywhere' : ''); i.replaceWith(sp); }); } });
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
     const file = new File([blob], safe(name) + '.jpg', { type: 'image/jpeg' });

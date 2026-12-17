@@ -258,7 +258,7 @@ body { overflow-x: hidden; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 (function () {
   let busy = false, lastKey = 0;
   /* 스캔(키 입력) 중이면 새로고침을 미룸: 마지막 입력 후 15초 지나서 */
@@ -409,7 +409,8 @@ const norm = s => String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase();
 const now = () => { const d = new Date(); return d.getMonth() + 1 + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); };
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && v.items) S = Object.assign(S, v); } catch (e) { } }
 let saveT = null;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ 저장 공간이 모자라요 — 결과 엑셀을 받아 두세요'); } }, 150); }
+let WIPED = false;
+function save() { if (WIPED) return; clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ 저장 공간이 모자라요 — 결과 엑셀을 받아 두세요'); } }, 150); }
 function toast(t, ms) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; }, ms || 2600); }
 /* 소리: 맞음 · 넘침 · 모름 */
 let AC = null;
@@ -661,9 +662,14 @@ $('c3').onchange = e => { CAT.k3 = e.target.value; SHOW = 150; renderList(); foc
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') { $('q').value = ''; renderList(); focusScan(); } });
 $('bMore').onclick = () => { SHOW += 300; renderList(); };
 $('bUndo').onclick = () => {
-  const l = S.log.pop(); if (!l) { toast('취소할 스캔이 없어요'); return; }
-  if (l.prev === undefined) delete S.cnt[l.c]; else S.cnt[l.c] = l.prev;
-  if (l.d != null && l.prev !== undefined && l.how !== 'clear' && l.set == null) SY().add(l.c, -l.d); else if (l.prev === undefined) SY().clear(l.c); else SY().set(l.c, l.prev);
+  const l = S.log[S.log.length - 1]; if (!l) { toast('취소할 스캔이 없어요'); return; }
+  const cur = S.cnt[l.c];
+  if (l.old || (cur === undefined && l.how !== 'clear')) { toast('다른 기기에서 수량을 지워서 취소할 것이 없어요', 4000); return; }
+  S.log.pop();
+  if (l.d != null) {   /* 더한 것: 지금 수량에서 그만큼만 뺌 (다른 기기가 그 사이 센 것은 남고, 0보다 작아지지 않음) */
+    const was = l.prev || 0, d = Math.max(0, was + l.d) - was, n = cur - d;
+    if (n <= 0 && l.prev === undefined) { delete S.cnt[l.c]; SY().clear(l.c); } else if (n < 0) { S.cnt[l.c] = 0; SY().set(l.c, 0); } else { S.cnt[l.c] = n; SY().add(l.c, -d); }
+  } else if (l.prev === undefined) { delete S.cnt[l.c]; SY().clear(l.c); } else { S.cnt[l.c] = l.prev; SY().set(l.c, l.prev); }
   CUR = l.c; save(); renderHit(); renderProg(); renderList(); renderLog(); toast('↩ 취소했어요'); focusScan();
 };
 $('optAsk').onchange = e => { S.opt.ask = e.target.checked; save(); focusScan(); };
@@ -686,7 +692,13 @@ $('bMenu').onclick = () => { const o = countsAll(); $('mInfo').textContent = (S.
 $('mClose').onclick = () => closeDlg();
 $('mReload').onclick = () => { KEEP = true; closeDlg(); $('file').click(); };
 $('mResetCnt').onclick = () => { if (!confirm('실사 수량과 스캔 기록을 모두 지울까요? (📍 위치는 남아요 · 리스트와 연결한 바코드도 남아요)' + (CL() ? '\n☁️ 연동 중이라 다른 기기의 실사 수량도 지워져요.' : ''))) return; if (CL()) CL().resetCounts(); S.cnt = {}; S.log = []; S.pend = pendKeep(); S.unknown = {}; CUR = null; save(); closeDlg(); showMain(); pendBadge(); toast('실사 수량을 지웠어요'); };
-$('mResetAll').onclick = () => { if (!confirm('리스트 · 실사 수량 · 연결한 바코드를 모두 지울까요? 먼저 ⬇️ 결과 엑셀을 받아 두세요.')) return; localStorage.removeItem(KEY); location.reload(); };
+/* 이 기기만 비움. 연동 중이면 로그아웃까지 해야 서버에서 다시 안 내려옴 · WIPED: 새로고침 직전 저장이 지운 것을 되살리지 않게 */
+$('mResetAll').onclick = async () => {
+  const C = window.CLOUD, inn = C && C.user();
+  if (!confirm('이 기기의 리스트 · 실사 수량 · 위치 · 연결한 바코드를 모두 지울까요? 먼저 ⬇️ 결과 엑셀을 받아 두세요.' + (inn ? '\n☁️ 이 기기는 로그아웃돼요. 서버와 다른 기기의 자료는 그대로 남아요 (다시 로그인하면 서버 자료가 나와요).' : ''))) return;
+  if (inn) { try { await C.logout(); } catch (e) { toast('⚠️ 로그아웃하지 못해서 지우지 않았어요 — 잠시 뒤 다시 눌러 주세요', 5000); return; } }
+  WIPED = true; clearTimeout(saveT); localStorage.removeItem(KEY); location.reload();
+};
 
 /* ===== 결과 엑셀 ===== */
 $('bExport').onclick = () => {
@@ -919,7 +931,9 @@ function cloudList(meta, items) {
   if (S.meta && meta && S.meta.at === meta.at && S.items.length === items.length) return;
   applyList({ items, meta }, true, true); toast('☁️ 다른 기기에서 올린 리스트를 받았어요 (' + num(items.length) + '품목)', 3500);
 }
-function cloudCounts(cnt) {
+/* at: 수량을 모두 지운 때. 다른 기기가 지웠으면 이 기기의 앞 스캔은 기록만 남기고 취소할 수 없게 (취소하면 새로 센 수량이 깎임) */
+function cloudCounts(cnt, at) {
+  if (at && at !== S.rst) { if (S.rst !== undefined) S.log.forEach(l => { l.old = 1; }); S.rst = at; }
   const was = JSON.stringify(S.cnt); S.cnt = cnt; save();
   if (was !== JSON.stringify(cnt) && S.items.length) { renderHit(); renderProg(); renderList(); }
 }
@@ -940,7 +954,7 @@ $('lOut').onclick = async () => { if (window.CLOUD) await window.CLOUD.logout();
 /* ===== 시작 ===== */
 load();
 if (S.items.length) { buildIdx(); showMain(); }
-window.addEventListener('beforeunload', () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } });
+window.addEventListener('beforeunload', () => { if (WIPED) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } });
 </script>
 <script type="module">
 /* ☁️ 핸드폰 · 노트북 연동 (Firebase — 근무표 · 인테리어와 같은 프로젝트 · 같은 계정)
@@ -959,6 +973,7 @@ const st = () => ({ on, user: user && user.email });
 const fail = e => { console.warn(e); toast('⚠️ 연동 저장 실패 — ' + (/permission/i.test(e.message) ? '서버 규칙에 장기재고 자리가 없어요 (점장님께 문의)' : e.message), 5000); };
 window.CLOUD = {
   on: () => on,
+  user: () => user,
   login: (e, p) => signInWithEmailAndPassword(auth, e, p),
   logout: () => signOut(auth),
   pushList: (meta, items) => setDoc(D('list'), { j: JSON.stringify({ meta, items }), at: meta.at, by: user.email, ts: serverTimestamp() }),
@@ -968,7 +983,7 @@ window.CLOUD = {
     try {
       let ks = cntKeys;
       if (!ks) { const s = await getDoc(D('counts')); ks = s.exists() ? Object.keys(s.data()).filter(k => k[0] === 'c') : []; }
-      const o = { _at: Date.now() }; ks.concat(mine).forEach(k => { o[k] = deleteField(); });
+      const o = { _at: Date.now() }; S.rst = o._at; ks.concat(mine).forEach(k => { o[k] = deleteField(); });
       await setDoc(D('counts'), o, { merge: true });
     } catch (e) { fail(e); }
   },
@@ -1004,7 +1019,7 @@ onAuthStateChanged(auth, async u => {
         if (n) toast('☁️ 로그인 전에 이 기기에서 센 ' + n + '개 상품을 서버 수량에 합쳤어요', 5000);
       }
       unsubs.push(onSnapshot(D('list'), s => { if (!s.exists()) return; try { const b = JSON.parse(s.data().j); cloudList(b.meta, b.items); } catch (e) { } }, fail));
-      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; const lm = {}; cntKeys = Object.keys(d).filter(k => k[0] === 'c'); Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); else if (k[0] === 'l' && typeof d[k] === 'string') lm[k.slice(1)] = d[k]; }); cloudCounts(m); cloudLoc(lm); }, fail));
+      unsubs.push(onSnapshot(D('counts'), s => { const d = s.exists() ? s.data() : {}, m = {}; const lm = {}; cntKeys = Object.keys(d).filter(k => k[0] === 'c'); Object.keys(d).forEach(k => { if (k[0] === 'c' && typeof d[k] === 'number') m[k.slice(1)] = Math.max(0, d[k]); else if (k[0] === 'l' && typeof d[k] === 'string') lm[k.slice(1)] = d[k]; }); cloudCounts(m, d._at); cloudLoc(lm); }, fail));
       unsubs.push(onSnapshot(D('learned'), s => { const d = s.exists() ? s.data() : {}, m = {}; Object.keys(d).forEach(k => { if (k[0] === 'b') m[k.slice(1)] = d[k]; }); cloudLearned(m); }, fail));
     } catch (e) { on = false; fail(e); }
   }

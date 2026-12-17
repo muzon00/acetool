@@ -319,7 +319,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17b';
+const BUILD = '2026-12-17c';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -1055,8 +1055,8 @@ document.addEventListener('keydown', e => {
 renderLeft(); renderRight();
 </script>
 <script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
-<script src="quotes.js?v=4"></script>
-<script src="share.js?v=2"></script>
+<script src="quotes.js?v=5"></script>
+<script src="share.js?v=3"></script>
 <script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) */
 window.onShotChange = () => renderLeft();
 function freshCart() { if (window.SHOT) SHOT.clear(); const c = newCart(); c.info.staff = (C.info && C.info.staff) || ''; return c; }

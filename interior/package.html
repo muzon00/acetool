@@ -236,7 +236,7 @@ details > summary:not(.btn) { min-height: 32px; }
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17a';
+const BUILD = '2026-12-17b';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -677,8 +677,8 @@ addEventListener('drop', e => { if (!hasF(e)) return; e.preventDefault(); dd = 0
 render();
 </script>
 <script>document.addEventListener('click', e => { document.querySelectorAll('.tmore[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.tmenu .btn')) d.removeAttribute('open'); }); });</script>
-<script src="quotes.js?v=4"></script>
-<script src="share.js?v=2"></script>
+<script src="quotes.js?v=5"></script>
+<script src="share.js?v=3"></script>
 <script>/* 📂 견적 여러 건 · 상담 결과 (quotes.js) — 업체 견적 · 욕실 PKG 견적서를 한 건으로 묶어 보관, 목록 정보는 지금 보는 쪽 기준 */
 /* 견적 목록 · 새 견적 · 상담 결과 버튼은 상품 견적 화면처럼 견적서 바로 위 줄(모드 버튼 오른쪽)에 둠 — 화면을 다시 그려도 따라감 */
 const QH = document.getElementById('qhost');

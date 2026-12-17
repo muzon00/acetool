@@ -187,7 +187,7 @@ mark { background: #fff1a8; color: inherit; border-radius: 3px; }
 .tot { margin-top: 12px; border-top: 2px solid var(--ink); padding-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 .tot b { text-align: right; }
 .tot .big { font-size: 1.15em; font-weight: 900; }
-.saved { display: flex; flex-direction: column; gap: 6px; }
+.saved { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow: auto; } .saved > * { flex: none; }
 .saved .row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
 .saved .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -260,7 +260,7 @@ body.wideq .wrap { max-width: 1530px; }
 .mrq { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .mrq button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: .88em; font-weight: 600; }
 .mrq button.on { background: var(--s1); color: #fff; border-color: var(--s1); }
-.saved { display: flex; flex-direction: column; gap: 6px; }
+.saved { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow: auto; } .saved > * { flex: none; }
 .saved .row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
 .saved .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -429,7 +429,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 (function () {
   let busy = false;
   async function check() {
@@ -848,8 +848,11 @@ function staleCheck(m) {
     const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
     const yes = fn => { const c = window.confirm; window.confirm = () => true; try { fn(); } finally { window.confirm = c; } };   /* 버튼 안의 "비울까요?" 확인은 이미 고른 것이라 건너뜀 */
     if (k === 'new') {
-      if (m === 'one') { $('hQSave').click(); yes(() => $('hQNew').click()); }
-      else { $('tSave').click(); yes(() => $('tClear').click()); }
+      /* 정말 저장됐는지 목록에서 확인한 뒤에만 비움 — 못 했으면(받는 분 빈칸 · 빨간 칸 · 저장 공간) 저장 단추의 안내만 보이고 견적은 그대로 */
+      const one = m === 'one', id = one ? HOME.Q.id : TWO.T.id, t0 = Date.now();
+      $(one ? 'hQSave' : 'tSave').click();
+      if (!LS.get(one ? 'hsaved' : 'h2saved', []).some(s => s.id === id && s.savedAt >= t0)) return;
+      yes(() => $(one ? 'hQNew' : 'tClear').click());
       toast('💾 지난 견적은 저장했어요 — 새 견적은 오늘 날짜예요');
     } else if (k === 'today') {
       /* 속 번호(id)도 새로: 저장해 둔 지난 견적을 덮지 않고 새 견적으로 저장되게 */
@@ -1232,7 +1235,7 @@ function renderSaved() {
 $('hQSave').addEventListener('click', () => {
   const T = ready(); if (!T) return;
   const L = savedList().filter(s => s.id !== Q.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(Q)), { total: T.total, savedAt: Date.now() }));
-  if (!LS.set('hsaved', L.slice(0, 50))) { toast('저장하지 못했어요 (이 브라우저가 저장을 막고 있어요).'); return; }
+  if (!LS.set('hsaved', L)) { toast('저장하지 못했어요 — 저장 공간이 모자랄 수 있어요. 저장한 견적 중 안 쓰는 것을 지우고 다시 눌러 주세요.'); return; }   /* 개수 제한 없음: 오래된 견적이 말없이 빠지지 않게 */
   renderSaved(); toast('저장했어요.');
 });
 $('hQSaved').addEventListener('click', e => {
@@ -1939,7 +1942,7 @@ const TWO = (() => {
   $('tE4Add').addEventListener('click', () => { const i = T.lines.findIndex(empty); const l = Object.assign(blank(), { n: '새 품목', q: '1', p1: '0', p2: '0' }); if (i >= 0) T.lines[i] = l; else T.lines.push(l); save(); renderSheet(); renderEdit4(); const x = $('tEdit4').querySelectorAll('[data-k="n"]'); if (x.length) { x[x.length - 1].focus(); x[x.length - 1].select(); } });
   $('tSup2Ace').addEventListener('click', () => { Object.assign(T.sup2, ACE_INFO); save(); renderForms(); update(); toast('ACE 일산점 정보를 넣었어요.'); });
   $('tSheetXls').addEventListener('click', ev => busy(ev.currentTarget, sheetXls));
-  $('tSave').addEventListener('click', () => { const O = totals(); if (O.errs.length) { toast('빨간 칸을 먼저 고쳐 주세요.'); return; } if (!O.n) { toast('품목을 하나 이상 적어 주세요.'); return; } const L = list().filter(s => s.id !== T.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(T)), { total: O.i2, savedAt: Date.now() })); if (!LS.set('h2saved', L.slice(0, 50))) { toast('저장하지 못했어요.'); return; } renderSaved(); toast('저장했어요.'); });
+  $('tSave').addEventListener('click', () => { const O = totals(); if (O.errs.length) { toast('빨간 칸을 먼저 고쳐 주세요.'); return; } if (!O.n) { toast('품목을 하나 이상 적어 주세요.'); return; } const L = list().filter(s => s.id !== T.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(T)), { total: O.i2, savedAt: Date.now() })); if (!LS.set('h2saved', L)) { toast('저장하지 못했어요 — 저장 공간이 모자랄 수 있어요. 저장한 견적 중 안 쓰는 것을 지우고 다시 눌러 주세요.'); return; } renderSaved(); toast('저장했어요.'); });
   $('tSaved').addEventListener('click', e => { const o = e.target.closest('[data-open]'), d = e.target.closest('[data-sdel]'); if (o) { const s = list().find(x => x.id === o.dataset.open); if (!s) return; T = norm(JSON.parse(JSON.stringify(s))); delete T.total; delete T.savedAt; save(); render(); window.scrollTo(0, 0); toast('불러왔어요.'); } if (d) { if (!confirm('이 견적을 지울까요?')) return; LS.set('h2saved', list().filter(x => x.id !== d.dataset.sdel)); renderSaved(); } });
   /* 4단계 품목 고치기: 최종 견적서에 나가는 칸만 (최종 단가를 고치면 그 줄은 그 값으로 고정) */
   function renderEdit4() {
@@ -1952,12 +1955,12 @@ const TWO = (() => {
   }
   /* 견적 합치기 → 2단계 최종 견적서 (단가 그대로: 1차 = 최종 = 캡처 단가, 매입가 없음) */
   function loadFinal(o) {
-    if (T.lines.some(l => !empty(l))) { const L = list().filter(x => x.id !== T.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(T)), { total: totals().i2, savedAt: Date.now() })); LS.set('h2saved', L.slice(0, 50)); }
+    if (T.lines.some(l => !empty(l))) { const L = list().filter(x => x.id !== T.id); L.unshift(Object.assign(JSON.parse(JSON.stringify(T)), { total: totals().i2, savedAt: Date.now() })); if (!LS.set('h2saved', L) && !confirm('쓰던 2단계 견적을 저장하지 못했어요 (저장 공간이 모자랄 수 있어요).\n그래도 새 견적으로 바꿀까요? 쓰던 내용은 사라져요.\n(취소 = 그만두기)')) return false; }
     const keepSup = Object.keys(ACE_INFO).some(k => s_(T.sup2[k])) ? T.sup2 : Object.assign({}, T.sup2, ACE_INFO);
     T = norm({ a: T.a, b: T.b, mode: T.mode, ru: T.ru, detail: T.detail, same: T.same, sup2: keepSup, cust: { name: o.to },
       d1: Object.assign({}, T.d1, { to: '', site: o.site, date: o.date }), d2: Object.assign({}, T.d2, { to: o.to, site: o.site, date: o.date }),
       lines: o.lines.map(l => Object.assign(blank(), { n: l.n, sp: l.sp || '', u: l.u || '', q: String(l.q), p1: String(l.p), p2: String(l.p), m: l.m || '' })), step: 4 });
-    save(); render(); showStep(4);
+    save(); render(); showStep(4); return true;
   }
   return { render, totals, makeFile, price, smartParse, ocrBlob, loadFinal, parsePipe, parseOcr, get T() { return T; }, set T(v) { T = norm(v); } };
 })();
@@ -2043,7 +2046,7 @@ const MERGE = (() => {
     const zero = L.filter(l => !Number(l.q) || !Number(l.p));   /* 서비스 품목일 수 있어 막지는 않고 물어봄 */
     if (zero.length && !confirm('단가나 수량이 비었거나 0인 줄이 ' + zero.length + '개 있어요. 견적서에 0원으로 나가요.\n\n' + zero.slice(0, 10).map(l => '· ' + s_(l.n)).join('\n') + (zero.length > 10 ? '\n· 외 ' + (zero.length - 10) + '개' : '') + '\n\n이대로 만들까요? (취소 = 만들지 않고 고치기)')) return;
     if (!confirm('2단계 견적서의 최종 견적서를 이 ' + L.length + '줄로 만들까요?\n(2단계에서 쓰던 견적은 「저장한 2단계 견적」에 자동으로 저장돼요)')) return;
-    TWO.loadFinal({ lines: L, to: s_(M.to), site: s_(M.site), date: M.date || td() });
+    if (!TWO.loadFinal({ lines: L, to: s_(M.to), site: s_(M.site), date: M.date || td() })) return;
     showMode('two'); toast('최종 견적서를 만들었어요. 보내기 · PDF · 엑셀로 내보내세요.');
   });
   return { render };
