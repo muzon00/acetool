@@ -236,7 +236,7 @@ details > summary:not(.btn) { min-height: 32px; }
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-17a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -478,6 +478,13 @@ const cfgMigrate = (pk, ex) => ({ pkgs: PKG_DEF.concat((pk || []).filter(x => !P
 const SUP_DEF = { biz: '572-85-01118', name: 'ACE 일산점', ceo: '', addr: '경기도 고양시 일산서구 일중로 15번길 128, 상가동 B201-B219호', btype: '도소매', bitem: '기타 건축자재 도매업' };
 let PKGS = LS.get('pkgs', null) || PKG_DEF, EXTRAS = LS.get('extras', null) || EXTRA_DEF, CFG_NEW = false;
 if (LS.get('cfgVer', '') !== CFG_VER) { const m = cfgMigrate(PKGS, EXTRAS); PKGS = m.pkgs; EXTRAS = m.extras; LS.set('pkgs', PKGS); LS.set('extras', EXTRAS); LS.set('cfgVer', CFG_VER); CFG_NEW = true; }
+/* [전체 지우기]: 저장해 둔 앞 고객 견적과 끊음 — 먼저 목록에 저장하고 번호표(qid) · 시공 사진을 떼어, 다음에 쓰는 내용이 앞 고객 견적을 덮지 않게. 되돌리면 다시 이음 */
+function detachQ() {
+  if (PK.qid && window.QUOTES) QUOTES.save(true);
+  const u = { qid: PK.qid || '', shot: window.SHOT && SHOT.get() ? localStorage.getItem('int.shot') : '' };
+  delete PK.qid; if (window.SHOT) SHOT.clear(); return u;
+}
+function attachQ(u) { if (u.qid) PK.qid = u.qid; else delete PK.qid; if (u.shot) try { localStorage.setItem('int.shot', u.shot); } catch (e) { } }
 const newPQ = () => ({ cust: { name: '', tel: '', addr: '', date: today(), staff: '' }, sup: Object.assign({}, SUP_DEF, LS.get('sup', {})), pk: [], comp: '', meas: '', chg: '', mat: [], work: [], cond: '1. E/V 사용료 및 현장 동의서는 고객님이 직접 하셔야 합니다.\n2. 보양비는 별도 입니다.' });
 let PQ = LS.get('pq', null) || newPQ();
 const saveQ = () => { LS.set('pq', PQ); if (window.QUOTES) QUOTES.autosave(); };
@@ -596,8 +603,8 @@ document.addEventListener('click', e => {
     else if (k === 'torender') { try { localStorage.setItem('int.toRender', JSON.stringify({ at: Date.now(), names: PQ.pk.map(x => x.n) })); } catch (e) { } location.href = 'render.html'; }
     else if (k === 'share') SHAREDOC.html(pkgDoc(), '견적서_' + (PQ.cust.name || '고객') + '_' + (PQ.cust.date || today()), 820);
     else if (k === 'lists') pkgLists();
-    else if (k === 'clear') { UNDO_Q = JSON.parse(JSON.stringify(PQ)); PQ = Object.assign(newPQ(), { cond: PQ.cond, sup: PQ.sup }); saveQ(); render(); const sc = document.querySelector('#main .scroll'); if (sc) sc.scrollTop = 0; toast('모두 지웠어요 — 실수였으면 ↩ 되돌리기'); }
-    else if (k === 'undo') { if (UNDO_Q) { PQ = UNDO_Q; UNDO_Q = null; saveQ(); render(); toast('되돌렸어요'); } }
+    else if (k === 'clear') { const was = detachQ(); UNDO_Q = Object.assign(was, { PQ: JSON.parse(JSON.stringify(PQ)) }); PQ = Object.assign(newPQ(), { cond: PQ.cond, sup: PQ.sup }); save(); saveQ(); render(); if (window.QUOTES) QUOTES.refresh(); const sc = document.querySelector('#main .scroll'); if (sc) sc.scrollTop = 0; toast('모두 지웠어요' + (UNDO_Q.qid ? ' (저장한 견적은 📂 견적 목록에 있어요)' : '') + ' — 실수였으면 ↩ 되돌리기'); }
+    else if (k === 'undo') { if (UNDO_Q) { const u = UNDO_Q; UNDO_Q = null; detachQ(); PQ = u.PQ; attachQ(u); save(); saveQ(); render(); if (window.QUOTES) QUOTES.refresh(); toast('되돌렸어요'); } }
     else if (k === 'pkgnew') pkgNew();
     else if (k === 'pv') { const box = document.createElement('div'); box.className = 'modal'; box.innerHTML = '<div class="mbox" style="width:min(900px,100%)"><div class="mh"><b>👁 고객 견적서</b><button class="btn sm x" type="button">닫기 ✕</button></div><div class="mb" style="background:#d9dee6;overflow:auto"><div style="background:#fff;width:max-content;margin:0 auto">' + pkgDoc() + '</div></div></div>'; box.addEventListener('click', ev => { if (ev.target === box || ev.target.closest('.x')) box.remove(); }); document.body.appendChild(box); } }
 }, true);
@@ -618,8 +625,8 @@ document.addEventListener('click', e => {
   const t = e.target;
   const a = t.closest('[data-a]');
   if (a) { const k = a.dataset.a;
-    if (k === 'vclear') { UNDO_V = JSON.parse(JSON.stringify(PK)); const keep = { mAll: PK.mAll, ru: PK.ru, rm: PK.rm, cut: PK.cut }; PK = Object.assign(newPK(), keep); save(); render(); toast('모두 지웠어요 — 실수였으면 ↩ 되돌리기'); return; }
-    if (k === 'vundo') { if (UNDO_V) { PK = UNDO_V; UNDO_V = null; save(); render(); toast('되돌렸어요'); } return; }
+    if (k === 'vclear') { const was = detachQ(); UNDO_V = Object.assign(was, { PK: JSON.parse(JSON.stringify(PK)) }); const keep = { mAll: PK.mAll, ru: PK.ru, rm: PK.rm, cut: PK.cut }; PK = Object.assign(newPK(), keep); save(); render(); if (window.QUOTES) QUOTES.refresh(); toast('모두 지웠어요' + (UNDO_V.qid ? ' (저장한 견적은 📂 견적 목록에 있어요)' : '') + ' — 실수였으면 ↩ 되돌리기'); return; }
+    if (k === 'vundo') { if (UNDO_V) { const u = UNDO_V; UNDO_V = null; detachQ(); PK = u.PK; attachQ(u); save(); render(); if (window.QUOTES) QUOTES.refresh(); toast('되돌렸어요'); } return; }
     if (k === 'example') applyImport(parseVendor(exampleAoa()), '예시 (주)한빛인테리어');
     else if (k === 'exfile') downloadExample();
     else if (k === 'paste') { const tb = $('pasteBox'); if (!tb || !tb.value.trim()) toast('표를 붙여넣어 주세요'); else importPaste(tb.value); }
@@ -680,7 +687,8 @@ QUOTES.init({
   page: 'pkg', label: '전체 인테리어',
   host: () => QH,
   get: () => ({ qid: PK.qid, mode: MODE, PK, PQ }),
-  set: (st) => { PK = st.PK || newPK(); PQ = st.PQ || newPQ(); MODE = st.mode === 'pkg' ? 'pkg' : 'vendor'; if (st.qid) PK.qid = st.qid; else delete PK.qid; LS.set('cur', PK); LS.set('pq', PQ); LS.set('mode', MODE); render(); },
+  set: (st, same) => { if (!same) UNDO_Q = UNDO_V = null;   /* 다른 견적을 열면 앞 견적의 되돌리기는 없앰 */
+    PK = st.PK || newPK(); PQ = st.PQ || newPQ(); MODE = st.mode === 'pkg' ? 'pkg' : 'vendor'; if (st.qid) PK.qid = st.qid; else delete PK.qid; LS.set('cur', PK); LS.set('pq', PQ); LS.set('mode', MODE); render(); },
   fresh: () => { if (window.SHOT) SHOT.clear(); const p = newPK(); p.mAll = PK.mAll; p.ru = PK.ru; p.rm = PK.rm; p.info.staff = PK.info.staff || ''; const q = newPQ(); q.cust.staff = PQ.cust.staff || ''; return { mode: MODE, PK: p, PQ: q }; },
   setDate: (st, d) => { if (st.mode === 'pkg') st.PQ.cust.date = d; else st.PK.info.date = d; },
   sum: st => {
