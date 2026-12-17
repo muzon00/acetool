@@ -214,8 +214,8 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 .scan .qn { font-size: 1.15em; background: #fff6e0; color: #6b4300; border-radius: 12px; padding: 10px 16px; } .scan .qn b { font-size: 1.5em; }
 .scan .sf { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .scan .sf .btn { flex: 1; justify-content: center; min-height: 60px; font-size: 1.1em; }
-.bczb { cursor: zoom-in; } .bczb:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-#bcz { cursor: zoom-out; } #bcz .big { width: 100%; max-width: 900px; padding: 10px 12px; } #bcz .big svg { margin: 0 auto; max-width: none; } #bcz .big .nobc { margin-top: 12px; font-size: 1em; }
+.bczb { position: relative; cursor: zoom-in; } .bczb:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+#bcz { position: absolute; width: max-content; right: -6px; top: 50%; transform: translateY(-50%); z-index: 30; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 10px 8px; box-shadow: 0 10px 30px rgba(0,0,0,.28); cursor: zoom-out; } #bcz svg { min-width: 0; max-width: none; } #bcz .nobc { margin-top: 6px; }
 .scan .tip { font-size: .8em; color: var(--ink3); }
 .scan .alll { width: 100%; max-width: 900px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; text-align: left; }
 .scan .alll > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px; } .scan .alll > div.ok { opacity: .45; }
@@ -319,7 +319,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17a';
+const BUILD = '2026-12-17b';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -1007,22 +1007,19 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.pi !== undefined) e.target.select(); });
 
-/* ===== 🔍 견적서 바코드를 누르면 그 상품만 크게 — 아무 곳이나 누르면 닫힘 ===== */
-function openBcz(i) {
-  const l = C.lines[i]; if (!l || $('bcz')) return;
-  const back = document.activeElement, at = Date.now(), el = document.createElement('div'); el.id = 'bcz'; el.className = 'scan'; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '바코드 크게 보기');
-  el.innerHTML = '<div class="sh"><b>🔍 바코드 크게 보기</b><span style="margin-left:auto"></span><button class="btn sm" type="button">닫기 ✕</button></div><div class="sb"><div class="nm">' + esc(l.n) + '<small>' + won(lineP(l)) + '원' + (codeTxt(l.c) ? ' · 상품코드 ' + esc(l.c) : '') + '</small></div><div class="big">' + lineBc(l, 42) + '</div><div class="qn">수량 <b>' + esc(l.q) + '</b>개</div><div class="tip">화면 밝기를 최대로 올려 주세요 · 아무 곳이나 누르면 닫혀요</div></div>';
-  document.body.appendChild(el);
+/* ===== 🔍 견적서 바코드를 누르면 그 자리에서 2배 정도로 — 아무 곳이나 누르면 닫힘 ===== */
+function closeBcz() { const el = $('bcz'); if (el) el.remove(); }
+function toggleBcz(b) {
+  const same = b.querySelector('#bcz'); closeBcz(); if (same) return;
+  const l = C.lines[+b.dataset.bcz]; if (!l) return;
+  const el = document.createElement('div'); el.id = 'bcz'; el.className = 'noprint'; el.innerHTML = lineBc(l, 34);
   /* 막대 한 칸이 화면 점에 딱 맞게 (굵기가 들쭉날쭉하면 스캐너가 못 읽음) */
-  const v = el.querySelector('.big svg'), b = v && v.getAttribute('viewBox').split(' ').map(Number);
-  const fit = () => { if (!b) return; const z = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1) * (window.devicePixelRatio || 1), k = Math.max(1, Math.floor(Math.min(el.querySelector('.big').clientWidth - 24, 640) * z / b[2])) / z; v.style.width = b[2] * k + 'px'; v.style.height = b[3] * k + 'px'; };
-  const shut = () => { el.remove(); window.removeEventListener('resize', fit); document.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll: true }); };
-  const key = e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) shut(); } else if (e.key === 'Tab') e.preventDefault(); };
-  el.addEventListener('click', () => { if (Date.now() - at > 350) shut(); });   /* 두 번 눌러도 바로 닫히지 않게 */
-  fit(); window.addEventListener('resize', fit); document.addEventListener('keydown', key, true); el.focus();
+  const v = el.querySelector('svg'), vb = v.getAttribute('viewBox').split(' ').map(Number), z = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1) * (window.devicePixelRatio || 1);
+  const k = Math.max(2, Math.round(b.clientWidth * 2 * z / vb[2])) / z; v.style.width = vb[2] * k + 'px'; v.style.height = vb[3] * k + 'px';
+  b.appendChild(el);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-bcz]'); if (b) openBcz(+b.dataset.bcz); });
-document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-bcz]'); if (b && !$('bcz') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBcz(+b.dataset.bcz); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-bcz]'); if (b) toggleBcz(b); else closeBcz(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeBcz(); return; } const b = e.target.closest && e.target.closest('[data-bcz]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) toggleBcz(b); } });
 
 /* ===== 🧾 결제 스캔: 바코드를 하나씩 크게 → POS 스캐너로 찍고 다음 ===== */
 let SC = null;
