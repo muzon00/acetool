@@ -166,6 +166,35 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 .stkseg.off { border-color: var(--line); } .stkseg.off button { color: var(--ink3); font-weight: 600; }
 .hidnote { grid-column: 1 / -1; font-size: .85em; color: var(--ok); background: #eef8f2; border-radius: 10px; padding: 6px 10px; }
 .chips button.stockchip { border: 1.5px solid var(--ok); color: var(--ok); font-weight: 800; } .chips button.stockchip.on { background: var(--ok); color: #fff; }
+.chips button[hidden] { display: none; }
+.chips button.chmore { margin-left: auto; border: 1.5px dashed var(--ink3); color: var(--ink); background: var(--surface); }
+.chips button.chmore small { display: inline-block; min-width: 1.6em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: #fff; opacity: 1; }
+.catgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.catgrid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-weight: 700; text-align: left; }
+.catgrid button small { color: var(--ink3); font-weight: 600; }
+.catgrid button.brand { border: 1.5px solid var(--act, var(--navy)); color: var(--act, var(--navy)); }
+.catgrid button.on { background: var(--ink); border-color: var(--ink); color: #fff; } .catgrid button.on small { color: #fff; opacity: .85; }
+.catgrid button.brand.on { background: var(--act, var(--navy)); }
+@media (max-width: 520px) { .catgrid { grid-template-columns: 1fr 1fr; } .chips button.chmore .chm1, .cartbar .cbw { display: none; } .cartbar .cbh { gap: 6px; } }
+.cartbar { display: none; }
+@media (max-width: 899px) {
+  body.rpo .fabcat { display: none; }
+  body.rpo .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .cartbar { display: block; flex: none; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0,0,0,.08); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .cartbar .cbh { display: flex; align-items: center; gap: 8px; }
+  .cartbar .cbsum { flex: 1; min-width: 0; min-height: 48px; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); display: flex; flex-direction: column; justify-content: center; }
+  .cartbar .cbsum .t { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cartbar .cbsum b { color: var(--act); font-size: 1.1em; }
+  .cartbar .cbsum small { color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: max(12px, .8em); }
+  .cartbar .btn { flex: none; min-height: 44px; }
+  .cartbar .cbl { max-height: 34vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border-bottom: 1px solid var(--line); margin: -4px 0 8px; }
+  .cartbar .cbr { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); } .cartbar .cbr:last-child { border-bottom: 0; }
+  .cartbar .cbr .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; } .cartbar .cbr .nm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cartbar .cbr .nm small { color: var(--ink3); }
+  .cartbar .cbdel { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink2); }
+  .cartbar.flash { animation: cbf .6s; }
+}
+@keyframes cbf { 0% { background: #ffe4e9; } 100% { background: var(--surface); } }
+@media (prefers-reduced-motion: reduce) { .cartbar.flash { animation: none; } }
+.pcard .cnt { font-size: .82em; padding: 3px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.2); z-index: 2; }
 .ghead { grid-column: 1 / -1; font-weight: 800; color: var(--ink2); padding: 8px 2px 4px; border-bottom: 2px solid var(--line); } .ghead small { color: var(--ink3); font-weight: 600; }
 .info-strip { padding: 8px 12px; background: #fff8e6; color: #7a5200; font-size: .85em; border-bottom: 1px solid #f3e2b8; flex: none; }
 .bundles { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; scrollbar-width: none; }
@@ -308,6 +337,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
       <div id="CO"></div>
       <div class="chips" id="chips"></div>
       <div class="scroll" id="Rs"><div class="pgrid" id="R"></div></div>
+      <div class="cartbar" id="cartbar" aria-live="polite"></div>
     </section>
   </div>
 </div>
@@ -319,7 +349,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17d';
+const BUILD = '2026-12-18b';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -460,6 +490,7 @@ function addItem(code, q, quiet, batch) {
   ST.last = code; if (batch) return; cartChanged([code]);
   const i = C.lines.findIndex(x => x.c === code), row = document.querySelector('[data-li="' + i + '"]');
   if (row) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({ block: 'nearest' }); }
+  const cb = $('cartbar'); if (cb) { cb.classList.remove('flash'); void cb.offsetWidth; cb.classList.add('flash'); }
   if (!quiet && p.promo && p.promo.note) toast(p.n + ' 담았어요 — ' + p.promo.note + ' 행사 중 (' + p.promo.pr + ')'); else if (!quiet) toast(p.reg === false ? '⚠ ' + p.n + ' — 전산(PMS)에 없는 상품이라 POS에서 안 읽힐 수 있어요' : p.n + ' 담았어요');
 }
 
@@ -523,7 +554,53 @@ function renderSide() {
   setHtml('stkseg', st ? '<button type="button" data-act="stkall" class="' + (ST.instock ? '' : 'on') + '">전체 상품</button><button type="button" data-act="stkon" class="' + (ST.instock ? 'on' : '') + '">📦 재고 있는 것만</button>'
     : '<button type="button" data-act="stkhelp" title="재고 파일을 올리면 쓸 수 있어요">📦 재고 파일 없음</button>');
   $('stkseg').classList.toggle('off', !st);
-  setHtml('chips', '<button type="button" data-cat="all" class="' + (ST.cat === 'all' ? 'on' : '') + '">전체</button>' + brandChips + cats.map(c => '<button type="button" data-cat="' + esc(c) + '" class="' + (ST.cat === c ? 'on' : '') + '">' + look({ n: '', s: c }).e + ' ' + esc(c) + '</button>').join(''));
+  /* 분류 줄: 고른 분류를 맨 앞에, 한 줄에 안 맞는 것은 「분류 더보기」 창에서 (옆으로 밀지 않게) */
+  const catBtn = c => '<button type="button" data-cat="' + esc(c) + '" class="' + (ST.cat === c ? 'on' : '') + '">' + look({ n: '', s: c }).e + ' ' + esc(c) + '</button>';
+  const pickCat = ST.cat !== 'all' && !brandOf(ST.cat) ? ST.cat : '';
+  setHtml('chips', '<button type="button" data-cat="all" class="' + (ST.cat === 'all' ? 'on' : '') + '">전체</button>' + (pickCat ? catBtn(pickCat) : '') + brandChips + cats.filter(c => c !== pickCat).map(catBtn).join('') +
+    '<button type="button" class="chmore" data-catmore="1" aria-haspopup="dialog">▦ <span class="chm1">분류 </span>더보기 <small></small></button>');
+  fitChips(); renderCartBar();
+}
+/* 작은 화면(상품 판이 견적서를 덮을 때): 아래 「담은 상품」 막대 — 개수 · 합계 · 방금 담은 것, 펼치면 수량 바꾸기 · 빼기 (견적서와 같은 칸 · 같은 계산) */
+function renderCartBar() {
+  const el = $('cartbar'); if (!el) return;
+  const T = totals(), n = C.lines.length, open = ST.cbOpen && n > 0;
+  const last = ST.last && C.lines.find(l => l.c === ST.last);
+  const list = open ? '<div class="cbl" id="cbl">' + C.lines.map((l, i) => '<div class="cbr"><div class="nm"><b>' + esc(l.n) + '</b><small>' + won(lineP(l)) + '원 × ' + l.q + ' = ' + won(lineP(l) * l.q) + '원</small></div>' + qtyB(i, l.q) + '<button type="button" class="cbdel" data-del="' + i + '" aria-label="' + esc(l.n) + ' 빼기">✕</button></div>').join('') + '</div>' : '';
+  setHtml('cartbar', list + '<div class="cbh"><button type="button" class="cbsum" data-cb="tog" aria-expanded="' + open + '"' + (n ? '' : ' disabled') + '><span class="t">🧾 담은 상품 <b>' + n + '</b>개 · <b>' + won(T.t) + '</b>원</span><small>' + (n ? (last ? '방금 담음: ' + esc(last.n) : '누르면 담은 목록') : '상품을 누르면 여기에 쌓여요') + '</small></button>' +
+    (n ? '<button type="button" class="btn cbtog" data-cb="tog" aria-label="' + (open ? '담은 목록 접기' : '담은 목록 보기') + '">' + (open ? '▼<span class="cbw"> 접기</span>' : '▲<span class="cbw"> 보기</span>') + '</button>' : '') + '<button type="button" class="btn pri cbgo" data-act="closecat">견적서 보기</button></div>');
+  el.classList.toggle('open', open);
+}
+function fitChips() {
+  const el = $('chips'); if (!el) return;
+  const all = [...el.querySelectorAll('[data-cat]')], more = el.querySelector('.chmore');
+  all.forEach(b => { b.hidden = false; }); more.hidden = false;
+  const W = el.clientWidth; if (!W) return;
+  const pr = parseFloat(getComputedStyle(el).paddingRight) || 0, x0 = el.getBoundingClientRect().left, gap = 6;
+  const right = b => b.getBoundingClientRect().right - x0;
+  if (right(all[all.length - 1]) <= W - pr) { more.hidden = true; return; }
+  const lim = W - pr - more.getBoundingClientRect().width - gap;
+  let n = 0; all.forEach((b, i) => { if (i > 0 && !b.classList.contains('on') && (n || right(b) > lim)) { b.hidden = true; n++; } });
+  more.querySelector('small').textContent = n;
+  more.setAttribute('aria-label', '분류 더보기, 안 보이는 분류 ' + n + '개');
+}
+(function () { const rp = document.getElementById('Rp'); if (rp && window.MutationObserver) new MutationObserver(() => document.body.classList.toggle('rpo', rp.classList.contains('open'))).observe(rp, { attributes: true, attributeFilter: ['class'] }); })();
+if (window.ResizeObserver) new ResizeObserver(() => fitChips()).observe(document.getElementById('chips') || document.body); else addEventListener('resize', () => fitChips());
+function catModal() {
+  const old = $('cm'); if (old) old.remove();
+  const cnt = {}; products().forEach(p => { if (!inStockOk(p.c)) return; const s = p.s || '기타'; cnt[s] = (cnt[s] || 0) + 1; });
+  const btn = (k, label, n, cls) => '<button type="button" data-cm="' + esc(k) + '" class="' + cls + (ST.cat === k ? ' on' : '') + '"' + (ST.cat === k ? ' aria-current="true"' : '') + '><span>' + label + '</span><small>' + (n == null ? '' : n + '개') + '</small></button>';
+  const bn = (MEMO.brandN || []).filter(x => x[2]);
+  const box = document.createElement('div'); box.className = 'modal'; box.id = 'cm';
+  box.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="cmT" style="width:min(820px,100%)"><div class="mh"><b id="cmT">분류 고르기</b><span class="muted">누르면 그 분류 상품만 보여요</span><button class="btn sm x" type="button" data-cmx="1">닫기 ✕</button></div><div class="mb"><div class="catgrid">' +
+    btn('all', '전체', null, 'all') + bn.map(([k, t, n]) => btn(k, esc(t), n, 'brand')).join('') + catList().map(c => btn(c, look({ n: '', s: c }).e + ' ' + esc(c), cnt[c] || 0, '')).join('') + '</div></div></div>';
+  const back = document.activeElement;
+  const close = () => { box.remove(); document.removeEventListener('keydown', esc1, true); if (back && back.focus && document.contains(back)) back.focus(); else { const m = document.querySelector('#chips .chmore'); if (m) m.focus(); } };
+  const esc1 = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', esc1, true);
+  box.addEventListener('click', e => { const t = e.target; if (t === box || t.closest('[data-cmx]')) { close(); return; } const c = t.closest('[data-cm]'); if (c) { e.stopPropagation(); ST.cat = c.dataset.cm; box.remove(); document.removeEventListener('keydown', esc1, true); renderRight(); $('Rs').scrollTop = 0; const on = document.querySelector('#chips .on'); if (on) on.focus(); } });
+  document.body.appendChild(box);
+  const f = box.querySelector('.catgrid .on') || box.querySelector('.catgrid button'); if (f) f.focus();
 }
 /* 내용이 같으면 다시 그리지 않음 (화면을 새로 짜는 일이 오래된 기기에서 가장 느림) */
 const HTMLC = {};
@@ -542,7 +619,7 @@ function cardHtml(p) {
   const n = inCart(p.c), lk = look(p), s = stockOf(p.c);
   const badges = (p.promo ? '<span class="badge hot">' + (p.promo.note ? esc(p.promo.note) + ' ' : '') + '행사 ~' + esc(String(p.promo.pr).split(/[-~]/)[1] || '') + '</span>' : '') + (p.reg === false ? '<span class="badge stop">전산 미등록</span>' : '') + (p.bad ? '<span class="badge low">바코드 확인</span>' : '') + (p.k >= G.hot ? '<span class="badge hot">인기</span>' : '') + (s && s.st && s.st !== '정상' ? '<span class="badge stop">' + esc(s.st) + '</span>' : '');
   const stk = !st ? '' : !s ? '<div class="stk no">매장 재고 없음</div>' : s.est > 0 ? '<div class="stk ok">재고 ' + (s.sold ? '약 ' : '') + qf(s.est) + '개' + (s.sold ? ' <small>(판매 ' + qf(s.sold) + ' 빼고)</small>' : '') + '</div>' : '<div class="stk no">재고 없음' + (s.inb ? ' · 입고예정 ' + qf(s.inb) : '') + '</div>';
-  return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>' + n + '</span>' +
+  return head + '<div class="pcard' + (n ? ' in' : '') + '" data-pid="' + esc(p.c) + '"><span class="cnt"' + (n ? '' : ' hidden') + '>✓ 담음 ' + n + '</span>' +
     (prodImgs()[p.c] ? '<div class="ic" style="background:#fff"><img src="' + prodImgs()[p.c] + '" alt="" loading="lazy" style="max-height:100px;max-width:100%;object-fit:contain"></div>' : '<div class="ic" style="background:' + lk.bg + '">' + lk.e + '</div>') + '<div class="nm">' + badges + esc(p.n) + '</div><div class="ptags"><span class="pcode">상품코드 <b>' + esc(p.c) + '</b></span><span class="sp">' + esc(p.s || '') + (p.k ? ' · 판매 ' + p.k + '건' : p.so ? ' · 판매 기록 없음' : '') + '</span></div>' + stk + '<div class="prow"><div class="pr">' + won(p.p) + '원' + (p.promo && p.promo.rp > p.p ? ' <s class="muted" style="font-weight:500;font-size:.8em">' + won(p.promo.rp) + '</s>' : '') + '</div><button class="add" type="button" data-add="' + esc(p.c) + '" aria-label="담기">＋</button></div>' + mallBtn(p.c) + '<div class="grip">⟵ 끌어서 담기 · ' + (DB ? esc(p.b || p.c) + (p.reg ? ' ✓' : '') : '샘플 (바코드 없음)') + '</div></div>';
 }
 const gridTail = () => G.n < Math.min(G.list.length, GRID_MAX) ? '<div class="more" id="gmore" style="grid-column:1/-1"><button class="btn" type="button" data-act="more">아래로 내리면 더 나와요 · ' + (Math.min(G.list.length, GRID_MAX) - G.n).toLocaleString('ko-KR') + '개 더 보기</button></div>'
@@ -575,7 +652,7 @@ $('Rs').addEventListener('scroll', () => { if (IO) return; const r = $('Rs'); if
 /* 담기 · 수량 바꾸기 뒤: 카드 전체 대신 바뀐 상품 카드의 담은 개수만 고침 */
 function patchCards(codes) {
   const want = new Set(codes);
-  document.querySelectorAll('#R .pcard').forEach(el => { if (!want.has(el.dataset.pid)) return; const n = inCart(el.dataset.pid), c = el.querySelector('.cnt'); el.classList.toggle('in', n > 0); if (c) { c.textContent = n; c.hidden = !n; } });
+  document.querySelectorAll('#R .pcard').forEach(el => { if (!want.has(el.dataset.pid)) return; const n = inCart(el.dataset.pid), c = el.querySelector('.cnt'); el.classList.toggle('in', n > 0); if (c) { c.textContent = '✓ 담음 ' + n; c.hidden = !n; } });
 }
 function cartChanged(codes) { save(); renderLeft(); renderSide(); patchCards(codes); }
 
@@ -995,6 +1072,8 @@ document.addEventListener('click', e => {
   const ad = t.closest('[data-add]'); if (ad) { addItem(ad.dataset.add); return; }
   const qd = t.closest('[data-qd]'); if (qd) { const l = C.lines[+qd.dataset.qd]; if (!l) return; l.q = Math.max(1, l.q + Number(qd.dataset.d)); cartChanged([l.c]); return; }
   const dl = t.closest('[data-del]'); if (dl) { const gone = C.lines.splice(+dl.dataset.del, 1); cartChanged(gone.map(l => l.c)); return; }
+  if (t.closest('#cartbar [data-cb="tog"]')) { ST.cbOpen = !ST.cbOpen; renderCartBar(); return; }
+  if (t.closest('#chips [data-catmore]')) { catModal(); return; }
   const ch = t.closest('[data-cat]'); if (ch) { ST.cat = ch.dataset.cat; renderRight(); $('Rs').scrollTop = 0; return; }
   const card = t.closest('[data-pid]'); if (card && Date.now() - lastDrag > 400 && !t.closest('input')) addItem(card.dataset.pid);
 });
