@@ -236,7 +236,8 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 .scan { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #fff; display: flex; flex-direction: column; }
 .scan .sh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .scan .sh b { font-size: 1.1em; }
-.scan .prog { height: 6px; background: #edf0f4; flex: none; } .scan .prog i { display: block; height: 100%; background: var(--ok); transition: width .2s; }
+.scan .prog { height: 6px; background: #edf0f4; flex: none; } .scan .prog i { display: block; width: 100%; height: 100%; background: var(--ok); transform-origin: left center; transition: transform .2s; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .scan .sb { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; gap: 14px; text-align: center; }
 .scan .big { width: min(640px, calc(92vw / var(--z, 1))); padding: 10px 26px; background: #fff; }
 .scan .nm { font-size: 1.35em; font-weight: 800; } .scan .nm small { display: block; font-size: .7em; color: var(--ink3); font-weight: 500; }
@@ -311,6 +312,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <link rel="stylesheet" href="theme.css?v=6">
 </head>
 <body>
+<h1 class="sr-only">인테리어 상담 견적</h1>
 <style>
 .closecat { display: none; }
 @media (max-width: 899px) { .closecat { display: inline-flex; } }
@@ -330,7 +332,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
       <div class="scroll paperwrap" data-drop="main"><div class="paper" id="L"></div></div>
     </section>
     <section class="pane right" id="Rp">
-      <div class="bar"><input class="search" id="q" type="search" placeholder="상품명 · 상품코드 · 바코드 찾기"><span class="stkseg" id="stkseg"></span><button class="btn ghost closecat" type="button" data-act="closecat">닫기 ✕</button></div>
+      <div class="bar"><input class="search" id="q" type="search" aria-label="상품 찾기" placeholder="상품명 · 상품코드 · 바코드 찾기"><span class="stkseg" id="stkseg"></span><button class="btn ghost closecat" type="button" data-act="closecat">닫기 ✕</button></div>
       <div id="info"></div>
       <div class="bundles setbar" id="SETBAR"></div>
       <div class="bundles" id="BND"></div>
@@ -349,7 +351,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-19a';
+const BUILD = '2026-12-19b';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -447,7 +449,7 @@ const bcCell = (l, i) => { const h = lineBc(l, 34); return h.startsWith('<svg') 
 const products = () => PL;
 /* 쇼핑몰 사진 없음 표시: 직원이 쇼핑몰에서 확인하고 표시 → 모든 기기 공유 (☁️ int_cfg/mallno) */
 let MALLNO = LS.get('mallno', {});
-const mallBtn = c => MALLNO[c] ? '<div class="mallrow"><button class="mall no" type="button" data-mall="' + esc(c) + '" title="그래도 쇼핑몰에서 찾아보기">📷 쇼핑몰 사진 등록 안 되어 있음</button><button class="mallx" type="button" data-mallun="' + esc(c) + '" title="사진이 생겼으면 표시 풀기">↺</button></div>'
+const mallBtn = c => MALLNO[c] ? '<div class="mallrow"><button class="mall no" type="button" data-mall="' + esc(c) + '" title="그래도 쇼핑몰에서 찾아보기">📷 쇼핑몰 사진 등록 안 되어 있음</button><button class="mallx" type="button" data-mallun="' + esc(c) + '" title="사진이 생겼으면 표시 풀기" aria-label="사진 없음 표시 풀기">↺</button></div>'
   : '<button class="mall" type="button" data-mall="' + esc(c) + '">🛒 쇼핑몰에서 사진 보기</button>';
 function saveMallno() { LS.set('mallno', MALLNO); const CL = window.CLOUD; if (CL && CL.pushMallno && CL.canRead()) CL.pushMallno(MALLNO).catch(() => toast('☁️ 다른 기기에 보내지 못했어요 (이 기기에는 저장)')); }
 function patchMall(c) { document.querySelectorAll('#R .pcard').forEach(el => { if (el.dataset.pid !== c) return; const old = el.querySelector('.mallrow, .mall, .mallq'); el.querySelectorAll('.mallq').forEach(q => q.remove()); const o = el.querySelector('.mallrow') || el.querySelector('.mall'); if (o) o.outerHTML = mallBtn(c); }); }
@@ -500,7 +502,7 @@ function renderLeft() {
   const T = totals(), L = $('L');
   $('cnt').textContent = C.lines.length ? C.lines.length + '개 품목 · ' + T.n + '개' : '';
   $('fabcat').textContent = '＋ 상품 담기' + (C.lines.length ? ' (' + C.lines.length + ')' : '');
-  const inf = (k, t, ty) => '<label><span>' + t + '</span><input data-info="' + k + '"' + (ty ? ' type="' + ty + '"' : '') + ' value="' + esc(C.info[k] || '') + '"></label>';
+  const inf = (k, t, ty) => '<label><span>' + t + '</span><input data-info="' + k + '" name="info-' + k + '" autocomplete="off"' + (ty ? ' type="' + ty + '"' : '') + ' value="' + esc(C.info[k] || '') + '"></label>';
   L.innerHTML = '<div class="ph"><div class="lg">ACE <i>Hardware</i></div><h2>견 적 서</h2><div class="no">일산점 · 인테리어</div></div>' +
     '<div class="pinfo">' + inf('name', '고객명') + inf('tel', '연락처') + inf('addr', '현장 주소') + inf('date', '상담일', 'date') + inf('staff', '담당자') + inf('valid', '유효기간') + '</div>' +
     '<div class="pdrop">' + (C.lines.length ? '<table class="qt"><tr><th>No</th><th style="text-align:left">품명</th><th>수량</th><th>단가</th><th>금액</th><th>바코드</th><th class="noprint"></th></tr>' +
@@ -672,7 +674,7 @@ function openBundle(i) {
       (hidN ? '<div class="hidnote" style="margin-bottom:6px">📦 재고 없는 상품 ' + hidN + '가지는 숨겼어요 (위 「전체 상품」을 누르면 다 보여요)</div>' : '') +
       Object.keys(ROLE).map(r => { const xs = byRole(r); if (!xs.length) return ''; return '<div class="bsec">' + ROLE[r][0] + ' <small>' + ROLE[r][1] + '</small></div>' + xs.map(x => { const on = sel[x.c] != null, p = PC[x.c];
         return '<label class="bi"><input type="checkbox" data-bc="' + esc(x.c) + '"' + (on ? ' checked' : '') + '><div class="nm">' + esc(p.n) + '<small><span class="share" style="width:' + Math.max(4, Math.round(x.share * 60)) + 'px"></span>' + pctTxt(x.share) + ' · ' + won(p.p) + '원</small></div>' +
-          '<span class="qtyb"><button type="button" data-bq="' + esc(x.c) + '" data-d="-1">−</button><input type="number" min="1" value="' + (sel[x.c] || x.q) + '" data-bqi="' + esc(x.c) + '"><button type="button" data-bq="' + esc(x.c) + '" data-d="1">＋</button></span><div class="pr">' + won(p.p * (sel[x.c] || x.q)) + '</div></label>'; }).join(''); }).join('') +
+          '<span class="qtyb"><button type="button" data-bq="' + esc(x.c) + '" data-d="-1" aria-label="빼기">−</button><input type="number" min="1" value="' + (sel[x.c] || x.q) + '" data-bqi="' + esc(x.c) + '" aria-label="수량"><button type="button" data-bq="' + esc(x.c) + '" data-d="1" aria-label="더하기">＋</button></span><div class="pr">' + won(p.p * (sel[x.c] || x.q)) + '</div></label>'; }).join(''); }).join('') +
       '</div><div class="mf"><span class="muted">' + n + '가지 선택 · ' + won(sum) + '원</span><span style="margin-left:auto"></span><button class="btn" type="button" data-bx="close">취소</button><button class="btn pri" type="button" data-bx="add"' + (n ? '' : ' disabled') + '>선택한 ' + n + '가지 담기</button></div></div>';
   };
   const qOf = c => { const x = items.find(y => y.c === c); return sel[c] || (x ? x.q : 1); };
@@ -972,16 +974,16 @@ function setModal(kind, i) {
   const draw = () => {
     const rows = s.items.map((it, k) => { const f = findProd(it), p = f && f.p;
       const st = !f ? '<span class="sst no">❓ 못 찾음</span>' : f.how === 'link' ? '<span class="sst ok">🔗 연결함</span>' : f.how === 'model' ? '<span class="sst ok">✓ 모델명</span>' : '<span class="sst mid">이름으로 찾음 · 확인</span>';
-      const pick = o.pick === k ? '<div class="spick"><input class="search" data-sq="1" placeholder="상품명 · 상품코드 · 바코드로 찾기" value="' + esc(o.pq) + '"><div class="spl">' + pickList(o.pq || it[1].split(' ').slice(-1)[0]) + '</div></div>' : '';
+      const pick = o.pick === k ? '<div class="spick"><input class="search" data-sq="1" type="search" aria-label="연결할 상품 찾기" placeholder="상품명 · 상품코드 · 바코드로 찾기" value="' + esc(o.pq) + '"><div class="spl">' + pickList(o.pq || it[1].split(' ').slice(-1)[0]) + '</div></div>' : '';
       return '<div class="srow"><div class="sr1"><span class="role">' + esc(it[0]) + '</span><div class="nm"><b>' + esc(it[1]) + '</b><small>' + esc(it[2] || '모델명 없음') + ' · 안내판 ' + won0(it[3]) + '</small></div>' +
         '<div class="mt">' + st + (p ? '<small>' + esc(p.n) + '<br>' + esc(p.c) + (p.b ? ' · ' + esc(p.b) : ' · 바코드 없음') + (p.p !== it[3] ? ' · 전산가 ' + won0(p.p) : '') + '</small>' : '<small>담으면 바코드 없는 줄로 들어가요</small>') + '</div>' +
-        '<button class="btn sm" type="button" data-sl="' + k + '">' + (o.pick === k ? '닫기' : p ? '바꾸기' : '🔗 연결') + '</button>' + (SETMAP[itKey(it)] ? '<button class="btn sm ghost" type="button" data-su="' + k + '" title="직접 연결 풀기">↺</button>' : '') + '</div>' + pick + '</div>'; }).join('');
+        '<button class="btn sm" type="button" data-sl="' + k + '">' + (o.pick === k ? '닫기' : p ? '바꾸기' : '🔗 연결') + '</button>' + (SETMAP[itKey(it)] ? '<button class="btn sm ghost" type="button" data-su="' + k + '" title="직접 연결 풀기" aria-label="직접 연결 풀기">↺</button>' : '') + '</div>' + pick + '</div>'; }).join('');
     const sum = s.items.reduce((a, it) => a + it[3], 0), total = kind === 'pkg' && o.t600 ? s.p600 : s.p, miss = s.items.filter(it => !findProd(it)).length;
     box.innerHTML = '<div class="mbox" role="dialog" aria-modal="true" style="width:min(860px,100%)"><div class="mh"><b>' + (kind === 'set' ? '🛁 세트 ' : '📦 패키지 ') + s.no + ' · ' + esc(s.n) + '</b>' + (s.tag ? '<span class="badge hot">' + esc(s.tag) + '</span>' : '') + '<button class="btn sm x" type="button" data-sx="close">닫기 ✕</button></div><div class="mb">' +
       '<div class="ssum"><div>' + kindLab(kind) + ' 가격<b>' + won0(total) + '</b></div><div>구성 상품 (안내판)<b>' + won0(sum) + '</b></div><div>' + (kind === 'set' ? '설치 · 철거 · 부자재' : '기타 구성 · 시공') + '<b>' + won0(total - sum) + '</b></div></div>' +
       (kind === 'pkg' ? '<p class="muted" style="margin:6px 0">기타 구성: ' + esc(BX.pkgEtc.join(' · ')) + ' (+ 타일 · 시공) — ' + esc(BX.pkgNote) + '</p><label class="t600"><input type="checkbox" data-s6="1"' + (o.t600 ? ' checked' : '') + '> 타일 600각으로 (' + won0(s.p600) + ')</label>' : '<p class="muted" style="margin:6px 0">' + esc(BX.setNote) + '</p>') +
       rows + (miss ? '<div class="warnb" style="margin-top:8px">❓ 전산 상품을 못 찾은 구성 ' + miss + '가지는 <b>바코드 없는 줄</b>로 담겨요. 🔗 연결해 두면 다음부터 모든 기기에서 바코드로 담겨요.</div>' : '') + '</div>' +
-      '<div class="mf"><span class="muted">욕실</span><span class="qtyb"><button type="button" data-sqd="-1">−</button><input type="number" min="1" value="' + o.q + '" data-sqi="1"><button type="button" data-sqd="1">＋</button></span><span class="muted">개소 · 합계 ' + won0(total * o.q) + '</span><span style="margin-left:auto"></span><button class="btn" type="button" data-sx="close">취소</button><button class="btn pri" type="button" data-sx="add">' + kindLab(kind) + ' 담기</button></div></div>';
+      '<div class="mf"><span class="muted">욕실</span><span class="qtyb"><button type="button" data-sqd="-1" aria-label="빼기">−</button><input type="number" min="1" value="' + o.q + '" data-sqi="1" aria-label="욕실 개소 수"><button type="button" data-sqd="1" aria-label="더하기">＋</button></span><span class="muted">개소 · 합계 ' + won0(total * o.q) + '</span><span style="margin-left:auto"></span><button class="btn" type="button" data-sx="close">취소</button><button class="btn pri" type="button" data-sx="add">' + kindLab(kind) + ' 담기</button></div></div>';
     const qi = box.querySelector('[data-sq]'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
   };
   const pickList = q => { const w = alnum(q); if (!w) return ''; const L = products().filter(p => !SAMPLE_C.has(p.c) && (p._a || (p._a = alnum(p.n))) && (p._a.includes(w) || p.c.includes(w) || (p.b || '').includes(w))).slice(0, 8);
@@ -1112,7 +1114,7 @@ function drawScan() {
   else { const l = ls[i]; body = '<div class="nm">' + (i + 1) + '. ' + esc(l.n) + '<small>' + won(lineP(l)) + '원' + (l.op != null ? ' (단가 고침 — 원래 ' + won(l.p) + '원)' : '') + (codeTxt(l.c) ? ' · 상품코드 ' + esc(l.c) : '') + '</small></div><div class="big">' + lineBc(l, 42) + '</div>' +
     '<div class="qn">수량 <b>' + l.q + '</b>개' + (l.q > 1 ? ' — ' + l.q + '번 찍거나, 한 번 찍고 POS에서 수량 ' + l.q + ' 입력' : ' — 한 번 찍으세요') + '</div><div class="tip">화면 밝기를 최대로 올려 주세요 · 바코드가 안 읽히면 🖨 인쇄해서 찍어요</div>'; }
   el.innerHTML = '<div class="sh"><b>🧾 결제 스캔</b>' + (SC.prac ? '<span class="nobc" style="display:inline-block;margin:0">🧪 연습용 · 결제 안 됨</span>' : '') + '<span>' + (SC.all ? '한 화면에 모두' : Math.min(i + 1, n) + ' / ' + n) + '</span><span class="muted">' + tn + '개 · ' + won(tt) + '원</span><span style="margin-left:auto"></span><button class="btn sm" type="button" data-s="all">' + (SC.all ? '하나씩 크게' : '한 화면에 모두') + '</button><button class="btn sm" type="button" data-s="close">닫기 ✕</button></div>' +
-    '<div class="prog"><i style="width:' + pct + '%"></i></div><div class="sb">' + body + '</div>' +
+    '<div class="prog"><i style="transform:scaleX(' + (pct / 100) + ')"></i></div><div class="sb">' + body + '</div>' +
     (SC.all ? '' : (i >= n ? '<div class="sf"><button class="btn" type="button" data-s="prev">◀ 다시 보기</button><button class="btn pri" type="button" data-s="close">끝내기</button></div>' : '<div class="sf"><button class="btn" type="button" data-s="prev"' + (i ? '' : ' disabled') + '>◀ 이전</button><button class="btn pri" type="button" data-s="next">✔ 찍었어요 · 다음 ▶</button></div>'));
 }
 document.addEventListener('click', e => {
