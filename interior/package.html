@@ -68,7 +68,9 @@ button { cursor: pointer; }
 .mgin { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; }
 .mgin input { width: 64px; min-height: 40px; border: 1.5px solid var(--navy); border-radius: 10px; text-align: right; padding: 0 8px; font-weight: 900; font-size: 1.05em; }
 input.cell, select.cell { width: 100%; border: 1px solid transparent; background: transparent; min-height: 34px; padding: 0 6px; border-radius: 6px; }
-input.cell:focus { border-color: #6c9bd2; background: #fff; outline: none; }
+input.cell:focus { border-color: #2f6fb8; background: #fff; outline: 2px solid #2f6fb8; outline-offset: -2px; }
+.toast.has-undo { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+.tundo { border: 0; background: #fff; color: #172033; font: inherit; font-weight: 800; border-radius: 8px; padding: 6px 12px; min-height: 36px; cursor: pointer; flex: none; }
 input.cell.r { text-align: right; font-variant-numeric: tabular-nums; }
 input.cell.chg { color: var(--red); font-weight: 800; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #172033; color: #fff; padding: 10px 18px; border-radius: 12px; z-index: 300; font-weight: 600; display: none; max-width: calc(90vw / var(--z, 1)); }
@@ -271,7 +273,7 @@ details > summary:not(.btn) { min-height: 32px; }
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=5">
+<link rel="stylesheet" href="theme.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -291,7 +293,7 @@ details > summary:not(.btn) { min-height: 32px; }
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-17c';
+const BUILD = '2026-12-19a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -300,7 +302,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => Math.round(n).toLocaleString('ko-KR');
 const qf = n => Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
-let toastT = null; function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 2200); }
+let toastT = null, UNDO_FN = null; function toast(m, undo) { const t = $('toast'); t.textContent = m; UNDO_FN = undo || null; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tundo'; b.textContent = '되돌리기'; t.appendChild(b); } t.classList.toggle('has-undo', !!undo); t.style.display = undo ? 'flex' : 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; UNDO_FN = null; }, undo ? 6000 : 2200); }
+/* 지운 뒤 6초 안에 되돌리기 */
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.tundo') || !UNDO_FN) return; e.stopPropagation(); const f = UNDO_FN; UNDO_FN = null; f(); toast('되돌렸어요'); }, true);
 const LS = { get(k, d) { try { const v = localStorage.getItem('int.pkg.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('int.pkg.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 const hn = v => String(v == null ? '' : v).replace(/\s+/g, '');
 /* 숫자 읽기: 빈칸 → null, 못 읽으면 NaN (조용히 0으로 바꾸지 않음) */
@@ -529,7 +533,7 @@ function renderA() {
         h += '<tr class="' + (it.src !== 'v' ? 'add' : '') + '">' + I('n', 0, it.n) + I('sp', 0, it.sp) + I('u', 0, it.u) + I('q', 1, qf(it.q)) +
           (COSTX ? '' : (sp ? I('mu', 1, won(it.mu)) + '<td class="v">' + won(it.mu * it.q) + '</td>' + I('lu', 1, won(it.lu)) + '<td class="v">' + won((it.lu + it.eu) * it.q) + '</td>' : I('uc', 1, won(it.uc))) + '<td class="v">' + won(x.cost) + '</td>') + I('memo', 0, it.memo) +
           (COSTX ? '' : '<td class="m">' + (it.src === 'prod' ? '<span class="muted" style="font-size:.8em">판매가</span>' : '<input class="cell r" data-it="' + it.id + '" data-k="mr" placeholder="' + (S.s.mr ?? PK.mAll) + '" value="' + (it.mr ?? '') + '">') + '</td>') +
-          '<td class="m">' + (it.src === 'prod' ? '<span class="v" style="display:block;text-align:right;padding:0 8px">' + won(x.su) + '</span>' : '<input class="cell r' + (it.so != null && !COSTX ? ' chg' : '') + '" data-it="' + it.id + '" data-k="so" value="' + won(x.su) + '" title="판매 단가를 직접 적을 수 있어요' + (COSTX ? '' : ' (지우면 마진으로 다시 계산)') + '">') + '</td><td class="m v"><b>' + won(x.sa) + '</b></td><td class="m"><button class="del" data-del="' + it.id + '" type="button">✕</button></td></tr>'; });
+          '<td class="m">' + (it.src === 'prod' ? '<span class="v" style="display:block;text-align:right;padding:0 8px">' + won(x.su) + '</span>' : '<input class="cell r' + (it.so != null && !COSTX ? ' chg' : '') + '" data-it="' + it.id + '" data-k="so" value="' + won(x.su) + '" title="판매 단가를 직접 적을 수 있어요' + (COSTX ? '' : ' (지우면 마진으로 다시 계산)') + '">') + '</td><td class="m v"><b>' + won(x.sa) + '</b></td><td class="m"><button class="del" aria-label="지우기" title="지우기" data-del="' + it.id + '" type="button">✕</button></td></tr>'; });
       if (!COSTX) h += '<tr class="sub"><td colspan="' + (colN + 4) + '"><div class="pin"><button class="addrow" data-addi="' + S.s.id + '" type="button">＋ 항목 추가</button> <span class="muted" style="margin-left:8px">소계 원가 ' + won(S.cost) + ' → 판매 ' + won(S.sale) + ' · 이익 ' + won(S.sale - S.cost) + '</span></div></td></tr>';
     });
     h += '</table></div><div class="px-pin px-up" style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap">' + (COSTX ? '' : '<button class="addrow" data-adds="1" type="button">＋ 공종 추가</button>') + '<div style="flex:1;min-width:260px">' + prodSearch('A') + '</div></div>';
@@ -638,7 +642,7 @@ function renderP() {
   const inp = (o, k, t, ty, ph) => '<div><label>' + t + '<input data-pq="' + o + '.' + k + '"' + (ty ? ' type="' + ty + '"' : '') + ' value="' + esc(PQ[o][k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></label></div>';
   const area = (k, t, ph, mh) => '<label style="font-weight:800">' + t + '<textarea class="paste" style="margin-top:6px;min-height:' + mh + 'px" data-pt="' + k + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '>' + esc(PQ[k]) + '</textarea></label>';
   const lineRow = (arr, x) => '<div class="it px-line"><div><input class="cell" style="font-weight:600" data-pl="' + arr + '.' + x.id + '.n" value="' + esc(x.n) + '"><input class="cell" style="font-size:.8em;color:var(--ink3)" data-pl="' + arr + '.' + x.id + '.memo" value="' + esc(x.memo || '') + '" placeholder="비고"></div>' +
-    '<input class="cell r" data-pl="' + arr + '.' + x.id + '.q" value="' + qf(nz(x.q)) + '" title="빼는 품목은 −1"><input class="cell r" data-pl="' + arr + '.' + x.id + '.p" value="' + won(nz(x.p)) + '"><div class="sa"' + (nz(x.q) < 0 ? ' style="color:var(--red)"' : '') + '>' + won(Math.round(nz(x.p) * nz(x.q))) + '</div><button class="del" data-pdel="' + arr + '.' + x.id + '" type="button">✕</button></div>';
+    '<input class="cell r" data-pl="' + arr + '.' + x.id + '.q" value="' + qf(nz(x.q)) + '" title="빼는 품목은 −1"><input class="cell r" data-pl="' + arr + '.' + x.id + '.p" value="' + won(nz(x.p)) + '"><div class="sa"' + (nz(x.q) < 0 ? ' style="color:var(--red)"' : '') + '>' + won(Math.round(nz(x.p) * nz(x.q))) + '</div><button class="del" aria-label="지우기" title="지우기" data-pdel="' + arr + '.' + x.id + '" type="button">✕</button></div>';
   const head = '<div class="it ith px-line"><span>품명 · 비고</span><span>수량</span><span>단가 (VAT 포함)</span><span style="text-align:right">금액</span><span></span></div>';
   const groups = [...new Set(EXTRAS.map(x => x.g))];
   const card = '<div class="px-sum"><div id="pxSumT">' + sumP() + '</div><div class="px-go"><button class="btn" data-pa="torender" type="button" title="이 패키지로 시공 후 모습 보기">🛁 시공 후</button><button class="btn" data-pa="share" type="button" title="견적서를 그림으로 만들어 카톡 · 문자로 보내기">📤 보내기</button><button class="btn pri" data-pa="print" type="button">🖨 인쇄</button></div></div>';
@@ -664,15 +668,15 @@ function liveQ() { saveQ(); const s = $('pxSumT'), t = $('pxFootT'); if (s) s.in
 function pkgLists() {
   const box = document.createElement('div'); box.className = 'modal';
   const draw = () => { box.innerHTML = '<div class="mbox"><div class="mh"><b>⚙ PKG · 추가 시공비 목록</b><span class="muted">이 기기에 저장 · 값은 소비자가(VAT 포함)</span><button class="btn sm x" data-lx="x" type="button">닫기 ✕</button></div><div class="mb">' +
-    '<h3 style="margin:0 0 6px">🛁 PKG</h3>' + PKGS.map((p, i) => '<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px"><input class="cell" style="border:1px solid var(--line);font-weight:700" data-lp="' + i + '.n" value="' + esc(p.n) + '"><input class="cell r" style="border:1px solid var(--line);width:130px" data-lp="' + i + '.p" value="' + won(p.p) + '"><button class="del" data-lpd="' + i + '" type="button">✕</button></div><textarea class="paste" style="min-height:90px;margin-top:6px" data-lp="' + i + '.t">' + esc(p.t) + '</textarea></div>').join('') +
-    '<button class="addrow" data-lpa="1" type="button">＋ PKG 추가</button><h3 style="margin:14px 0 6px">🛠 추가 시공비</h3>' + EXTRAS.map((x, i) => '<div style="display:grid;grid-template-columns:70px 1fr 120px 30px;gap:6px;margin-bottom:4px"><input class="cell" style="border:1px solid var(--line)" data-le="' + i + '.g" value="' + esc(x.g) + '"><input class="cell" style="border:1px solid var(--line)" data-le="' + i + '.n" value="' + esc(x.n) + '"><input class="cell r" style="border:1px solid var(--line)" data-le="' + i + '.p" value="' + won(x.p) + '"><button class="del" data-led="' + i + '" type="button">✕</button></div>').join('') +
+    '<h3 style="margin:0 0 6px">🛁 PKG</h3>' + PKGS.map((p, i) => '<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px"><input class="cell" style="border:1px solid var(--line);font-weight:700" data-lp="' + i + '.n" value="' + esc(p.n) + '"><input class="cell r" style="border:1px solid var(--line);width:130px" data-lp="' + i + '.p" value="' + won(p.p) + '"><button class="del" aria-label="지우기" title="지우기" data-lpd="' + i + '" type="button">✕</button></div><textarea class="paste" style="min-height:90px;margin-top:6px" data-lp="' + i + '.t">' + esc(p.t) + '</textarea></div>').join('') +
+    '<button class="addrow" data-lpa="1" type="button">＋ PKG 추가</button><h3 style="margin:14px 0 6px">🛠 추가 시공비</h3>' + EXTRAS.map((x, i) => '<div style="display:grid;grid-template-columns:70px 1fr 120px 30px;gap:6px;margin-bottom:4px"><input class="cell" style="border:1px solid var(--line)" data-le="' + i + '.g" value="' + esc(x.g) + '"><input class="cell" style="border:1px solid var(--line)" data-le="' + i + '.n" value="' + esc(x.n) + '"><input class="cell r" style="border:1px solid var(--line)" data-le="' + i + '.p" value="' + won(x.p) + '"><button class="del" aria-label="지우기" title="지우기" data-led="' + i + '" type="button">✕</button></div>').join('') +
     '<button class="addrow" data-lea="1" type="button">＋ 시공비 항목 추가</button></div><div class="mf"><button class="btn ghost" data-lx="reset" type="button">본사 기본값으로 되돌리기</button><span style="margin-left:auto"></span><button class="btn pri" data-lx="x" type="button">닫기</button></div></div>'; };
   const persist = () => { LS.set('pkgs', PKGS); LS.set('extras', EXTRAS); pushPkgCfg(); };
   box.addEventListener('click', e => { const t = e.target, b = t.closest('[data-lx]');
     if (t === box || (b && b.dataset.lx === 'x')) { box.remove(); render(); return; }
     if (b && b.dataset.lx === 'reset' && confirm('PKG · 추가 시공비 목록을 본사 기본값으로 되돌릴까요?')) { PKGS = PKG_DEF; EXTRAS = EXTRA_DEF; persist(); draw(); return; }
-    if (t.closest('[data-lpd]')) { if (PKGS.length > 1) { PKGS = PKGS.filter((_, i) => i !== +t.closest('[data-lpd]').dataset.lpd); persist(); draw(); } return; }
-    if (t.closest('[data-led]')) { EXTRAS = EXTRAS.filter((_, i) => i !== +t.closest('[data-led]').dataset.led); persist(); draw(); return; }
+    if (t.closest('[data-lpd]')) { if (PKGS.length > 1) { const was = PKGS.slice(); PKGS = PKGS.filter((_, i) => i !== +t.closest('[data-lpd]').dataset.lpd); persist(); draw(); toast('PKG를 지웠어요', () => { PKGS = was; persist(); if (box.isConnected) draw(); else render(); }); } return; }
+    if (t.closest('[data-led]')) { const was = EXTRAS.slice(); EXTRAS = EXTRAS.filter((_, i) => i !== +t.closest('[data-led]').dataset.led); persist(); draw(); toast('시공비 항목을 지웠어요', () => { EXTRAS = was; persist(); if (box.isConnected) draw(); else render(); }); return; }
     if (t.closest('[data-lpa]')) { PKGS = PKGS.concat([{ id: nid(), n: '새 PKG', p: 0, t: '' }]); persist(); draw(); return; }
     if (t.closest('[data-lea]')) { EXTRAS = EXTRAS.concat([{ id: nid(), g: '기타', n: '새 항목', p: 0 }]); persist(); draw(); return; } });
   box.addEventListener('change', e => { const t = e.target, a = t.dataset.lp || t.dataset.le; if (!a) return; const [i, k] = a.split('.'), L = t.dataset.lp ? PKGS : EXTRAS;
@@ -688,7 +692,7 @@ document.addEventListener('click', e => {
   if (MODE !== 'pkg') return;
   const pk = t.closest('[data-ppk]'); if (pk) { const p = PKGS.find(x => x.id === pk.dataset.ppk); if (!PQ.pk.length) PQ.pk.push({ id: nid(), q: 1, day: '', memo: '' }); const l = PQ.pk[PQ.pk.length - 1]; Object.assign(l, { pid: p.id, n: p.n, p: p.p }); PQ.comp = [...new Set(PQ.pk.map(x => (PKGS.find(y => y.id === x.pid) || {}).t).filter(Boolean))].join('\n\n'); saveQ(); render(); return; }
   const ad = t.closest('[data-padd]'); if (ad) { const a = ad.dataset.padd, base = a === 'pk' ? (PQ.pk[0] ? Object.assign({}, PQ.pk[0], { id: nid(), memo: '' }) : { id: nid(), pid: PKGS[0].id, n: PKGS[0].n, p: PKGS[0].p, q: 1, day: '', memo: '' }) : { id: nid(), n: '', q: 1, p: 0, memo: '' }; PQ[a].push(base); saveQ(); render(); return; }
-  const dl = t.closest('[data-pdel]'); if (dl) { const [a, id] = dl.dataset.pdel.split('.'); PQ[a] = PQ[a].filter(x => x.id !== id); saveQ(); render(); return; }
+  const dl = t.closest('[data-pdel]'); if (dl) { const [a, id] = dl.dataset.pdel.split('.'), was = PQ[a].slice(); PQ[a] = PQ[a].filter(x => x.id !== id); saveQ(); render(); toast('지웠어요', () => { PQ[a] = was; saveQ(); render(); }); return; }
   const ex = t.closest('[data-pex]'); if (ex) { const x = EXTRAS.find(y => y.id === ex.dataset.pex); PQ.work.push({ id: nid(), n: x.n, q: 1, p: x.p, memo: '' }); saveQ(); render(); toast(x.n + ' 넣었어요'); return; }
   const pick = t.closest('[data-pick]'); if (pick && t.closest('.psearch')) { const p = JSON.parse(pick.dataset.pick); PQ.mat.push({ id: nid(), n: p.n, q: 1, p: p.p, memo: '', bc: p.b, c: p.c }); saveQ(); e.stopImmediatePropagation(); render(); toast(p.n + ' 넣었어요'); return; }
   const a = t.closest('[data-pa]'); if (a) { const k = a.dataset.pa;
@@ -755,7 +759,7 @@ document.addEventListener('click', e => {
     return; }
   const ma = t.closest('[data-mall]'); if (ma) { PK.mAll = +ma.dataset.mall; save(); render(); return; }
   const sm = t.closest('[data-secm]'); if (sm) { const s = PK.secs.find(x => x.id === sm.dataset.secm); s.mr = sm.dataset.m === '' ? null : +sm.dataset.m; save(); render(); return; }
-  const dl = t.closest('[data-del]'); if (dl) { const f = findIt(dl.dataset.del); if (f) { f[0].items.splice(f[1], 1); PK.secs = PK.secs.filter(s => s.items.length || s.keep); save(); render(); } return; }
+  const dl = t.closest('[data-del]'); if (dl) { const f = findIt(dl.dataset.del); if (f) { const was = JSON.parse(JSON.stringify(PK.secs)), nm = f[0].items[f[1]].n; f[0].items.splice(f[1], 1); PK.secs = PK.secs.filter(s => s.items.length || s.keep); save(); render(); toast('「' + (nm || '항목') + '」 지웠어요', () => { PK.secs = was; save(); render(); }); } return; }
   const ai = t.closest('[data-addi]'); if (ai) { const s = PK.secs.find(x => x.id === ai.dataset.addi); s.items.push({ id: nid(), n: '새 항목', sp: '', u: '식', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'add' }); save(); render(); toast('줄을 추가했어요 — 이름 · 원가 단가를 적어 주세요'); return; }
   if (t.closest('[data-adds]')) { PK.secs.push({ id: nid(), n: '추가 공종', mr: null, items: [{ id: nid(), n: '새 항목', sp: '', u: '식', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'add' }] }); save(); render(); return; }
   const pk = t.closest('[data-pick]'); if (pk) { const p = JSON.parse(pk.dataset.pick); let s = PK.secs.find(x => x.n === '추가 상품 (매장)'); if (!s) PK.secs.push(s = { id: nid(), n: '추가 상품 (매장)', mr: null, items: [] }); s.items.push({ id: nid(), n: p.n, sp: p.c, u: '개', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'prod', fix: p.p, bc: p.b }); save(); render(); toast(p.n + ' 넣었어요 (매장 판매가 ' + won(p.p) + '원)'); return; }

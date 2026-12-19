@@ -36,7 +36,9 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 .bar { background: #fff; border-bottom: 1px solid var(--line); }
 .bar > b { font-size: 1.05em; letter-spacing: -.3px; }
 .search { background: #fff !important; border: 1.5px solid #cfcfcf !important; border-radius: 8px !important; }
-.search:focus { outline: none; border-color: var(--act) !important; box-shadow: 0 0 0 3px rgba(225, 29, 72, .12); }
+.search:focus { outline: none; border-color: var(--act) !important; box-shadow: 0 0 0 3px rgba(225, 29, 72, .38); }
+/* 키보드로 옮겨 다닐 때 지금 위치를 또렷하게 (기존 규칙이 있으면 그쪽이 먼저) */
+:where(a, button, select, summary, [tabindex], input[type=checkbox], input[type=radio]):focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
 .chips { background: #fff; }
 .chips button { border-radius: 999px; padding: 0 16px; min-height: 40px; border-color: #d9d9d9; color: var(--ink2); font-weight: 700; }
 .chips button.on { background: var(--deep); border-color: var(--deep); color: #fff; }
@@ -188,3 +190,7 @@ html.lite *, html.lite *::before, html.lite *::after { box-shadow: none !importa
 .top .btn.intntbtn { color: #fff !important; }
 /* 휴대폰: 「⋯」 메뉴가 화면 왼쪽 밖으로 안 나가게 줄 오른쪽에 맞춤 */
 @media screen and (max-width: 600px) { .lbar { position: relative; } .lbar .lmore { position: static; } .lbar .lmore .tmenu { right: 8px; left: auto; top: 100%; } }
+/* 기기 설정에서 「동작 줄이기」를 켠 사람에게는 움직임을 멈춤 (가벼운 모드와 같은 효과) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
