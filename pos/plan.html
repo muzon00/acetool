@@ -52,6 +52,14 @@ textarea { min-height: 64px; resize: vertical; }
 /* ===== 보기 · 누르기 편하게 (2026-12-16 점검) — 화면에서만, 인쇄 · 받는 파일은 그대로 ===== */
 .tag { font-size: max(12px, .75em); } .x { min-height: 36px; }
 </style>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <div class="top"><h1>📨 예정 매출 입력 · 일산점</h1></div>

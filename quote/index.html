@@ -429,7 +429,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin-left: auto; }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-17a';
+const BUILD = '2026-12-20a';
 (function () {
   let busy = false;
   async function check() {
@@ -445,6 +445,17 @@ const BUILD = '2026-12-17a';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 30 * 60 * 1000);
 })();
 </script>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+#toast{transition:opacity .2s var(--ease-out),translate .2s var(--ease-out)}
+#toast.out{opacity:0;translate:0 6px;transition-duration:.12s}
+@starting-style{#toast{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body class="wideq">
 <div class="wrap">
@@ -613,7 +624,7 @@ const BUILD = '2026-12-17a';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let toastT = null;
-function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 3200); }
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('out'); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, 3200); }
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('ord.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('ord.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }

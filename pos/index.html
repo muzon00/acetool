@@ -107,7 +107,7 @@ h1, h2, h3, .btn, .kpi .v, .brand-t, .pill, .page-title { font-family: var(--fon
 .refresh-btn:hover { filter: brightness(1.08); }
 .refresh-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .refresh-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.refresh-btn.spin svg { animation: refresh-spin .6s ease; }
+.refresh-btn.spin svg { animation: refresh-spin .6s linear; }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
 .chip { background: var(--chip); color: var(--chip-ink); border-radius: 999px; padding: 4px 12px; font-size: max(var(--fmin), .85em); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-title { text-align: center; font-size: 28px; margin: 18px 0 6px; letter-spacing: -.5px; }
@@ -952,8 +952,8 @@ dialog.doc ul { padding-left: 20px; margin: 4px 0; }
   .has-side #homeHead, .has-side #adminHead { border-top: var(--border); border-radius: var(--radius); margin-top: 10px; }
 }
 @media (max-width: 999px) {
-  .has-side .sidenav { position: fixed; left: 0; top: 0; bottom: 0; width: min(290px, 84vw); z-index: 300; background: var(--surface); overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); transform: translateX(-105%); transition: transform .25s ease; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
-  body.sn-on .has-side:not(.hide) .sidenav { transform: none; }
+  .has-side .sidenav { position: fixed; left: 0; top: 0; bottom: 0; width: min(290px, 84vw); z-index: 300; background: var(--surface); overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); transform: translateX(-105%); transition: transform .2s var(--ease-out); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  body.sn-on .has-side:not(.hide) .sidenav { transform: none; transition: transform .3s var(--ease-drawer); }
   body.sn-on .sn-dim { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, .4); z-index: 290; }
   .sn-open { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; }
   .sidenav .sn-h { font-size: .9em; color: var(--ink); padding-bottom: 10px; }
@@ -1138,6 +1138,17 @@ small { font-size: max(var(--fmin), .833em); }
 @media screen and (pointer: coarse) { .td-li button.del, .td-nt-li .del { min-width: 40px; min-height: 40px; } .punc { min-height: 36px; } .punc input[type=checkbox] { width: 24px; height: 24px; } }
 /* 휴대폰 · 패드: 입력 칸 글씨가 16보다 작으면 아이폰이 화면을 저절로 확대함 */
 @media screen and (max-width: 640px), screen and (pointer: coarse) { select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]) { font-size: max(16px, 1em) !important; } }
+</style>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+#toast{transition:opacity .2s var(--ease-out),translate .2s var(--ease-out)}
+#toast.out{opacity:0;translate:0 6px;transition-duration:.12s}
+@starting-style{#toast{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -1781,7 +1792,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-17c';
+const POS_BUILD = '2026-12-20a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -1853,7 +1864,7 @@ function pref(key, def, val) {
   try { if (val !== undefined) localStorage.setItem('pos.' + key, val); const v = localStorage.getItem('pos.' + key); return v || def; } catch (e) { return val || def; }
 }
 let toastT = null;
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, ms || 3500); }
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.remove('out'); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, ms || 3500); }
 function setStatus(t) { $('status').textContent = t; }
 
 /* ===================== 파일 집계 (POS 원본 / 백업 CSV) ===================== */

@@ -113,7 +113,7 @@
     border: 0; background: transparent; color: #cbd5e1;
     font: inherit; font-size: 13.5px; font-weight: 700;
     padding: 8px 16px; border-radius: 9px; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 7px; transition: .18s ease;
+    display: inline-flex; align-items: center; gap: 7px; transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out);
   }
   .mode-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
   .mode-tab.on { background: #ffffff; color: #071120; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22); }
@@ -176,7 +176,7 @@
     border: 1px solid var(--line-strong); background: #fff; color: var(--ink2);
     font: inherit; font-size: 13.5px; font-weight: 800;
     padding: 8px 16px; border-radius: 11px; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 7px; transition: .15s;
+    display: inline-flex; align-items: center; gap: 7px; transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out);
   }
   .v-btn:hover { border-color: var(--blue); }
   .v-btn.on-y { background: #1e40af; border-color: #1e40af; color: #fff; box-shadow: 0 4px 12px rgba(30, 64, 175, 0.24); }
@@ -227,7 +227,7 @@
   .p-chip {
     border: 1px solid var(--line-strong); background: #fff; color: var(--ink2);
     font: inherit; font-size: 12.5px; font-weight: 700;
-    padding: 6px 11px; border-radius: 9px; cursor: pointer; transition: .12s;
+    padding: 6px 11px; border-radius: 9px; cursor: pointer; transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out);
   }
   .p-chip:hover { border-color: var(--blue); color: var(--blue); }
   .p-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -286,7 +286,7 @@
     background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
     transition: border-color .16s ease, background .16s ease, transform .12s ease;
   }
-  .drop:hover { border-color: var(--blue); background: #f8fbff; }
+  @media (hover: hover) and (pointer: fine) { .drop:hover { border-color: var(--blue); background: #f8fbff; } }
   .drop.on { border-color: var(--mint); background: var(--mint-soft); color: #065f46; transform: scale(0.996); }
   .drop-ico {
     width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 13px;
@@ -336,7 +336,7 @@
   .btn {
     border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
     border-radius: 10px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: .12s;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out);
   }
   .btn:hover { background: #f8fafc; border-color: rgba(15, 23, 42, 0.25); }
   .btn.pri { background: var(--navy); color: #fff; border-color: var(--navy); }
@@ -471,6 +471,17 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
   .brow input:not([type=checkbox]), .brow select, .rf input[type="text"], .rf input[type="date"], .rf input:not([type]), .rf select, .store-box input, .sel-pill select, .chip select, .dlg input, textarea { font-size: 16px; }
   .undo { min-height: 34px; }
 }
+</style>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+#toast{transition:opacity .2s var(--ease-out),translate .2s var(--ease-out)}
+#toast.out{opacity:0;translate:0 6px;transition-duration:.12s}
+@starting-style{#toast{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -610,12 +621,12 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; cursor: pointer; }
 <div class="toast" id="toast"></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 <script>
-const BUILD = '2026-12-17a';
+const BUILD = '2026-12-20a';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const won = n => (n || 0).toLocaleString('ko-KR');
 const p2 = n => String(n).padStart(2, '0');
-const toast = t => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 2400); };
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.remove('out'); e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { e.classList.add('out'); toast.h = setTimeout(() => { e.style.display = 'none'; e.classList.remove('out'); }, 130); }, 2400); };
 
 const storeIn = $('store');
 try { storeIn.value = localStorage.getItem('baecha.store') || '일산점'; } catch (e) { }

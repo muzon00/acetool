@@ -58,7 +58,7 @@ button, input, select { font: inherit; color: var(--ink); }
 .ph span { font-size: .78em; font-weight: 800; letter-spacing: .06em; color: #94a3b8; }
 .ph b { font-size: 1.55em; font-weight: 800; color: #34d399; }
 .ptrack { height: 10px; background: rgba(255,255,255,.14); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
-.ptrack i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #34d399, #fbbf24); border-radius: 999px; transition: width .4s; }
+.ptrack i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, #34d399, #fbbf24); transition: transform .3s var(--ease-out); }
 .mstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
 .mstats div { background: rgba(15, 37, 55, .45); padding: 7px 4px; border-radius: 10px; }
 .mstats b { display: block; font-size: 1.1em; font-weight: 800; color: #fff; }
@@ -171,7 +171,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-20a';
 (function () {
   let busy = false;
   async function check() {
@@ -187,6 +187,17 @@ const BUILD = '2026-12-16g';
   check(); document.addEventListener('visibilitychange', check); setInterval(check, 30 * 60 * 1000);
 })();
 </script>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+#toast{transition:opacity .2s var(--ease-out),translate .2s var(--ease-out)}
+#toast.out{opacity:0;translate:0 6px;transition-duration:.12s}
+@starting-style{#toast{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -281,7 +292,7 @@ function shows(t, d) {
   return t.s <= d && (!t.e || d <= t.e);
 }
 let toastT = null;
-function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 3000); }
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('out'); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, 3000); }
 const errMsg = e => ((e && e.code) || '').includes('permission-denied') ? '서버에서 막혔어요 — 매니저가 쓴 할 일은 체크만 할 수 있고, 그 밖이면 서버 설정(규칙)이 아직 반영되지 않은 거예요. 매니저에게 알려 주세요' : ((e && e.code) || '').includes('unavailable') ? '인터넷 연결을 확인해 주세요' : (e && e.message) || String(e);
 
 const S = { date: todayInt(), roster: [], sched: {}, tasks: [], notices: [], me: '', unsubDay: null };
@@ -359,7 +370,7 @@ function render(force) {
   $('hello').innerHTML = !mine.length ? '오늘은 할 일이 없어요' : left ? '정상까지 <em>' + left + '개</em> 남았어요' : '정상 도착! <em>다 했어요</em>';
   $('helloSub').textContent = (me ? tName(me) + '님 · ' : '매장 전체 · ') + '할 일 ' + mine.length + '개 중 ' + md2 + '개 완료' + (me ? '' : ' · 아래 이름을 누르면 내 칸이 맨 앞으로 와요');
   climb(ratio);
-  $('pPct').textContent = Math.round(ratio * 100) + '%'; $('pFill').style.width = (ratio * 100).toFixed(1) + '%';
+  $('pPct').textContent = Math.round(ratio * 100) + '%'; $('pFill').style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
   $('stTot').textContent = mine.length; $('stDone').textContent = md2; $('stLeft').textContent = left;
   /* 이름 칩: 출근(초록 점) → 쉬는 사람 */
   const cl = s => s === '조출' ? '조출' : s === '조출반차' ? '조출+반차' : (s === '마감' || !s) ? '마감' : s;

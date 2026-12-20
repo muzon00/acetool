@@ -110,7 +110,7 @@ select, input[type=text], input[type=date], input[type=number] { background: var
 .refresh-btn:hover { filter: brightness(1.08); }
 .refresh-btn:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .refresh-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.refresh-btn.spin svg { animation: refresh-spin .6s ease; }
+.refresh-btn.spin svg { animation: refresh-spin .6s linear; }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
 .admin-gate { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
 .adminbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 14px; }
@@ -179,7 +179,7 @@ td.l, th.l { text-align: left; }
 .xl .duty { font-size: 11px; white-space: normal; min-width: 90px; }
 /* 엑셀 양식에서 바로 고르기: 칸 누르기 · 붓(고른 근무를 누르는 칸마다 바로 넣기) · 이름 칸 고정 · 오늘 · 내 줄 */
 .xl td.ed { cursor: pointer; min-width: 32px; height: 32px; }
-.xl td.ed:hover { box-shadow: inset 0 0 0 2px #2f6fe4; background: #eef4ff; }
+@media (hover: hover) and (pointer: fine) { .xl td.ed:hover { box-shadow: inset 0 0 0 2px #2f6fe4; background: #eef4ff; } }   /* 패드에서 누른 칸에 테두리가 남지 않게 */
 .xl td.ed.y:hover { background: #ffd54a; }
 .xl .tdy { box-shadow: inset 2px 0 0 #2f6fe4, inset -2px 0 0 #2f6fe4; }
 .xl th.tdy { background: #dbe7ff; }
@@ -368,6 +368,17 @@ body.admin-page .sticky-head { box-shadow: 0 10px 24px -8px rgba(49, 130, 246, .
 @media screen and (max-width: 700px) { .xl th.dh, .xl th.dw { font-size: 12px; } }
 @media screen and (max-width: 600px) { .dl, .dl small, .emp { font-size: 12px; } }
 </style>
+<style>/* ===== 누름·나타남 다듬기 (2026-12-20 emil 점검) — 공통, 오래된 기기는 지금처럼 바로 나타남 ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+:where(button,.btn,[role=button]){transition:transform .15s var(--ease-out)}
+:where(button,.btn,[role=button]):where(:not(:disabled):active){transform:scale(.97)}   /* 누르면 살짝 작아짐 (자기 transform이 있는 단추는 그대로) */
+dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
+@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}}
+#toast{transition:opacity .2s var(--ease-out),translate .2s var(--ease-out)}
+#toast.out{opacity:0;translate:0 6px;transition-duration:.12s}
+@starting-style{#toast{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -502,7 +513,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-16g';
+const BUILD = '2026-12-20a';
 (function () {
   let busy = false;
   async function check() {
@@ -602,7 +613,7 @@ const pad = n => String(n).padStart(2, '0');
 const dateKey = (y, m, d) => y + '-' + pad(m) + '-' + pad(d);
 const ymKey = (y, m) => y + '-' + pad(m);
 let toastT = null;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 3500); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('out'); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, 3500); }
 function errMsg(e) {
   const c = (e && e.code) || '';
   if (c.includes('permission-denied')) return '권한이 없습니다. (관리자만 할 수 있는 일입니다)';
