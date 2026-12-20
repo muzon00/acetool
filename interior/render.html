@@ -131,7 +131,7 @@ button { cursor: pointer; }
 /* 사진이 없을 때: 올리면 비교할 수 있다고 알려 줌 */
 .rv-tip { position: absolute; left: 10px; top: 10px; z-index: 4; background: #fff; color: var(--deep); font-weight: 800; font-size: 13px; line-height: 18px; padding: 9px 14px; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 @media (max-width: 640px) { .rv-tip { top: 46px; } .stage .hint { bottom: 106px; } }
-.hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: .8em; padding: 5px 10px; border-radius: 999px; z-index: 3; pointer-events: none; white-space: nowrap; transition: opacity .6s; }
+.hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; font-size: .8em; padding: 5px 10px; border-radius: 999px; z-index: 3; pointer-events: none; white-space: nowrap; transition: opacity .3s cubic-bezier(0.23, 1, 0.32, 1); }
 .note { font-size: .8em; color: var(--ink3); padding: 6px 10px 10px; }
 .rv-fb { border: 0; background: none; color: var(--ink2); font-weight: 700; text-decoration: underline; padding: 4px; white-space: nowrap; }
 body.fs .top, body.fs .side, body.fs .note, body.fs .rv-b { display: none; }
@@ -152,7 +152,7 @@ body.fs .stage { flex: 1; height: auto; max-height: none; min-height: 0; }
 .tag.ai { right: 10px; background: #6d28d9; }
 .spin { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(20,24,32,.72); color: #fff; z-index: 5; font-weight: 800; text-align: center; padding: 20px; }
 .spin.on { display: flex; }
-.spin i { width: 44px; height: 44px; border-radius: 50%; border: 5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: sp 1s linear infinite; }
+.spin i { width: 44px; height: 44px; border-radius: 50%; border: 5px solid rgba(255,255,255,.25); border-top-color: #fff; animation: sp .7s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
 .dlg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 90; padding: 14px; }
 .dlg.on { display: flex; }
@@ -869,7 +869,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-19b';
+const BUILD = '2026-12-20a';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };

@@ -113,7 +113,7 @@ table.wk { width: 100%; border-collapse: collapse; font-size: .88em; } table.wk 
 .pcard.in { border-color: #9fc7b0; box-shadow: inset 0 0 0 2px #cfe8da; }
 .pcard .cnt { position: absolute; left: 8px; top: 8px; background: var(--ok); color: #fff; border-radius: 999px; font-size: .75em; font-weight: 800; padding: 2px 8px; }
 /* 끌기 */
-.dragghost { position: fixed; z-index: 100; pointer-events: none; background: var(--navy); color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.3); transform: translate(-50%, -60%) rotate(-3deg); max-width: 260px; }
+.dragghost { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; background: var(--navy); color: #fff; border-radius: 12px; padding: 10px 14px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.3); transform: translate(-50%, -60%) rotate(-3deg); max-width: 260px; will-change: transform; }
 body.dragging [data-drop] { outline: 3px dashed #6c9bd2; outline-offset: -6px; }
 body.dragging [data-drop].over { outline-color: var(--ok); background-color: #eaf7ef !important; }
 .flash { animation: fl 1s ease; } @keyframes fl { 0% { background: #fff3b0; } 100% { background: transparent; } }
@@ -254,8 +254,8 @@ table.qt td.bcc { width: 108px; min-width: 108px; } table.qt td.bcc svg { min-wi
 .fabcat { display: none; }
 @media (max-width: 899px) {
   .split, .split.b { grid-template-columns: 1fr; }
-  .pane.right { position: fixed; left: 0; right: 0; bottom: 0; height: 74vh; height: calc(var(--app-h, 100vh) * .74 / var(--z, 1)); z-index: 50; background: var(--bg); border-top-left-radius: 18px; border-top-right-radius: 18px; box-shadow: 0 -10px 40px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .25s; overflow: hidden; }
-  .pane.right.open { transform: none; }
+  .pane.right { position: fixed; left: 0; right: 0; bottom: 0; height: 74vh; height: calc(var(--app-h, 100vh) * .74 / var(--z, 1)); z-index: 50; background: var(--bg); border-top-left-radius: 18px; border-top-right-radius: 18px; box-shadow: 0 -10px 40px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .2s var(--ease-out); overflow: hidden; }
+  .pane.right.open { transform: none; transition: transform .32s var(--ease-drawer); }   /* 열 때는 서랍 곡선, 닫을 때는 더 빠르게 */
   .fabcat { display: flex; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; min-height: 56px; border-radius: 999px; padding: 0 20px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
   .top .note { display: none; }
   table.qt td.bcc { width: 96px; }
@@ -309,7 +309,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=6">
+<link rel="stylesheet" href="theme.css?v=7">
 </head>
 <body>
 <h1 class="sr-only">인테리어 상담 견적</h1>
@@ -351,7 +351,7 @@ html.lite .litebtn { background: #fff1c2 !important; color: #6b4300 !important; 
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-19b';
+const BUILD = '2026-12-20a';
 /* 새 버전이 올라오면 저절로 새로 고침 (창으로 돌아올 때 · 5분마다). 고르는 창이나 스캔 화면을 쓰는 중이면 기다림 */
 (function () {
   const check = async () => {
@@ -405,7 +405,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => Math.round(n).toLocaleString('ko-KR');
 let toastT = null;
-function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 2000); }
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('out'); t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, 2000); }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const LS = { get(k, d) { try { const v = localStorage.getItem('int.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('int.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 const dLabel = d => d ? String(d).slice(0, 4) + '-' + String(d).slice(4, 6) + '-' + String(d).slice(6, 8) : '';
@@ -1032,7 +1032,7 @@ document.addEventListener('pointermove', e => {
   /* 손가락 움직임마다가 아니라 화면 한 번 그릴 때 한 번만 (구형 태블릿 끌기 끊김 줄이기) */
   if (drag.raf) return;
   drag.raf = requestAnimationFrame(() => { if (!drag || !ghost) return; drag.raf = 0;
-    ghost.style.left = drag.mx + 'px'; ghost.style.top = drag.my + 'px';
+    ghost.style.transform = 'translate(' + drag.mx + 'px, ' + drag.my + 'px) translate(-50%, -60%) rotate(-3deg)';
     const t = document.elementFromPoint(drag.mx, drag.my), z = t && t.closest('[data-drop]');
     if (z !== drag.over) { if (drag.over) drag.over.classList.remove('over'); if (z) z.classList.add('over'); drag.over = z; } });
 }, { passive: false });

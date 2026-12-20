@@ -143,8 +143,10 @@ table.xg tr.ovh td { background: #f0f2f6; font-weight: 700; }
 .px-sec > .card, .px-sec > .sc { margin-bottom: 12px; border-radius: 16px; }
 .info.px-info { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .px-pks { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; }
-.px-pk { display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; transition: border-color .15s, box-shadow .15s; }
-.px-pk:hover { box-shadow: 0 6px 18px rgba(15, 37, 55, .12); }
+.px-pk { display: flex; flex-direction: column; text-align: left; padding: 0; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; transition: border-color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out); }
+.px-pk:active { transform: scale(.98); }
+html.lite .px-pk:active { transform: none; }
+@media (hover: hover) and (pointer: fine) { .px-pk:hover { box-shadow: 0 6px 18px rgba(15, 37, 55, .12); } }
 .px-pk.on { border-color: var(--act); box-shadow: 0 6px 18px rgba(225, 29, 72, .16); }
 .px-im { position: relative; display: block; width: 100%; padding-top: 66.6%; background: #e9edf2; overflow: hidden; flex: none; }
 .px-im img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -273,7 +275,7 @@ details > summary:not(.btn) { min-height: 32px; }
 </style>
 <script>/* 화면 높이 = 실제 보이는 높이 (오래된 태블릿 브라우저는 100dvh를 몰라 화면 아래가 잘림 → 직접 재서 넣음) */
 (function () { function f() { document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px'); } f(); window.addEventListener('resize', f); window.addEventListener('orientationchange', function () { setTimeout(f, 300); }); })();</script>
-<link rel="stylesheet" href="theme.css?v=6">
+<link rel="stylesheet" href="theme.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -293,7 +295,7 @@ details > summary:not(.btn) { min-height: 32px; }
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-19a';
+const BUILD = '2026-12-20a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -302,7 +304,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => Math.round(n).toLocaleString('ko-KR');
 const qf = n => Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
-let toastT = null, UNDO_FN = null; function toast(m, undo) { const t = $('toast'); t.textContent = m; UNDO_FN = undo || null; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tundo'; b.textContent = '되돌리기'; t.appendChild(b); } t.classList.toggle('has-undo', !!undo); t.style.display = undo ? 'flex' : 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; UNDO_FN = null; }, undo ? 6000 : 2200); }
+let toastT = null, UNDO_FN = null; function toast(m, undo) { const t = $('toast'); t.textContent = m; UNDO_FN = undo || null; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tundo'; b.textContent = '되돌리기'; t.appendChild(b); } t.classList.toggle('has-undo', !!undo); t.classList.remove('out'); t.style.display = undo ? 'flex' : 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); UNDO_FN = null; toastT = setTimeout(() => { t.style.display = 'none'; t.classList.remove('out'); }, 130); }, undo ? 6000 : 2200); }
 /* 지운 뒤 6초 안에 되돌리기 */
 document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.tundo') || !UNDO_FN) return; e.stopPropagation(); const f = UNDO_FN; UNDO_FN = null; f(); toast('되돌렸어요'); }, true);
 const LS = { get(k, d) { try { const v = localStorage.getItem('int.pkg.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('int.pkg.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };

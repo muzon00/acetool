@@ -1,6 +1,6 @@
 /* 인테리어 견적 설치용 서비스 워커 — 늘 최신 화면을 먼저 받고(네트워크 우선), 인터넷이 끊기거나 4초 넘게 응답이 없으면 마지막으로 받은 화면을 보여줌.
    쇼핑몰 · 클라우드(Firebase) 같은 다른 사이트 요청은 건드리지 않음 */
-const CACHE = 'int-v5';
+const CACHE = 'int-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
