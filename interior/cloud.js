@@ -5,10 +5,14 @@
    int_cfg/setmap : 욕실 세트 · 패키지 구성 ↔ 전산 상품 연결
    int_cfg/hide : 견적에서 뺄 상품코드 (관리자만 씀) — 상품 목록을 다시 올려도 계속 빠짐
    int_cfg/pnote : 상품 특이사항 { items: [{ k: 상품코드 · 낱말, t: 주의 문구 }] } (관리자만 씀, tools.js)
+   int_cfg/contract : 📝 계약서 · AS 접수 문구 (계약서 엑셀에서 읽은 것, JSON 글자 j) — 관리자만 씀 (contract.html)
+   int_contract/{id} : 고객이 서명한 계약서 (이름 · 주소 · 연락처 · 서명 그림 · 체크 시각 · 보관 기한 keepTo) — 관리자 · 근무표 관리자만
+   int_as/{id}   : A/S 접수 (점포 · 고객 · 사유 · 내용 · 사진 최대 3장 · 처리 상태 st · 조치 fix) — 관리자 · 근무표 관리자만
+   (contract.html 은 window.INT_LIGHT = 1 로 불러서 상품 목록은 받지 않고 int_cfg/contract 만 받음)
    읽기: 등록된 계정(관리자 · 근무표 관리자)으로 로그인한 기기 / 상품 목록 쓰기: 관리자만 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, writeBatch, onSnapshot, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, writeBatch, onSnapshot, serverTimestamp, runTransaction, collection, query, where, orderBy, limit, getDocs, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6', storageBucket: 'acetool-923f6.firebasestorage.app', messagingSenderId: '961124023870', appId: '1:961124023870:web:8753a14fa706f34255db6f' }, 'int');
 const auth = getAuth(app), fs = getFirestore(app);
@@ -20,6 +24,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 C.canRead = () => !!(C.user && C.role);
 C.canWrite = () => C.role === 'admin';
 C.logout = () => signOut(auth);
+C.canStaff = () => C.role === 'admin' || C.role === 'sch_admin';
 /* 🛁 상담 결과 → 매출현황 월 전망 (int_consult/{page_id}): 날짜 · 종류 · 금액 · 결과 · 제목만 — 고객 이름 · 연락처 · 주소는 보내지 않음 */
 C.logConsult = r => setDoc(doc(fs, 'int_consult', String(r.id).replace(/[^\w-]/g, '').slice(0, 60)), {
   d: Number(r.d) || 0, kind: r.kind === 'pkg' ? 'pkg' : 'item', total: Math.max(0, Math.round(Number(r.total) || 0)),
@@ -71,6 +76,27 @@ C.pnoteEdit = async (fn) => {
     return items;
   });
 };
+/* 📝 계약서 · 🛠 A/S 접수 (contract.html) — 관리자 · 근무표 관리자만 저장 · 보기. 한 달씩 불러옴 (실시간으로 계속 받지 않음) */
+const me = () => (C.user && C.user.email) || '';
+const cleanId = id => String(id == null ? '' : id).replace(/[^\w-]/g, '').slice(0, 40);
+const rows = s => s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+const staffOnly = () => { if (!C.canStaff()) throw new Error('이 계정은 계약서 · AS 권한이 없어요'); };
+C.pushContractCfg = async (cfg) => { if (!C.canWrite()) throw new Error('계약서 엑셀은 관리자 계정으로 로그인해야 올릴 수 있어요'); const at = Date.now(); await setDoc(doc(fs, 'int_cfg', 'contract'), { j: JSON.stringify(cfg), at, by: me() }); return at; };
+/* 저장: 같은 번호로 두 번 보내도 한 건. 서버가 거절했어도 이미 저장돼 있으면(앞에서 보낸 것이 늦게 성공) 성공으로 봄 */
+async function putOnce(col, id, rec) {
+  staffOnly(); const r = doc(fs, col, cleanId(id));
+  try { await setDoc(r, Object.assign({}, rec, { at: serverTimestamp(), by: me() })); }
+  catch (e) { let have = false; try { have = (await getDoc(r)).exists(); } catch (e2) { } if (!have) throw e; }
+  return true;
+}
+const byMonth = async (col, d0, d1) => { staffOnly(); return getDocs(query(collection(fs, col), where('d', '>=', d0), where('d', '<=', d1), orderBy('d', 'desc'))).then(rows); };
+C.saveContract = (id, rec) => putOnce('int_contract', id, rec);
+C.listContracts = (d0, d1) => byMonth('int_contract', d0, d1);
+C.saveAs = (id, rec) => putOnce('int_as', id, rec);
+C.listAs = (d0, d1) => byMonth('int_as', d0, d1);
+C.listAsOpen = async () => { staffOnly(); return getDocs(query(collection(fs, 'int_as'), where('st', 'in', ['new', 'doing']), limit(300))).then(rows); };
+C.updateAs = async (id, o) => { staffOnly(); return updateDoc(doc(fs, 'int_as', cleanId(id)), { st: ['new', 'doing', 'done'].includes(o.st) ? o.st : 'new', fix: String(o.fix == null ? '' : o.fix).slice(0, 2000), fixAt: serverTimestamp(), fixBy: me() }); };
+C.delDoc = (col, id) => { if (!C.canWrite()) return Promise.reject(new Error('지우기는 관리자만 할 수 있어요')); if (!['int_contract', 'int_as'].includes(col)) return Promise.reject(new Error('지울 수 없는 자료예요')); return deleteDoc(doc(fs, col, cleanId(id))); };
 let unsubs = [];
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = [];
@@ -78,6 +104,8 @@ onAuthStateChanged(auth, async u => {
   if (u) { try { const s = await getDoc(doc(fs, 'pos_roles', u.uid)); C.role = s.exists() ? s.data().role : null; } catch (e) { C.role = null; } }
   btn(); emit('cloud-auth', C);
   if (!C.canRead()) return;
+  /* 계약서 화면: 상품 목록은 안 받고 계약서 문구만 */
+  if (window.INT_LIGHT) { unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'contract'), s => { let v = null; if (s.exists()) { const d = s.data(); try { v = JSON.parse(d.j); if (v) v.at = d.at; } catch (e) { v = null; } } emit('cloud-contract', v); }, () => emit('cloud-contract', null))); return; }
   unsubs.push(onSnapshot(doc(fs, 'int_db', 'meta'), async s => {
     if (!s.exists()) { C.meta = null; btn(); emit('cloud-db', null); return; }
     const m = s.data(); C.meta = m; btn();

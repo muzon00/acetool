@@ -44,6 +44,7 @@ button { cursor: pointer; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .top { background: #0F2537; border-bottom: 3px solid #E11D48; color: #fff; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .apptabs { display: flex; gap: 4px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 3px; }
+.apptabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .apptabs::-webkit-scrollbar { display: none; }   /* 탭 5개: 좁은 화면에서는 탭 줄 안에서만 옆으로 밀기 */
 .apptabs a { color: #c9d7e6; text-decoration: none; font-weight: 800; letter-spacing: -.2px; font-size: 14px; line-height: 20px; padding: 8px 12px; border-radius: 9px; white-space: nowrap; }   /* 다른 세 화면(theme.css)의 탭과 같은 크기 */
 .alogo { width: 34px; height: 34px; border-radius: 9px; flex: none; display: block; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .apptabs a.on { background: #E11D48; color: #fff; }
@@ -199,7 +200,7 @@ html.lite *, html.lite *::before, html.lite *::after { box-shadow: none !importa
 <h1 class="sr-only">시공 후 미리보기</h1>
 <div class="app">
   <div class="top">
-    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html" class="on">🛁 시공 후 미리보기</a></div>
+    <img class="alogo" src="icon-192.png?v=10" alt="" width="34" height="34"><div class="apptabs"><a href="index.html">🧾 상품 견적</a><a href="package.html">🏠 전체 인테리어</a><a href="board.html">🖼 상담 안내판</a><a href="render.html" class="on">🛁 시공 후 미리보기</a><a href="contract.html">📝 계약 · AS</a></div>
   </div>
   <script>/* 휴대폰: 지금 화면의 탭이 보이게 밀어 둠 */(function () { var t = document.querySelector('.apptabs'), o = t && t.querySelector('.on'); if (o) t.scrollLeft += o.getBoundingClientRect().left - t.getBoundingClientRect().left - (t.clientWidth - o.offsetWidth) / 2; })();</script>
   <div class="main">
@@ -869,7 +870,7 @@ else { const si = Math.min(SAMPLES.length - 1, Number((/[#&]s=(\d)/.exec(locatio
 setTimeout(hideHint, 6000);
 </script>
 <script>/* 새 버전이면 저절로 새로고침 (크게 보는 중이 아닐 때) */
-const BUILD = '2026-12-20a';
+const BUILD = '2026-12-21a';
 (function () { const check = async () => { if (document.body.classList.contains('fs')) return;
   try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/);
     if (m && m[1] !== BUILD && sessionStorage.getItem('render.reloadTo') !== m[1]) { if (typeof ST !== 'undefined' && (ST.photos.length || (typeof AI !== 'undefined' && AI.list.length))) return; /* 고객 사진이 있으면 새로고침하지 않음 (사진이 지워짐) */ sessionStorage.setItem('render.reloadTo', m[1]); sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
