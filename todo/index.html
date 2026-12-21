@@ -171,7 +171,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-20a';
+const BUILD = '2026-12-22a';
 (function () {
   let busy = false;
   async function check() {
@@ -283,10 +283,12 @@ const mon = d => addDays(d, -((dowOf(d) + 6) % 7));
 // 매출 현황 TO DO와 같은 규칙: 보이는 날 · 체크 기간 키
 const keyOf = (t, d) => t.kind === 'week' ? 'w' + mon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
 const isFut = (t, d) => t.s > d && !shows(t, d);   // 앞으로 날짜로 잡은 일
+/* 밀린 일을 체크한 날(그날 날짜가 저장됨)에는 오늘 칸에 줄 그은 채로 남김 — 직원이 한 것을 매니저가 볼 수 있게. 다음 날부터 안 보임 */
+const doneBefore = (t, d) => { const v = (t.done || {})['d' + t.s]; return !!v && v !== d; };
 function shows(t, d) {
   /* 📅 기간 지정 = kind 'day' + 끝날(e): 시작일~끝날 동안 보이고, 한 번 체크하면 끝 (못 하면 끝난 뒤 2주까지 오늘로 넘어옴) */
-  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDays(d, -14) && !(t.done || {})['d' + t.s]);
-  if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDays(d, -14) && !(t.done || {})['d' + t.s]);
+  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDays(d, -14) && !doneBefore(t, d));
+  if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDays(d, -14) && !doneBefore(t, d));
   if (t.kind === 'week') return mon(t.s) === mon(d);
   if (t.kind === 'month') return Math.floor(t.s / 100) === Math.floor(d / 100);
   return t.s <= d && (!t.e || d <= t.e);
@@ -460,7 +462,7 @@ function bind() {
       li.querySelector('input[type=checkbox]').addEventListener('change', async e => {
         rollDay(true);
         const k = keyOf(t, isFut(t, S.date) ? t.s : S.date), v = e.target.checked;
-        try { await setDoc(doc(db, 'pos_todo', t.id), { done: { [k]: v } }, { merge: true }); }
+        try { await setDoc(doc(db, 'pos_todo', t.id), { done: { [k]: v ? todayInt() : false } }, { merge: true }); }
         catch (err) { e.target.checked = !v; toast('저장 실패: ' + errMsg(err)); }
       });
       const kb = li.querySelector('[data-kedit]');

@@ -1817,7 +1817,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-21b';
+const POS_BUILD = '2026-12-22a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7310,9 +7310,11 @@ const tdDash = dLabel;  // 근무표 문서 이름 (YYYY-MM-DD)
 const daysBetween = (a, b) => Math.round((Date.UTC(Math.floor(b / 10000), Math.floor(b / 100) % 100 - 1, b % 100) - Date.UTC(Math.floor(a / 10000), Math.floor(a / 100) % 100 - 1, a % 100)) / 86400000);
 const tdMon = d => addDaysInt(d, -((dowOf(d) + 6) % 7));  // 그 주 월요일
 const tdKey = (t, d) => t.kind === 'week' ? 'w' + tdMon(d) : t.kind === 'month' ? 'm' + Math.floor(d / 100) : t.kind === 'always' ? 'd' + d : 'd' + t.s;
+/* 밀린 일을 체크한 날(그날 날짜가 저장됨)에는 오늘 칸에 줄 그은 채로 남김 (할 일 페이지와 같은 규칙) */
+const tdDoneBefore = (t, d) => { const v = (t.done || {})['d' + t.s]; return !!v && v !== d; };
 function tdShow(t, d) {
-  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDaysInt(d, -14) && !(t.done || {})['d' + t.s]);  // 📅 기간 지정 (할 일 페이지): 시작일~끝날, 한 번 체크
-  if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDaysInt(d, -14) && !(t.done || {})['d' + t.s]);  // 못 한 일은 2주까지 오늘로 넘어옴
+  if (t.kind === 'day' && t.e > t.s) return (t.s <= d && d <= t.e) || (d === todayInt() && t.e < d && t.e >= addDaysInt(d, -14) && !tdDoneBefore(t, d));  // 📅 기간 지정 (할 일 페이지): 시작일~끝날, 한 번 체크
+  if (t.kind === 'day') return t.s === d || (d === todayInt() && t.s < d && t.s >= addDaysInt(d, -14) && !tdDoneBefore(t, d));  // 못 한 일은 2주까지 오늘로 넘어옴
   if (t.kind === 'week') return tdMon(t.s) === tdMon(d);
   if (t.kind === 'month') return Math.floor(t.s / 100) === Math.floor(d / 100);
   return t.s <= d && (!t.e || d <= t.e);
@@ -7922,9 +7924,9 @@ function renderTodo() {
   $('tdKakao').addEventListener('click', openTdKakao);
   box.querySelectorAll('input[data-id]').forEach(c => c.addEventListener('change', async () => {
     const t = TD.tasks.find(x => x.id === c.dataset.id); if (!t) return;
-    const k = c.dataset.k, v = c.checked; t.done = Object.assign({}, t.done, { [k]: v }); renderTodo();
-    try { await setDoc(doc(db, C.todo, t.id), { done: { [k]: v } }, { merge: true }); }
-    catch (e) { t.done[k] = !v; renderTodo(); toast('저장 실패: ' + errMsg(e)); }
+    const k = c.dataset.k, v = c.checked, was = (t.done || {})[k], val = v ? todayInt() : false; t.done = Object.assign({}, t.done, { [k]: val }); renderTodo();
+    try { await setDoc(doc(db, C.todo, t.id), { done: { [k]: val } }, { merge: true }); }
+    catch (e) { t.done[k] = was; renderTodo(); toast('저장 실패: ' + errMsg(e)); }
   }));
   // 끌어서 다른 사람(또는 전체) 카드에 놓으면 담당 변경
   let dragId = '';
