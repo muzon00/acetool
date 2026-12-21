@@ -4,10 +4,11 @@
    int_cfg/pkg  : 욕실 PKG 목록 · 추가 시공비 · 공급자 정보
    int_cfg/setmap : 욕실 세트 · 패키지 구성 ↔ 전산 상품 연결
    int_cfg/hide : 견적에서 뺄 상품코드 (관리자만 씀) — 상품 목록을 다시 올려도 계속 빠짐
+   int_cfg/pnote : 상품 특이사항 { items: [{ k: 상품코드 · 낱말, t: 주의 문구 }] } (관리자만 씀, tools.js)
    읽기: 등록된 계정(관리자 · 근무표 관리자)으로 로그인한 기기 / 상품 목록 쓰기: 관리자만 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, writeBatch, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, writeBatch, onSnapshot, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({ apiKey: 'AIzaSyCIL_n5H8sYTEWb4jhISM5yS_6y_ci5Rnk', authDomain: 'acetool-923f6.firebaseapp.com', projectId: 'acetool-923f6', storageBucket: 'acetool-923f6.firebasestorage.app', messagingSenderId: '961124023870', appId: '1:961124023870:web:8753a14fa706f34255db6f' }, 'int');
 const auth = getAuth(app), fs = getFirestore(app);
@@ -58,6 +59,18 @@ C.pushPkg = async (cfg) => { if (!C.canRead()) return false; const at = Date.now
 C.pushSetmap = async (m) => { if (!C.canRead()) return false; const at = Date.now(); C.setAt = at; await setDoc(doc(fs, 'int_cfg', 'setmap'), { j: JSON.stringify(m), at, by: (C.user && C.user.email) || '' }); return true; };
 /* 쇼핑몰 사진 없음 표시 (int_cfg/mallno): 상품코드 → 표시한 시각 */
 C.pushMallno = async (m) => { if (!C.canRead()) return false; const at = Date.now(); C.mallAt = at; await setDoc(doc(fs, 'int_cfg', 'mallno'), { j: JSON.stringify(m), at, by: (C.user && C.user.email) || '' }); return true; };
+/* ⚠ 상품 특이사항 고치기 (관리자): 지금 서버 값을 읽어 fn(지금 목록) → 새 목록을 저장 (두 기기가 동시에 고쳐도 안 덮임)
+   Firestore는 배열 안 배열을 못 담아서 [{k, t}] 처럼 평평하게 */
+const pnClean = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(x => ({ k: String(x.k == null ? '' : x.k).trim().slice(0, 60), t: String(x.t == null ? '' : x.t).trim().slice(0, 300) })).filter(x => x.k && x.t).slice(0, 500);
+C.pnoteEdit = async (fn) => {
+  if (!C.canWrite()) throw new Error('특이사항은 관리자 계정으로 로그인해야 고칠 수 있어요');
+  const r = doc(fs, 'int_cfg', 'pnote');
+  return runTransaction(fs, async tx => {
+    const s = await tx.get(r), cur = pnClean(s.exists() ? s.data().items : []), items = pnClean(fn(cur.map(x => Object.assign({}, x))));
+    tx.set(r, { items, at: Date.now(), by: (C.user && C.user.email) || '' });
+    return items;
+  });
+};
 let unsubs = [];
 onAuthStateChanged(auth, async u => {
   unsubs.forEach(f => f()); unsubs = [];
@@ -72,6 +85,7 @@ onAuthStateChanged(auth, async u => {
     try { emit('cloud-db', await pullDB(m)); } catch (e) { say('☁️ 상품 목록을 받지 못했어요: ' + (e.message || e)); }
   }, e => say('☁️ 연동 오류: ' + (/permission/i.test(e.code || '') ? '이 계정은 인테리어 자료를 볼 수 없어요 (Firebase 규칙 확인)' : e.message))));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'hide'), s => { let m = {}; if (s.exists()) { try { m = JSON.parse(s.data().j) || {}; } catch (e) { m = {}; } } try { localStorage.setItem('int.hide', JSON.stringify(m)); } catch (e) { } emit('cloud-hide', m); }, () => { }));
+  unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'pnote'), s => { const items = pnClean(s.exists() ? s.data().items : []); try { localStorage.setItem('int.pnote', JSON.stringify({ items })); } catch (e) { } emit('cloud-pnote', { items }); }, () => { }));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'mallno'), s => { if (!s.exists()) return; const d = s.data(); if (d.at === C.mallAt) return; try { emit('cloud-mallno', JSON.parse(d.j)); } catch (e) { } }, () => { }));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'setmap'), s => { if (!s.exists()) return; const d = s.data(); if (d.at === C.setAt) return; try { emit('cloud-setmap', JSON.parse(d.j)); } catch (e) { } }, () => { }));
   unsubs.push(onSnapshot(doc(fs, 'int_cfg', 'pkg'), s => { if (!s.exists()) { emit('cloud-pkg', null); return; } const d = s.data(); if (d.at === C.pkgAt) return; try { emit('cloud-pkg', JSON.parse(d.j)); } catch (e) { } }, () => { }));

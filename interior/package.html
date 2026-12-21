@@ -295,7 +295,7 @@ details > summary:not(.btn) { min-height: 32px; }
 <script src="sets.js?v=3"></script>
 <script>
 'use strict';
-const BUILD = '2026-12-20a';
+const BUILD = '2026-12-21a';
 (function () {
   const check = async () => { if (document.querySelector('.modal')) return; try { const t = await (await fetch(location.pathname + '?b=' + Date.now(), { cache: 'no-store' })).text(); const m = t.match(/const BUILD = '([^']+)'/); if (m && m[1] !== BUILD) { sessionStorage.setItem('app.updated', '1'); location.reload(); } } catch (e) { } };
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); setInterval(check, 5 * 60 * 1000);
@@ -696,7 +696,7 @@ document.addEventListener('click', e => {
   const ad = t.closest('[data-padd]'); if (ad) { const a = ad.dataset.padd, base = a === 'pk' ? (PQ.pk[0] ? Object.assign({}, PQ.pk[0], { id: nid(), memo: '' }) : { id: nid(), pid: PKGS[0].id, n: PKGS[0].n, p: PKGS[0].p, q: 1, day: '', memo: '' }) : { id: nid(), n: '', q: 1, p: 0, memo: '' }; PQ[a].push(base); saveQ(); render(); return; }
   const dl = t.closest('[data-pdel]'); if (dl) { const [a, id] = dl.dataset.pdel.split('.'), was = PQ[a].slice(); PQ[a] = PQ[a].filter(x => x.id !== id); saveQ(); render(); toast('지웠어요', () => { PQ[a] = was; saveQ(); render(); }); return; }
   const ex = t.closest('[data-pex]'); if (ex) { const x = EXTRAS.find(y => y.id === ex.dataset.pex); PQ.work.push({ id: nid(), n: x.n, q: 1, p: x.p, memo: '' }); saveQ(); render(); toast(x.n + ' 넣었어요'); return; }
-  const pick = t.closest('[data-pick]'); if (pick && t.closest('.psearch')) { const p = JSON.parse(pick.dataset.pick); PQ.mat.push({ id: nid(), n: p.n, q: 1, p: p.p, memo: '', bc: p.b, c: p.c }); saveQ(); e.stopImmediatePropagation(); render(); toast(p.n + ' 넣었어요'); return; }
+  const pick = t.closest('[data-pick]'); if (pick && t.closest('.psearch')) { const p = JSON.parse(pick.dataset.pick); PQ.mat.push({ id: nid(), n: p.n, q: 1, p: p.p, memo: '', bc: p.b, c: p.c }); saveQ(); e.stopImmediatePropagation(); render(); toast(p.n + ' 넣었어요'); if (window.PNOTE) PNOTE.check(p); return; }
   const a = t.closest('[data-pa]'); if (a) { const k = a.dataset.pa;
     if (k === 'print') pkgPrint();
     else if (k === 'torender') { try { localStorage.setItem('int.toRender', JSON.stringify({ at: Date.now(), names: PQ.pk.map(x => x.n) })); } catch (e) { } location.href = 'render.html'; }
@@ -764,7 +764,7 @@ document.addEventListener('click', e => {
   const dl = t.closest('[data-del]'); if (dl) { const f = findIt(dl.dataset.del); if (f) { const was = JSON.parse(JSON.stringify(PK.secs)), nm = f[0].items[f[1]].n; f[0].items.splice(f[1], 1); PK.secs = PK.secs.filter(s => s.items.length || s.keep); save(); render(); toast('「' + (nm || '항목') + '」 지웠어요', () => { PK.secs = was; save(); render(); }); } return; }
   const ai = t.closest('[data-addi]'); if (ai) { const s = PK.secs.find(x => x.id === ai.dataset.addi); s.items.push({ id: nid(), n: '새 항목', sp: '', u: '식', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'add' }); save(); render(); toast('줄을 추가했어요 — 이름 · 원가 단가를 적어 주세요'); return; }
   if (t.closest('[data-adds]')) { PK.secs.push({ id: nid(), n: '추가 공종', mr: null, items: [{ id: nid(), n: '새 항목', sp: '', u: '식', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'add' }] }); save(); render(); return; }
-  const pk = t.closest('[data-pick]'); if (pk) { const p = JSON.parse(pk.dataset.pick); let s = PK.secs.find(x => x.n === '추가 상품 (매장)'); if (!s) PK.secs.push(s = { id: nid(), n: '추가 상품 (매장)', mr: null, items: [] }); s.items.push({ id: nid(), n: p.n, sp: p.c, u: '개', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'prod', fix: p.p, bc: p.b }); save(); render(); toast(p.n + ' 넣었어요 (매장 판매가 ' + won(p.p) + '원)'); return; }
+  const pk = t.closest('[data-pick]'); if (pk) { const p = JSON.parse(pk.dataset.pick); let s = PK.secs.find(x => x.n === '추가 상품 (매장)'); if (!s) PK.secs.push(s = { id: nid(), n: '추가 상품 (매장)', mr: null, items: [] }); s.items.push({ id: nid(), n: p.n, sp: p.c, u: '개', q: 1, mu: 0, lu: 0, eu: 0, uc: 0, ac: 0, memo: '', mr: null, src: 'prod', fix: p.p, bc: p.b }); save(); render(); toast(p.n + ' 넣었어요 (매장 판매가 ' + won(p.p) + '원)'); if (window.PNOTE) PNOTE.check(p); return; }
 });
 function setNum(it, k, raw) {
   const v = num(raw); if (v == null || Number.isNaN(v)) { if (k === 'mr') { it.mr = null; return true; } if (k === 'so') { it.so = null; return true; } toast('숫자로 적어 주세요'); return false; }
@@ -790,8 +790,10 @@ document.addEventListener('input', e => {
   if (t.dataset.ps !== undefined) { clearTimeout(psT); psT = setTimeout(() => psFind(t), 150); }
 });
 let psT = null;
+/* 🚚 배송 요청 글에 넣을 담은 상품 (품명 · 수량만): 욕실 PKG 견적은 PKG · 추가 자재, 업체 견적은 매장 상품으로 넣은 줄 */
+window.intCtx = () => MODE === 'pkg' ? PQ.pk.concat(PQ.mat).map(x => ({ n: x.n, q: x.q })) : PK.secs.reduce((a, s) => a.concat(s.items.filter(x => x.src === 'prod').map(x => ({ n: x.n, q: x.q }))), []);
 function psFind(t) {
-  if (t.isConnected) { const L = t.parentElement.querySelector('.pl'), r = ourProducts(t.value); if (r == null) { L.hidden = false; L.innerHTML = '<div class="muted">🧾 상품 견적 탭에서 판매 데이터 · PMS를 먼저 올려 주세요</div>'; return; } L.hidden = !r.length; L.innerHTML = r.map(p => '<div data-pick="' + esc(JSON.stringify(p)) + '"><span>' + esc(p.n) + '</span><b>' + won(p.p) + '원</b></div>').join(''); }
+  if (t.isConnected) { const L = t.parentElement.querySelector('.pl'), r = ourProducts(t.value); if (r == null) { L.hidden = false; L.innerHTML = '<div class="muted">🧾 상품 견적 탭에서 판매 데이터 · PMS를 먼저 올려 주세요</div>'; return; } L.hidden = !r.length; L.innerHTML = r.map(p => '<div data-pick="' + esc(JSON.stringify(p)) + '"><span>' + (window.PNOTE ? PNOTE.badge(p) : '') + esc(p.n) + '</span><b>' + won(p.p) + '원</b></div>').join(''); }
 }
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('cell') && e.target.classList.contains('r')) e.target.select(); });
 $('fImp').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; importFiles(fs); });
@@ -829,7 +831,7 @@ QUOTES.init({
 if (window.SHOT && SHOT.get()) render();
 </script>
 <script>/* 클라우드 연동 도구(Firebase)는 화면을 먼저 그린 뒤 불러옴 — 구형 태블릿에서 처음 열 때 덜 멈춤 */
-window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=6'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
+window.addEventListener('load', function () { setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'cloud.js?v=7'; document.body.appendChild(s); }, window.LITE ? 1200 : 300); });
 </script>
 <script>document.getElementById('liteBtn').textContent = window.LITE ? '🐢 가벼운 모드 켜짐' : '🐢 가벼운 모드';</script>
 <script>/* 📲 바탕화면(홈 화면)에 설치: 크롬 · 엣지 · 삼성 인터넷은 설치 창을 바로 띄우고, 아이패드 사파리 등은 방법 안내. 설치해서 연 화면에서는 버튼 숨김 */
@@ -865,6 +867,7 @@ window.addEventListener('load', function () { setTimeout(function () { var s = d
   if (document.body) show(); else addEventListener('DOMContentLoaded', show); } catch (e) { } })();
 </script>
 <script src="notice.js?v=2"></script>
+<script src="tools.js?v=1"></script>
 <script src="../feedback.js?v=1" defer></script>
 <script src="../labels.js?v=1" defer></script>
 </body>
