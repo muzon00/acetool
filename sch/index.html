@@ -513,7 +513,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-23a';
+const BUILD = '2026-12-23b';
 (function () {
   let busy = false;
   async function check() {
@@ -877,9 +877,9 @@ function fitXl() {
 window.addEventListener('beforeprint', () => { const T = $('xlTable'); if (T) T.style.zoom = ''; });
 window.addEventListener('afterprint', fitXl);
 let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitXl, 150); });
-/* 날짜별 조출 · 마감 인원 (점장 · 아르바이트 제외, 그날 재직 중인 사람만): 조출 = 조출 · 조출+반차, 마감 = 마감 · 빈칸(빈칸도 10~20)
+/* 날짜별 조출 · 마감 인원 (점장 포함 · 아르바이트 제외, 그날 재직 중인 사람만): 조출 = 조출 · 조출+반차, 마감 = 마감 · 빈칸(빈칸도 10~20)
    아르바이트는 시간이 따로(예: 08~17)라 빈칸을 마감으로 세면 틀려서 뺌 */
-const notShift = x => { const g = x.group || '매장운영'; return g === '점장' || g === '아르바이트' || x.title === '아르바이트'; };
+const notShift = x => (x.group || '매장운영') === '아르바이트' || x.title === '아르바이트';
 function shiftCounts(y, m) {
   const ms = membersForMonth(y, m).filter(x => !notShift(x)), out = [];
   for (let d = 1; d <= dim(y, m); d++) {
