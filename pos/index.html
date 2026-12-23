@@ -33,7 +33,7 @@
   --bg: #f3f4f6; --surface: #ffffff; --surface2: #f8f9fb; --ink: #1f2937; --ink2: #5b6472; --ink3: #666f7d;
   --line: #e6e8ec; --grid: #eceef2;
   --s1: #2f6fe4; --s2: #f0703c;
-  --accent: #1fa64d; --accent-ink: #ffffff; --dark: #4b5563; --dark-ink: #ffffff;
+  --accent: #15803d; --accent-ink: #ffffff; --dark: #4b5563; --dark-ink: #ffffff;
   --chip: #eef3ff; --chip-ink: #1d4ed8;
   --warn-bg: #fff6dc; --warn-ink: #7a5200; --ok-bg: #e7f6ec; --ok-ink: #166534; --bad-bg: #fdecec; --bad-ink: #b42318;
   --alert: #dc2626;
@@ -47,7 +47,7 @@
   --bg: #f2f4f6; --surface: #ffffff; --surface2: #f9fafb; --ink: #191f28; --ink2: #4e5968; --ink3: #646f7c;
   --line: #e5e8eb; --grid: #f2f4f6;
   --s1: #3182f6; --s2: #f08c00;
-  --accent: #3182f6; --accent-ink: #ffffff; --dark: #e8f3ff; --dark-ink: #1b64da;
+  --accent: #1b64da; --accent-ink: #ffffff; --dark: #e8f3ff; --dark-ink: #1b64da;
   --chip: #e8f3ff; --chip-ink: #1b64da;
   --warn-bg: #fff8e1; --warn-ink: #8a5a00; --ok-bg: #e8f8ef; --ok-ink: #0b7a3e; --bad-bg: #ffeeee; --bad-ink: #d22030;
   --alert: #f04452;
@@ -466,7 +466,7 @@ details.acct { border-top: 1px solid var(--line); padding: 8px 0; } details.acct
 .tr-svg .trn { cursor: pointer; outline: none; }
 .tr-svg .trn rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
 .tr-svg .trn text { text-anchor: middle; font-family: inherit; }
-.tr-svg .trn .l { font-size: 11px; fill: var(--ink2); font-weight: 600; }
+.tr-svg .trn .l { font-size: 12px; fill: var(--ink2); font-weight: 600; }
 .tr-svg .trn .v { font-size: 13px; fill: var(--ink); font-weight: 800; }
 .tr-svg .trn.root rect { fill: var(--ink); stroke: var(--ink); }
 .tr-svg .trn.root .l, .tr-svg .trn.root .v { fill: var(--surface); }
@@ -1158,6 +1158,14 @@ small { font-size: max(var(--fmin), .833em); }
 @media screen { [data-theme="night"] .punc.psj { color: #c4b5fd; } }
 .td-li button.del { min-width: 32px; min-height: 32px; margin: -4px -6px -4px 0; }
 .punc { min-height: 32px; padding: 2px 6px 2px 0; } .punc input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+:where(input[type=checkbox], input[type=radio]) { width: 20px; height: 20px; vertical-align: -4px; }
+@media screen and (pointer: coarse) {
+  :where(input[type=checkbox], input[type=radio]) { width: 24px; height: 24px; }
+  .toolbar select, #logoutBtn, .btn.sm, .sidenav .sn-h .sn-x, .refresh-btn, .toolbar .btn, .seg, .sn-open { min-height: 44px; }
+  .toolbar select { height: 44px; }
+  .sidenav .sn-h .sn-x { min-width: 44px; }
+  .site-foot .lk { min-height: 44px; padding: 10px 4px; }
+}
 @media screen and (pointer: coarse) { .td-li button.del, .td-nt-li .del { min-width: 40px; min-height: 40px; } .punc { min-height: 44px; } .punc input[type=checkbox] { width: 28px; height: 28px; } }
 /* 휴대폰 · 패드: 입력 칸 글씨가 16보다 작으면 아이폰이 화면을 저절로 확대함 */
 @media screen and (max-width: 640px), screen and (pointer: coarse) { select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]) { font-size: max(16px, 1em) !important; } }
@@ -1817,7 +1825,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-23a';
+const POS_BUILD = '2026-12-23b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5294,7 +5302,7 @@ async function renderPlanReq() {
       '<button class="btn primary sm" type="button" data-rq-ok="' + x.id + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + x.id + '">반려</button>']))
       : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 왼쪽 메뉴 📨 예정 매출 입력에서 이름을 고르고 보내면 여기에 모여요 (로그인 필요 없음).</p>') +
     '<details style="margin-top:10px"><summary class="muted">👥 입력 화면 담당자 이름 목록 (' + names.length + '명)</summary><p class="muted" style="margin:6px 0">쉼표로 나눠 적으세요. 이 이름들만 고를 수 있고, 주소를 아는 누구나 볼 수 있으니 이름만 적으세요.</p>' +
-    '<div class="row" style="align-items:center"><input type="text" id="rqNames" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
+    '<div class="row" style="align-items:center"><input type="text" id="rqNames" aria-label="담당자 이름 목록 (쉼표로 나눔)" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
   $('rqNamesSave').addEventListener('click', async () => {
     const v = [...new Set($('rqNames').value.split(/[,\n]/).map(x => cleanText(x, 30)).filter(Boolean))].slice(0, 40).sort((x, y) => x.localeCompare(y, 'ko'));
     try { await setDoc(doc(db, 'pos_pub', 'staff'), { names: v, updatedAt: serverTimestamp() }); toast('담당자 이름 ' + v.length + '명 저장'); renderPlanReq(); }
@@ -7548,7 +7556,7 @@ function renderGoalM() {
 
   /* 3. 방향 · 실행 계획 (점장 작성) */
   h += '<div class="card"><h2>3. ' + yy(ty) + ' 나아갈 방향 · 실행 계획</h2><p class="muted" style="margin-top:-4px">회의에서 말할 내용을 칸마다 짧게 적으세요. 흐린 글씨는 예시예요.</p>' +
-    GMT_F.map(([k, l, ph]) => '<div style="margin-top:10px"><b>' + l + '</b>' + (k === 'dir' ? '<input class="mt-memo gm-f" data-k="dir" style="min-height:0" maxlength="120" placeholder="' + esc(ph) + '" value="' + esc(memo.dir || '') + '">' : '<textarea class="mt-memo gm-f" data-k="' + k + '" maxlength="1500" placeholder="' + esc(ph) + '">' + esc(memo[k] || '') + '</textarea>') + '<div class="mt-pv"></div></div>').join('') +
+    GMT_F.map(([k, l, ph]) => '<div style="margin-top:10px"><b>' + l + '</b>' + (k === 'dir' ? '<input class="mt-memo gm-f" aria-label="' + esc(l) + '" data-k="dir" style="min-height:0" maxlength="120" placeholder="' + esc(ph) + '" value="' + esc(memo.dir || '') + '">' : '<textarea class="mt-memo gm-f" aria-label="' + esc(l) + '" data-k="' + k + '" maxlength="1500" placeholder="' + esc(ph) + '">' + esc(memo[k] || '') + '</textarea>') + '<div class="mt-pv"></div></div>').join('') +
     '<p style="margin-top:12px" class="mt-np"><button class="btn primary" id="gmSave" type="button">💾 저장</button> <span class="muted" id="gmMsg">' + (memo.at && memo.at.toDate ? '마지막 저장 ' + memo.at.toDate().toLocaleString('ko-KR') : '') + '</span></p></div>';
   el.innerHTML = h;
   $('gmY').addEventListener('change', e => { GMT.y = Number(e.target.value); renderGoalM(); gmNav('goal'); });
@@ -8335,7 +8343,7 @@ function renderClose() {
         (c.memo ? '<small>📝 ' + esc(c.memo) + '</small>' : '') + '</div>' +
         '<span class="mc-acts"><button type="button" data-memo title="이 달 메모" aria-label="메모">📝</button><button type="button" data-mv="-1" title="위로" aria-label="위로"' + (i ? '' : ' disabled') + '>↑</button><button type="button" data-mv="1" title="아래로" aria-label="아래로"' + (i < all - 1 ? '' : ' disabled') + '>↓</button><button type="button" class="del" data-del title="항목 삭제" aria-label="삭제">✕</button></span></div>';
     }).join('') : '<p class="muted">아직 항목이 없어요. 아래에 매달 마감 때 꼭 확인할 일을 적어 주세요. (예: POS 매출 마감 문자와 대조, 판관비 파일 올리기, 재고 실사 결과 확인)</p>') + '</div>' +
-      '<div class="row" style="margin-top:12px;align-items:center"><input type="text" id="mcNew" maxlength="120" placeholder="새 항목 (Enter로 추가)" style="flex:1;min-width:200px"><button class="btn primary" id="mcAdd" type="button">+ 추가</button><button class="btn ghost" id="mcBulk" type="button">✏️ 한꺼번에 편집</button></div>';
+      '<div class="row" style="margin-top:12px;align-items:center"><input type="text" id="mcNew" aria-label="새 마감 체크 항목" maxlength="120" placeholder="새 항목 (Enter로 추가)" style="flex:1;min-width:200px"><button class="btn primary" id="mcAdd" type="button">+ 추가</button><button class="btn ghost" id="mcBulk" type="button">✏️ 한꺼번에 편집</button></div>';
   } else {
     h += '<p class="muted" style="margin:6px 0">한 줄에 한 항목이에요. 순서를 바꾸려면 줄을 옮기고, 지우려면 줄을 지우세요. 글자를 조금 고친 항목은 체크 기록이 그대로 남아요.</p>' +
       '<textarea id="mcText" style="min-height:260px;font-size:1em;line-height:1.8">' + esc(items.map(i => i.t).join('\n')) + '</textarea>' +
@@ -9304,8 +9312,8 @@ function mnUploadHtml() {
   return '<div class="mn-up">' +
     '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label>회의 날짜<input type="date" id="mnD" value="' + dLabel(dd) + '"></label><label>종류<select id="mnK">' + Object.keys(MN.KINDS).map(k => '<option value="' + k + '">' + MN.KINDS[k] + '</option>').join('') + '</select></label></div>' +
     '<label class="mn-drop" id="mnDrop"><input type="file" id="mnF" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.webm,.amr,.3gp,.txt,.md,.srt,.vtt,.json" hidden><b>🎙 녹음 파일 또는 받아 적은 글(.txt) 고르기</b><small>여기로 끌어다 놓아도 돼요 · 폰에서는 녹음 앱의 파일을 바로 고르세요</small><span id="mnFn"></span></label>' +
-    '<details><summary class="muted">또는 글을 붙여 넣기 (Plaud · 클로바노트 · 녹음 앱의 받아 적은 글, 또는 클로드가 정리한 회의록)</summary><textarea id="mnTx" class="mt-memo" placeholder="받아 적은 회의 내용을 붙여 넣으세요"></textarea></details>' +
-    (key ? '' : '<div class="banner warn" style="margin-top:8px">🔑 이 기기에 Gemini 키가 없어요. 인테리어 · 장기재고와 같은 키예요. <input id="mnKeyIn" placeholder="AIza…" autocomplete="off" style="width:220px"> <button type="button" class="btn sm" id="mnKeySave">이 기기에 저장</button></div>') +
+    '<details><summary class="muted">또는 글을 붙여 넣기 (Plaud · 클로바노트 · 녹음 앱의 받아 적은 글, 또는 클로드가 정리한 회의록)</summary><textarea id="mnTx" class="mt-memo" aria-label="회의 내용 붙여 넣기" placeholder="받아 적은 회의 내용을 붙여 넣으세요"></textarea></details>' +
+    (key ? '' : '<div class="banner warn" style="margin-top:8px">🔑 이 기기에 Gemini 키가 없어요. 인테리어 · 장기재고와 같은 키예요. <input id="mnKeyIn" aria-label="Gemini 키" placeholder="AIza…" autocomplete="off" style="width:220px"> <button type="button" class="btn sm" id="mnKeySave">이 기기에 저장</button></div>') +
     '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="mnGo">📝 회의록 만들기</button><span class="muted" id="mnMsg"></span></div>' +
     '<p class="muted" style="margin:8px 0 0;font-size:max(var(--fmin,0px),.85em)">🔒 녹음은 글로 바꾸려고 <b>Google Gemini</b>로 보내고, <b>녹음 파일 자체는 저장하지 않아요</b>(글로 바꾼 내용과 요약만 관리자만 볼 수 있게 저장). 회사 숫자가 들어가니 <b>결제(유료) 설정된 키</b>를 쓰세요 — 무료 키는 구글이 서비스 개선에 쓸 수 있어요. 원본 녹음은 폰 · PC에 따로 보관하세요.</p></div>';
 }
@@ -9560,7 +9568,7 @@ function renderWk() {
   const pm = pk ? MT.memo[pk] : null, pl = pm ? actLines(pm.act) : [], pd = (pm && pm.done) || {};
   h += '<div class="card"><h2>⑤ 할 일</h2>' +
     (pl.length ? '<h3 class="ea-h">지난 회의 (' + wd(Number(pk.slice(1))) + ')에서 정한 일</h3><div class="wk-prev" data-pk="' + pk + '">' + pl.map((t, i) => '<label class="wk-pv"><input type="checkbox" data-wkd="' + i + '"' + (pd[i] ? ' checked' : '') + '> <span>' + esc(t) + '</span></label>').join('') + '</div>' : '<p class="muted">지난 회의 할 일이 없어요. 오늘 정한 일을 아래에 적어 두면 다음 주에 여기 나와요.</p>') +
-    '<h3 class="ea-h" style="margin-top:10px">이번 주 할 일 (한 줄에 하나)</h3><textarea class="mt-memo" id="wkMemo" placeholder="예) ○○건설 견적 금요일까지 확정 · 주말 욕실 행사 POP 교체 · 수요일 재고 정리">' + esc(memo.act || '') + '</textarea><div class="mt-pv"></div>' +
+    '<h3 class="ea-h" style="margin-top:10px">이번 주 할 일 (한 줄에 하나)</h3><textarea class="mt-memo" id="wkMemo" aria-label="이번 주 할 일" placeholder="예) ○○건설 견적 금요일까지 확정 · 주말 욕실 행사 POP 교체 · 수요일 재고 정리">' + esc(memo.act || '') + '</textarea><div class="mt-pv"></div>' +
     '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn primary" id="wkSave">저장</button><button type="button" class="btn" id="wkTodo">📌 TO DO로 보내기 (이번 주)</button><span class="muted" id="wkMsg">' + (memo.todo ? 'TO DO ' + memo.todo + '개 보냄' : '') + '</span></div></div>';
 
   /* ⑥ 회의 녹음 · 회의록 */
@@ -9756,7 +9764,7 @@ function wkQaHtml(x) {
   return '<div class="card"><h2>❓ 예상 질문 · 답 준비 <small class="muted" style="font-weight:600">' + Q.length + '개 · 답 적음 ' + done + '</small></h2>' +
     '<p class="muted" style="margin-top:-4px">지난 회의에서 진행자가 물은 방식과 회의록의 할 일 · 문제로 뽑았어요. <b>💡 자동 답</b>은 지금 자료로 채운 숫자예요. 회의 전에 한 줄씩 답을 적어 두면 저절로 저장돼요.</p>' +
     Q.map((o, i) => (i === 12 ? '<details class="wk-more"><summary class="muted">질문 ' + (Q.length - 12) + '개 더 보기 (지난 할 일 · 계속 볼 문제)</summary>' : '') + '<div class="wk-q"><b>Q. ' + esc(o.q) + '</b><small class="muted">' + esc(o.why) + '</small>' + (o.auto ? '<div class="wk-auto">💡 ' + esc(o.auto) + '</div>' : '') +
-      '<textarea class="mt-np" data-wkq="' + o.k + '" rows="2" placeholder="내 답 (한두 줄)">' + esc(qa[o.k] || '') + '</textarea><div class="mt-pv">' + (qa[o.k] ? '✍️ ' + esc(qa[o.k]) : '') + '</div></div>').join('') + (Q.length > 12 ? '</details>' : '') + '</div>';
+      '<textarea class="mt-np" aria-label="' + esc('내 답: ' + o.q) + '" data-wkq="' + o.k + '" rows="2" placeholder="내 답 (한두 줄)">' + esc(qa[o.k] || '') + '</textarea><div class="mt-pv">' + (qa[o.k] ? '✍️ ' + esc(qa[o.k]) : '') + '</div></div>').join('') + (Q.length > 12 ? '</details>' : '') + '</div>';
 }
 /* 홈 알림: 월요일 · 화요일 오전에 주간 회의 준비 */
 function wkNag() {
@@ -10640,7 +10648,7 @@ function renderNext() {
   h += nxPrevActHtml(N);
   h += '<div class="card"><h2>② ' + Nm + ' 목표를 채우려면 (할 일)</h2><p class="muted" style="margin-top:-4px">자료로 자동으로 뽑은 할 일이에요. 회의에서 정한 계획은 아래 칸에 적어 두세요 (회의 자료 탭 할 일 메모와 같은 칸이에요).</p>' +
     '<ol class="mt-say">' + x.acts.map(v => '<li>' + v + '</li>').join('') + '</ol>' +
-    '<textarea class="mt-memo" id="nxMemo" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
+    '<textarea class="mt-memo" id="nxMemo" aria-label="다음 달 할 일" placeholder="예) 첫 주 ○○건설 견적 확정 · 연말 PB 행사 · 욕실 시공 홍보">' + esc(memoN.act || '') + '</textarea><div class="mt-pv"></div>' +
     '<div class="mt-np" style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="button" class="btn primary" id="nxSave">메모 저장</button><button type="button" class="btn" id="nxTodo" title="한 줄에 하나씩 TO DO(직원 페이지)에 이번 달 할 일로 등록">📌 TO DO로 보내기</button><span class="muted" id="nxMsg">' + (memoN.act ? '저장됨' + (memoN.todo ? ' · TO DO ' + memoN.todo + '개 보냄' : '') : '') + '</span></div></div>';
   el.innerHTML = h;
   nxSwitchBind(el);
