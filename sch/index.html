@@ -94,6 +94,14 @@ select, input[type=text], input[type=date], input[type=number] { background: var
 .head-row h1 { margin: 0; font-size: 20px; letter-spacing: -.5px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .toolbar select, .toolbar .btn { padding: 6px 12px; }
+/* 달 넘기기: ◀ 2027년 1월 ▶ — 가운데 글자(고르기 칸)를 누르면 연도 · 월을 직접 고름 */
+.mnav { display: inline-flex; align-items: center; gap: 2px; }
+.toolbar .mnav-arw { min-width: 40px; min-height: 40px; padding: 4px 10px; font-size: 15px; line-height: 1; }
+.mnav-arw:disabled { opacity: .35; cursor: default; }
+.mnav-sel { display: inline-flex; }
+.toolbar .mnav-sel select { border: 0; background: transparent; font-weight: 800; font-size: 17px; padding: 6px 2px; cursor: pointer; }
+.toolbar .mnav-sel select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#mToday:disabled { opacity: .45; cursor: default; }
 .row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chips button { border: 1px solid transparent; background: var(--bg); color: var(--ink2); border-radius: 999px; padding: 6px 13px; font-size: .88em; cursor: pointer; }
@@ -397,8 +405,8 @@ dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
       <div class="head-row">
         <div class="head-left"><button class="btn primary hide" id="backBtn">← 근무표로</button><h1 id="title">근무 계획</h1></div>
         <div class="toolbar">
-          <select id="ySel" aria-label="연도"></select>
-          <select id="mSel" aria-label="월"></select>
+          <div class="mnav"><button class="btn ghost mnav-arw" id="mPrev" type="button" aria-label="이전 달" title="이전 달">◀</button><span class="mnav-sel"><select id="ySel" aria-label="연도"></select><select id="mSel" aria-label="월"></select></span><button class="btn ghost mnav-arw" id="mNext" type="button" aria-label="다음 달" title="다음 달">▶</button></div>
+          <button class="btn ghost" id="mToday" type="button">이번 달</button>
           <button class="refresh-btn" id="refreshBtn" title="새로고침" aria-label="새로고침"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
           <button class="btn excel" id="xlsxBtn">엑셀(.xlsx) 다운로드</button>
           <button class="btn ghost" id="printBtn">인쇄</button>
@@ -513,7 +521,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-23b';
+const BUILD = '2026-12-23c';
 (function () {
   let busy = false;
   async function check() {
@@ -1169,8 +1177,24 @@ function startLive() {
   for (let m = 1; m <= 12; m++) $('mSel').add(new Option(m + '월', m, false, m === t.getMonth() + 1));
   for (let q = 8; q <= 15; q++) $('quotaSel').add(new Option(q + '일', q));
 })();
-$('ySel').addEventListener('change', renderAll);
-$('mSel').addEventListener('change', renderAll);
+/* 달 넘기기 버튼: 12월 ▶ = 다음 해 1월. 고르기 칸에 있는 연도 안에서만 */
+function mnavSync() {
+  const { y, m } = ym(), t = new Date(), ys = [...$('ySel').options].map(o => Number(o.value));
+  $('mPrev').disabled = y <= ys[0] && m <= 1;
+  $('mNext').disabled = y >= ys[ys.length - 1] && m >= 12;
+  $('mToday').disabled = y === t.getFullYear() && m === t.getMonth() + 1;
+}
+function goMonth(y, m) {
+  if (m < 1) { y--; m = 12; } else if (m > 12) { y++; m = 1; }
+  if (![...$('ySel').options].some(o => Number(o.value) === y)) return;
+  $('ySel').value = String(y); $('mSel').value = String(m); mnavSync(); renderAll();
+}
+$('ySel').addEventListener('change', () => { mnavSync(); renderAll(); });
+$('mSel').addEventListener('change', () => { mnavSync(); renderAll(); });
+$('mPrev').addEventListener('click', () => { const { y, m } = ym(); goMonth(y, m - 1); });
+$('mNext').addEventListener('click', () => { const { y, m } = ym(); goMonth(y, m + 1); });
+$('mToday').addEventListener('click', () => { const t = new Date(); goMonth(t.getFullYear(), t.getMonth() + 1); });
+mnavSync();
 $('refreshBtn').addEventListener('click', () => { stopLive(); startLive(); toast('새로 불러왔습니다'); });
 document.querySelectorAll('.refresh-btn').forEach(b => b.addEventListener('click', () => { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }));
 $('printBtn').addEventListener('click', () => window.print());
