@@ -215,7 +215,7 @@ td.l, th.l { text-align: left; }
   .xl-wrap.fit { overflow-x: hidden; }
 }
 @media screen and (min-width: 701px) and (max-width: 1199px) { .xl { font-size: 12px; } .xl td.ed { font-size: 12px; height: 32px; } .xl .cnt, .xl .sum { font-size: 10.5px; } .xl .rate { font-size: 9px; } }
-/* 관리자: 조출 · 마감 인원 확인 줄 (1명인 날 빨갛게) */
+/* 조출 · 마감 인원 확인 줄 (화면만) (1명인 날 빨갛게) */
 .xl tr.shift td { background: #f4f8ff; font-weight: 700; font-size: 11px; }
 .xl tr.shift td.one { background: #ffd6d6; color: #b42318; font-weight: 800; }
 .xl tr.shift td.c1, .xl tr.shift td.c2 { background: #e8f0ff; color: #1d4ed8; }
@@ -513,7 +513,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-20a';
+const BUILD = '2026-12-23a';
 (function () {
   let busy = false;
   async function check() {
@@ -853,8 +853,8 @@ function renderXl(y, m) {
   const all = md.groups.flatMap(g => g.rows);
   h += '<tr><td class="grp c1" rowspan="2">근무인원</td><td class="grp c2" colspan="2">계</td>' + md.days.map((x, i) => '<td class="sum">' + presentCount(all, i) + '명</td>').join('') + '<td rowspan="2" style="background:#d9d9d9"></td><td colspan="2" rowspan="2" class="scr-x" style="background:#d9d9d9"></td></tr>';
   h += '<tr><td colspan="2" class="rate c2">총원 대비</td>' + md.days.map((x, i) => '<td class="rate">' + (activeCount(all, i) ? Math.round(presentCount(all, i) / activeCount(all, i) * 100) : 0) + '%</td>').join('') + '</tr>';
-  // 관리자 화면에서만: 조출 · 마감 인원 (1명인 날 빨갛게) — 인쇄 · 엑셀에는 안 나옴
-  if (S.admin && S.page === 'admin') {
+  // 화면에서만: 조출 · 마감 인원 (1명인 날 빨갛게) — 첫 화면 · 관리자 모두, 인쇄 · 엑셀에는 안 나옴
+  {
     const sh = shiftCounts(y, m), cell = (n, tag) => '<td class="' + (n === 1 ? 'one' : '') + '" title="' + tag + ' ' + n + '명">' + n + '</td>';
     h += '<tr class="shift"><td class="c1" rowspan="2">근무조<br>확인</td><td class="c2" colspan="2">조출 07~17</td>' + sh.map(d => cell(d.e, '조출')).join('') + '<td rowspan="2"></td><td colspan="2" rowspan="2" class="scr-x"></td></tr>';
     h += '<tr class="shift"><td class="c2" colspan="2">마감 10~20</td>' + sh.map(d => cell(d.c, '마감')).join('') + '</tr>';
@@ -877,9 +877,11 @@ function fitXl() {
 window.addEventListener('beforeprint', () => { const T = $('xlTable'); if (T) T.style.zoom = ''; });
 window.addEventListener('afterprint', fitXl);
 let fitT = null; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitXl, 150); });
-/* 날짜별 조출 · 마감 인원 (점장 제외, 그날 재직 중인 사람만): 조출 = 조출 · 조출+반차, 마감 = 마감 · 빈칸(빈칸도 10~20) */
+/* 날짜별 조출 · 마감 인원 (점장 · 아르바이트 제외, 그날 재직 중인 사람만): 조출 = 조출 · 조출+반차, 마감 = 마감 · 빈칸(빈칸도 10~20)
+   아르바이트는 시간이 따로(예: 08~17)라 빈칸을 마감으로 세면 틀려서 뺌 */
+const notShift = x => { const g = x.group || '매장운영'; return g === '점장' || g === '아르바이트' || x.title === '아르바이트'; };
 function shiftCounts(y, m) {
-  const ms = membersForMonth(y, m).filter(x => (x.group || '매장운영') !== '점장'), out = [];
+  const ms = membersForMonth(y, m).filter(x => !notShift(x)), out = [];
   for (let d = 1; d <= dim(y, m); d++) {
     const ds = dateKey(y, m, d); let e = 0, c = 0;
     ms.forEach(x => { if (!isActiveOn(x, ds)) return; const st = status(ds, x); if (st === '조출' || st === '조출반차') e++; else if (st === '' || st === '마감') c++; });
