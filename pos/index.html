@@ -1825,7 +1825,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-23b';
+const POS_BUILD = '2026-12-24a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -5299,7 +5299,7 @@ async function renderPlanReq() {
   let names = []; try { const r = await getDoc(doc(db, 'pos_pub', 'staff')); names = r.exists() ? (r.data().names || []) : []; } catch (e) { }
   box.innerHTML = '<div class="card"><div class="bk-h"><h2>📨 담당자가 보낸 예정 매출 ' + (L.length ? '<span class="tag admin">' + L.length + '건 확인 전</span>' : '') + '</h2><span class="muted" style="font-size:max(var(--fmin,0px),.85em)">담당자는 왼쪽 메뉴 <b>📨 예정 매출 입력</b> (로그인 없이)</span></div>' +
     (L.length ? table(['예정일', '거래처', '담당', '금액', '확실도 · 메모', ''], L.map(x => [mdLabel(x.d), esc(x.cust), esc(x.mgr), '<b>' + krw(x.amt) + '</b>', esc(PROB[x.prob] || '') + (x.memo ? '<br><small class="muted">' + esc(x.memo) + '</small>' : '') + (x.uid === 'open' ? '<br><small class="muted">로그인 없이 보냄</small>' : ''),
-      '<button class="btn primary sm" type="button" data-rq-ok="' + x.id + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + x.id + '">반려</button>']))
+      '<button class="btn primary sm" type="button" data-rq-ok="' + esc(x.id) + '">반영</button> <button class="btn ghost sm" type="button" data-rq-no="' + esc(x.id) + '">반려</button>']))
       : '<p class="muted" style="margin:0">확인할 것이 없어요. 담당자가 왼쪽 메뉴 📨 예정 매출 입력에서 이름을 고르고 보내면 여기에 모여요 (로그인 필요 없음).</p>') +
     '<details style="margin-top:10px"><summary class="muted">👥 입력 화면 담당자 이름 목록 (' + names.length + '명)</summary><p class="muted" style="margin:6px 0">쉼표로 나눠 적으세요. 이 이름들만 고를 수 있고, 주소를 아는 누구나 볼 수 있으니 이름만 적으세요.</p>' +
     '<div class="row" style="align-items:center"><input type="text" id="rqNames" aria-label="담당자 이름 목록 (쉼표로 나눔)" maxlength="400" style="flex:1;min-width:220px" value="' + esc(names.join(', ')) + '"><button class="btn sm" type="button" id="rqNamesSave">저장</button></div></details></div>';
@@ -7882,9 +7882,9 @@ function renderTodo() {
   const list = who => shown.filter(t => t.who === who).sort((a, b) => (fut(a) - fut(b)) || (fut(a) ? a.s - b.s : 0) || (Object.keys(TD_KINDS).indexOf(a.kind) - Object.keys(TD_KINDS).indexOf(b.kind)) || (a.s - b.s));
   const item = t => {
     const ft = fut(t), k = tdKey(t, ft ? t.s : d), done = !!(t.done || {})[k], rng = t.kind === 'day' && t.e > t.s, late = t.kind === 'day' && (rng ? t.e < d : t.s < d);
-    return '<div class="td-li' + (done ? ' done' : '') + '" draggable="true" data-task="' + t.id + '"><input type="checkbox" data-id="' + t.id + '" data-k="' + k + '"' + (done ? ' checked' : '') + ' aria-label="다 했음">' +
-      '<button type="button" class="t" data-edit="' + t.id + '" title="눌러서 고치기 · 끌어서 다른 사람에게">' + esc(t.t) + '</button>' +
-      '<button type="button" class="tag tk-kind" data-kind="' + t.id + '" title="눌러서 기간 바꾸기">' + (ft ? mdLabel(t.s) + (rng ? '~' + mdLabel(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + t.id + '" title="삭제" aria-label="삭제">✕</button></div>';
+    return '<div class="td-li' + (done ? ' done' : '') + '" draggable="true" data-task="' + esc(t.id) + '"><input type="checkbox" data-id="' + esc(t.id) + '" data-k="' + k + '"' + (done ? ' checked' : '') + ' aria-label="다 했음">' +
+      '<button type="button" class="t" data-edit="' + esc(t.id) + '" title="눌러서 고치기 · 끌어서 다른 사람에게">' + esc(t.t) + '</button>' +
+      '<button type="button" class="tag tk-kind" data-kind="' + esc(t.id) + '" title="눌러서 기간 바꾸기">' + (ft ? mdLabel(t.s) + (rng ? '~' + mdLabel(t.e) : '') + ' · D-' + daysBetween(d, t.s) : rng ? mdLabel(t.s) + '~' + mdLabel(t.e) + (late ? ' 지남' : '') : late ? '밀림 ' + mdLabel(t.s) : TD_KINDS[t.kind]) + ' ▾</button><button type="button" class="del" data-del="' + esc(t.id) + '" title="삭제" aria-label="삭제">✕</button></div>';
   };
   const block = (who, title, sub, cls) => {
     const tsAll = list(who), ts = tsAll.filter(t => !fut(t)), n = ts.filter(t => (t.done || {})[tdKey(t, d)]).length;
