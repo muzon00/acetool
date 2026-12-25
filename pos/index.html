@@ -635,7 +635,9 @@ details summary { cursor: pointer; color: var(--ink2); font-size: max(var(--fmin
 .seg { border: 1px solid var(--line); background: var(--surface); color: var(--ink2); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
 .seg.on { background: var(--chip); color: var(--chip-ink); border-color: var(--chip-ink); font-weight: 700; }
 .seg[data-font="neat"] { font-family: "Pretendard Variable", Pretendard, sans-serif; }
-.seg[data-font="round"] { font-family: "OngleipUnz", "Gaegu", sans-serif; font-size: 1.08em; }
+/* 손글씨 글꼴 파일은 첫 화면이 다 그려진 뒤에 받음 (손글씨를 고른 기기는 처음부터) */
+.seg[data-font="round"] { font-family: "Gaegu", sans-serif; font-size: 1.08em; }
+html.fz .seg[data-font="round"], html[data-font="round"] .seg[data-font="round"] { font-family: "OngleipUnz", "Gaegu", sans-serif; }
 /* 관리자 모드 버튼: 홈에서 스크롤해도 오른쪽 아래에 항상 떠 있음 */
 .fab-bar { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; align-items: center; gap: 8px; }
 .fab { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 10px 16px; font: inherit; font-size: max(var(--fmin), .9em); font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(16, 24, 40, .14); }
@@ -1825,7 +1827,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-25a';
+const POS_BUILD = '2026-12-25b';
 (function () {
   let shown = false;
   const check = async () => {
@@ -2347,9 +2349,13 @@ function buildDetail(detail, ym, lastDay) {
 /* ===================== Firestore 읽기/쓰기 ===================== */
 // https 주소만 허용 (javascript: 같은 위험한 링크 차단)
 function safeUrl(u) { try { const x = new URL(String(u || '').trim()); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } }
-function invalidate() { S.detailSig = null; S.daily = null; S.targets = null; S.settings = null; S.smsCache = {}; S.detail = null; S.cons = null; S.consSum = null; S.plans = null; S.planSum = null; S.ar = null; S.ev = null; S.ref = null; S.members = null; S.sga = null; S.close = null; }
+/* 같은 자료를 여러 곳에서 동시에 불러도 서버에서는 한 번만 받음 (받는 중이면 같이 기다림) */
+let baseP = null, consP = null, arP = null;
+function invalidate() { baseP = consP = arP = null; S.detailSig = null; S.daily = null; S.targets = null; S.settings = null; S.smsCache = {}; S.detail = null; S.cons = null; S.consSum = null; S.plans = null; S.planSum = null; S.ar = null; S.ev = null; S.ref = null; S.members = null; S.sga = null; S.close = null; }
 async function loadBase(force) {
+  if (!force && baseP) return baseP;
   if (S.daily && S.targets && S.settings && !force) return;
+  const p = (async () => {
   const [dSnap, tSnap, cSnap] = await Promise.all([getDocs(collection(db, C.daily)), getDocs(collection(db, C.targets)), getDoc(doc(db, C.config, 'settings'))]);
   S.daily = {}; dSnap.forEach(s => { S.daily[Number(s.id)] = s.data().days || {}; });
   // 일별 합계와 상세 자료는 한 번에 같이 저장됨 → 일별 합계의 저장 시각이 그대로면 상세 자료도 그대로
@@ -2359,6 +2365,9 @@ async function loadBase(force) {
   const c = cSnap.exists() ? cSnap.data() : {};
   S.noCost = Array.isArray(c.noCost) ? c.noCost.filter(x => x && Number(x.d) && x.c && Number(x.rate) >= 0) : [];
   S.settings = { holidays: Array.isArray(c.holidays) ? c.holidays.map(Number).filter(Boolean) : [], smsVat: c.smsVat === 'incl' ? 'incl' : 'excl', consTarget: Number(c.consTarget) > 0 ? Number(c.consTarget) : 28, consScope: c.consScope === 'all' ? 'all' : 'bath', consBasis: c.consBasis === 'cons' ? 'cons' : 'sale', workUrl: safeUrl(c.workUrl), sjNames: Array.isArray(c.sjNames) ? c.sjNames.map(v => String(v || '').replace(/\s+/g, '').slice(0, 20)).filter(Boolean) : [] };
+  })();
+  baseP = p;
+  try { await p; } finally { if (baseP === p) baseP = null; }
 }
 async function loadSms(ym, force) {
   if (!force && S.smsCache[ym]) return S.smsCache[ym];
@@ -2396,10 +2405,17 @@ function applyNoCost(D) {
 function softInvalidate() { const d = S.detail, t = S.topCust, sg = S.detailSig; invalidate(); S.detail = d; S.topCust = t; S.detailSig = sg; }
 async function summaryFor(ym, force) {
   await loadBase(force);
+  ym = pickYm(ym);
+  return sumOf(ym, await loadSms(ym, force));
+}
+/* 기본 달: 자료가 있는 마지막 달. 단 새 달이 시작됐는데 아직 자료가 없으면(예: 12/1) 이번 달을 보여 줌 — 목표 · 예상 · 지난달 보기 버튼 (S.daily를 받은 뒤에 부름) */
+function pickYm(ym) {
+  if (ym) return ym;
   const months = Object.keys(S.daily).map(Number).filter(m => Object.keys(S.daily[m]).length).sort((a, b) => a - b);
-  /* 기본 달: 자료가 있는 마지막 달. 단 새 달이 시작됐는데 아직 자료가 없으면(예: 12/1) 이번 달을 보여 줌 — 목표 · 예상 · 지난달 보기 버튼 */
-  if (!ym) { const cur = ymOf(todayInt()), last = months.length ? months[months.length - 1] : cur; ym = cur > last ? cur : last; }
-  const sms = await loadSms(ym, force);
+  const cur = ymOf(todayInt()), last = months.length ? months[months.length - 1] : cur;
+  return cur > last ? cur : last;
+}
+function sumOf(ym, sms) {
   S.ym = ym;
   S.sum = buildSummary(S.daily, S.targets, S.settings.holidays, ym, todayInt(), sms, S.settings.smsVat);
   return S.sum;
@@ -2927,7 +2943,7 @@ async function routeUser(user) {
   if (role === 'admin') {  // 매출 현황은 관리자만
     S.role = role;
     countVisit(user);
-    if (wantAdmin()) { enterAdmin(hashTab() || S.adminTab); return; } // 관리자 주소로 들어오면 바로 관리자 페이지
+    if (wantAdmin()) { setTimeout(fontLater, 3000); enterAdmin(hashTab() || S.adminTab); return; } // 관리자 주소로 들어오면 바로 관리자 페이지 (손글씨 글꼴은 조금 뒤에)
     show('home');
     loadHome(S.ym);
     return;
@@ -3558,19 +3574,36 @@ $('evAdd').addEventListener('click', async () => {
 $('evT').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('evAdd').click(); } });
 
 /* ===================== 홈 화면 ===================== */
+/* 첫 화면 자료는 서버에서 한꺼번에(동시에) 받음 — 하나씩 차례로 받으면 인터넷이 느릴 때 오래 걸림.
+   매출 합계 · 문자가 안 오면 화면 전체 오류, 나머지(시공 요약 · 재고 · 예정 · 일정 · 기록 · 참고)는 실패해도 화면은 그림.
+   달을 빨리 여러 번 바꾸면 마지막에 고른 달만 그림 */
+let homeSeq = 0;
 async function loadHome(ym, force) {
+  const my = ++homeSeq, admin = S.role === 'admin';
   setStatus('불러오는 중…');
   try {
-    const d = await summaryFor(ym, force);
-    try { await loadConsSum(force); } catch (e) { S.consSum = null; }
-    if (S.role === 'admin') { try { await loadStock(force); } catch (e) { S.stock = false; } }
-    try { await loadPlanSum(force); if (S.role === 'admin') await loadPlans(force); } catch (e) { }
-    try { await loadEvents(d.ym, force); } catch (e) { S.ev = S.ev || {}; }
-    if (S.role === 'admin') { try { await loadLogs(force); } catch (e) { S.logs = S.logs || []; } try { await loadRef(); } catch (e) { } }
-    fillMonthSel($('homeMonth'), d); renderHome(d); toFirstChip();
+    const bP = loadBase(force);
+    const side = [
+      loadConsSum(force).catch(() => { S.consSum = null; }),
+      admin ? loadStock(force).catch(() => { S.stock = false; }) : null,
+      Promise.all([loadPlanSum(force), admin ? loadPlans(force) : null]).catch(() => { }),
+      admin ? loadLogs(force).catch(() => { S.logs = S.logs || []; }) : null,
+      admin ? loadRef().catch(() => { }) : null];
+    /* 관리자 칸(상세 · 시공 · 채권)도 미리 받기 시작 — 상세는 매출 합계를 받은 뒤(바뀌었을 때만 다시 받음) */
+    if (admin) [bP.then(() => loadDetail()), loadCons(), loadAr()].forEach(p => p.catch(() => { }));
+    const ymP = ym ? Promise.resolve(ym) : bP.then(() => pickYm(null));   /* 달을 골랐으면 문자도 바로 받기 시작 */
+    const smsP = ymP.then(m => loadSms(m, force));
+    const evP = ymP.then(m => loadEvents(m, force)).catch(() => { S.ev = S.ev || {}; });
+    const [, m, sms] = await Promise.all([bP, ymP, smsP]);
+    await Promise.all(side.concat(evP));
+    if (my !== homeSeq) return;
+    const d = sumOf(m, sms);
+    fillMonthSel($('homeMonth'), d); renderHome(d); toFirstChip(); fontLater();
   }
-  catch (e) { setStatus('오류: ' + errMsg(e)); $('homeBody').innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; }
+  catch (e) { if (my !== homeSeq) return; setStatus('오류: ' + errMsg(e)); $('homeBody').innerHTML = '<div class="banner bad">' + esc(errMsg(e)) + '</div>'; fontLater(); }
 }
+/* 손글씨 글꼴 파일(설정 단추용)은 첫 화면을 다 그린 뒤에 받음 */
+function fontLater() { document.documentElement.classList.add('fz'); }
 // 새로 들어오거나 새로고침·월 변경 때는 전에 보던 위치가 아니라 맨 위(첫 칩)부터
 try { history.scrollRestoration = 'manual'; } catch (e) { }
 function toFirstChip() { window.scrollTo(0, 0); if (secNav) secNav.scrollLeft = 0; spy(); }
@@ -4950,7 +4983,7 @@ async function saveAr(p, date) {
   if (JSON.stringify(p.rows).length > 900000) throw new Error('채권 자료가 너무 큽니다(문서 1MB 제한).');
   await setDoc(doc(db, C.ar, String(date)), { date, rows: p.rows, total: t.bal, at: serverTimestamp(), by: S.user.email || '' });
   await addDoc(collection(db, C.logs), { at: serverTimestamp(), by: S.user.email || '', file: '[채권] ' + cleanText(p.name, 110), from: date, to: date, usedRows: p.rows.length, fileNet: t.bal, savedNet: t.bal, match: true });
-  S.ar = null;
+  S.ar = null; arP = null;   /* 받는 중이던 옛 채권 자료를 같이 기다리지 않게 */
   return t;
 }
 // 파일 이름의 "10월 24일" → 채권 기준일 (오늘보다 뒤면 작년)
@@ -4961,9 +4994,14 @@ function arDateFromName(name) {
   return y * 10000 + md;
 }
 async function loadAr(force) {
+  if (!force && arP) return arP;
   if (S.ar && !force) return;
-  const snap = await getDocs(query(collection(db, C.ar), orderBy('date', 'desc'), limit(2)));
-  S.ar = []; snap.forEach(s => S.ar.push(s.data()));
+  const p = (async () => {
+    const snap = await getDocs(query(collection(db, C.ar), orderBy('date', 'desc'), limit(2)));
+    S.ar = []; snap.forEach(s => S.ar.push(s.data()));
+  })();
+  arP = p;
+  try { await p; } finally { if (arP === p) arP = null; }
 }
 // 홈(관리자만): 채권 잔액 · 연령 구간 · 오래된 채권이 많은 거래처
 function renderAr(el) {
@@ -5111,9 +5149,14 @@ async function registerCons(recs, name) {
   return { added, updated };
 }
 async function loadCons(force) {
+  if (!force && consP) return consP;
   if (S.cons && !force) return;
-  const snap = await getDocs(collection(db, C.cons));
-  S.cons = []; snap.forEach(s => Object.values(s.data().recs || {}).forEach(r => S.cons.push(r)));
+  const p = (async () => {
+    const snap = await getDocs(collection(db, C.cons));
+    S.cons = []; snap.forEach(s => Object.values(s.data().recs || {}).forEach(r => S.cons.push(r)));
+  })();
+  consP = p;
+  try { await p; } finally { if (consP === p) consP = null; }
 }
 // 홈 화면용 월별 건수 요약 (보기 권한도 읽을 수 있는 문서). s=영업일자 기준, c=시공일자 기준, b=욕실, a=전체
 function consMonthly(recs) {
@@ -5190,13 +5233,14 @@ function planSJ(p) { if (p && typeof p.sj === 'boolean') return p.sj;   /* 건�
 const sjTag = p => planSJ(p) ? '<span class="tag sjtag">🏗️ 수주팀 매출</span> ' : '';
 async function loadPlans(force) {
   if (S.plans && !force) return;
-  const fresh = !S.plans;
-  const snap = await getDocs(collection(db, C.plans));
+  const fresh = !S.plans, need = !MT.memo || fresh;
+  /* 예정 목록과 회의 자료(미뤄진 건)를 동시에 받음 — 회의 자료를 못 받으면 전에 받아 둔 것 그대로 */
+  const [snap, ms] = await Promise.all([getDocs(collection(db, C.plans)), need ? getDoc(doc(db, C.config, 'meet')).catch(() => null) : null]);
   /* 지운 건(st 'del')은 따로 — 모든 계산에서 빠지고 🗑 칸에서 되살릴 수 있음 */
   const all = []; snap.forEach(s => all.push(Object.assign({ id: s.id }, s.data())));
   S.plans = all.filter(p => p.st !== 'del').sort((a, b) => a.d - b.d);
   /* 회의 자료에 "이 달로 미뤄짐"으로 적은 건도 예상에 들어감 → 어느 화면에서 열어도 같이 읽음 */
-  if (!MT.memo || fresh) { try { const s = await getDoc(doc(db, C.config, 'meet')); MT.memo = s.exists() ? s.data() : {}; } catch (e) { } }
+  if (need && ms) MT.memo = ms.exists() ? ms.data() : {};
   S.plansDel = all.filter(p => p.st === 'del').sort((a, b) => ((b.delAt && b.delAt.seconds) || 0) - ((a.delAt && a.delAt.seconds) || 0));
 }
 // 보기 권한용: 거래처 이름 없이 날짜별 합계만 (pos_plan_sum/{ym} → days: { 일: { amt, w, x, n } })
@@ -7327,16 +7371,28 @@ function tdShow(t, d) {
   if (t.kind === 'month') return Math.floor(t.s / 100) === Math.floor(d / 100);
   return t.s <= d && (!t.e || d <= t.e);
 }
+/* 명단 · 그날 근무 · 할 일 · 전달 사항을 동시에 받고, 다 받은 뒤에 넣음. 같은 날짜를 받는 중이면 같이 기다림 */
+let todoP = null;
 async function loadTodo(force) {
   if (!TD.date) TD.date = todayInt();
-  try {
-    const ds = tdDash(TD.date);
-    if (!TD.roster || force) { const r = await getDoc(doc(db, 'sch_settings', 'roster')); TD.roster = r.exists() ? r.data().members || [] : []; }
-    if (!(ds in TD.sched) || force) { const x = await getDoc(doc(db, 'sch_schedule', ds)); TD.sched[ds] = x.exists() ? x.data() : {}; }
-    if (!TD.tasks || force) { const snap = await getDocs(collection(db, C.todo)); TD.tasks = []; snap.forEach(x => TD.tasks.push(Object.assign({ id: x.id }, x.data()))); }
-    if (!TD.notices || force) { const ns = await getDocs(collection(db, C.notice)); TD.notices = []; ns.forEach(x => TD.notices.push(Object.assign({ id: x.id }, x.data()))); }
-  } catch (e) { if ($('todoCard')) $('todoCard').innerHTML = '<h2>✅ TO DO</h2><div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
-  renderTodo();
+  const ds = tdDash(TD.date);
+  if (!force && todoP && todoP.ds === ds) return todoP;
+  const p = (async () => {
+    try {
+      const [r, x, snap, ns] = await Promise.all([
+        !TD.roster || force ? getDoc(doc(db, 'sch_settings', 'roster')) : null,
+        !(ds in TD.sched) || force ? getDoc(doc(db, 'sch_schedule', ds)) : null,
+        !TD.tasks || force ? getDocs(collection(db, C.todo)) : null,
+        !TD.notices || force ? getDocs(collection(db, C.notice)) : null]);
+      if (r) TD.roster = r.exists() ? r.data().members || [] : [];
+      if (x) TD.sched[ds] = x.exists() ? x.data() : {};
+      if (snap) { TD.tasks = []; snap.forEach(x => TD.tasks.push(Object.assign({ id: x.id }, x.data()))); }
+      if (ns) { TD.notices = []; ns.forEach(x => TD.notices.push(Object.assign({ id: x.id }, x.data()))); }
+    } catch (e) { if ($('todoCard')) $('todoCard').innerHTML = '<h2>✅ TO DO</h2><div class="banner bad">' + esc(errMsg(e)) + '</div>'; return; }
+    renderTodo();
+  })();
+  p.ds = ds; todoP = p;
+  try { await p; } finally { if (todoP === p) todoP = null; }
 }
 /* 📑 분석 보고서 (pos_ref/rpt_*, 관리자만): 내용(숫자 · 근거)은 Firestore에만 두고 코드는 그리기만 함
    { title, asof, src, blocks: [{ type: 'h'|'p'|'ul'|'table'|'note', t, items, cols, rows }] } — 글의 **굵게** 지원 */
