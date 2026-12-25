@@ -1825,7 +1825,7 @@ var BUILD = '2026-11-12b';
 
 <script src="../interior/intsync.js?v=2"></script>
 <script>/* 새 버전 알림: 화면으로 돌아올 때 · 5분마다 서버의 POS_BUILD와 비교해, 바뀌었으면 위에 "새로고침" 띠를 띄움 (올리는 중일 수 있어 저절로 새로 고치지는 않음) */
-const POS_BUILD = '2026-12-24a';
+const POS_BUILD = '2026-12-25a';
 (function () {
   let shown = false;
   const check = async () => {
@@ -7311,7 +7311,7 @@ async function loadMembersList() {
    근무표(sch)의 직원 명단·그날 근무 상태를 읽어 근무자별 체크리스트를 보여 줌 (캐셔는 뺌)
    할 일 기간: 그날 / 이번 주(월~일) / 이번 달 / 계속(매일 체크) — 체크는 기간마다 따로 저장 */
 const TD_KINDS = { day: '그날', week: '이번 주', month: '이번 달', always: '계속 · 매일' };
-const TD_OFF = ['휴무', '연차', '경조', '예비군', '시험', '교육', '육아휴직'];  // 근무표에서 출근하지 않는 상태
+const TD_OFF = ['휴무', '필수휴무', '연차', '경조', '예비군', '시험', '교육', '육아휴직'];  // 근무표에서 출근하지 않는 상태
 const TD = { date: 0, roster: null, sched: {}, tasks: null, notices: null };
 const tdNm = m => m.name + (m.title ? ' ' + m.title : '');  // 이름 + 직책 (김종현 과장)
 const tdDash = dLabel;  // 근무표 문서 이름 (YYYY-MM-DD)

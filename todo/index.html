@@ -171,7 +171,7 @@ button, input, select { font: inherit; color: var(--ink); }
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-22a';
+const BUILD = '2026-12-25a';
 (function () {
   let busy = false;
   async function check() {
@@ -267,7 +267,7 @@ const db = getFirestore(app);
    team_notice/{id} → { t, d: YYYYMMDD 또는 0(날짜 없는 공지), at, by }  — 관리자가 매출 현황 TO DO에서 씀
    sch_settings/roster, sch_schedule/{YYYY-MM-DD} → 근무표 명단·근무 */
 const KINDS = { day: '오늘', week: '이번 주', month: '이번 달', always: '매일' };
-const OFF = ['휴무', '연차', '경조', '예비군', '시험', '교육', '육아휴직'];
+const OFF = ['휴무', '필수휴무', '연차', '경조', '예비군', '시험', '교육', '육아휴직'];
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

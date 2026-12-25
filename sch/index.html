@@ -148,7 +148,7 @@ select, input[type=text], input[type=date], input[type=number] { background: var
 .st-조출반차 { background: linear-gradient(90deg, #fff1bf 50%, #f0edfd 50%); color: #5b3dc7; } .st-조출반차 b { color: #5c3d00; }
 [data-theme="night"] .st-조출반차 { background: linear-gradient(90deg, #4a3a10 50%, #2c2350 50%); color: #c5b6ff; } [data-theme="night"] .st-조출반차 b { color: #f6d77a; }
 .st-마감 { background: var(--chip); color: var(--chip-ink); }
-.st-휴무 { background: var(--bad-bg); color: var(--bad-ink); }
+.st-휴무, .st-필수휴무 { background: var(--bad-bg); color: var(--bad-ink); }
 .st-연차 { background: var(--ok-bg); color: var(--ok-ink); }
 .st-경조 { background: #e6f6f3; color: #0d766a; }
 .st-생일반차, .st-반차, .st-결혼기념일 { background: #f0edfd; color: #5b3dc7; }
@@ -350,14 +350,14 @@ body.admin-page .sticky-head { box-shadow: 0 10px 24px -8px rgba(49, 130, 246, .
 .st-조출 { background: #fef6dc; color: #8a5a00; } .st-조출 b { color: #6b4400; }
 .st-조출반차 { background: linear-gradient(90deg, #fef6dc 50%, #f3f0ff 50%); }
 .st-마감 { background: #eaf2ff; color: #1e4fa8; }
-.st-휴무 { background: #fff0f1; color: #c0263d; }
+.st-휴무, .st-필수휴무 { background: #fff0f1; color: #c0263d; }
 .st-연차 { background: #e9f9f1; color: #0b7a4b; }
 .st-경조 { background: #e8f7f4; }
 .st-생일반차, .st-반차, .st-결혼기념일 { background: #f3f0ff; }
 .st-예비군, .st-시험, .st-교육, .st-건강검진 { background: #fff7e6; color: #8a5a00; }
 .st-본사회의 { background: #eaf1fb; }
 [data-theme="night"] .st-마감 { background: #1c2c4a; color: #a9c8ff; }
-[data-theme="night"] .st-휴무 { background: #3b1a20; color: #f6a7b2; }
+[data-theme="night"] .st-휴무, [data-theme="night"] .st-필수휴무 { background: #3b1a20; color: #f6a7b2; }
 [data-theme="night"] .st-연차 { background: #12301f; color: #9be0b4; }
 [data-theme="night"] .st-예비군, [data-theme="night"] .st-시험, [data-theme="night"] .st-교육, [data-theme="night"] .st-건강검진 { background: #3a2f10; color: #f2d98a; }
 .emp.mine { outline: 2px solid #10B981; outline-offset: -1px; box-shadow: 0 0 0 3px rgba(16, 185, 129, .16); }
@@ -452,8 +452,9 @@ dialog[open],dialog[open]::backdrop{transition:opacity .2s var(--ease-out)}
   <div class="dh"><h2>직원 관리</h2><button class="btn ghost sm" data-close>닫기</button></div>
   <div class="db">
     <p class="muted" style="margin-top:0">엑셀 근무표에 나오는 순서대로 정렬됩니다. 같은 부서끼리 묶이고, 부서 인원이 2명 이상이면 "근무인원" 줄이 붙습니다.<br>
-      직원은 로그인 없이 누구나 모든 칸을 입력합니다. 근무표 위에서 <b>내 이름</b>을 골라 두면 누가 바꿨는지 📝 변경 기록에 이름이 남습니다.</p>
-    <div style="overflow-x:auto"><table class="rt"><thead><tr><th>부서</th><th>직급</th><th>성명</th><th>담당</th><th>입사일</th><th>퇴사일</th><th></th></tr></thead><tbody id="rosterBody"></tbody></table></div>
+      직원은 로그인 없이 누구나 모든 칸을 입력합니다. 근무표 위에서 <b>내 이름</b>을 골라 두면 누가 바꿨는지 📝 변경 기록에 이름이 남습니다.<br>
+      <b>날짜 직접 선택</b>에 체크한 사람만 2027년 2월부터도 모든 근무를 고를 수 있고, 나머지는 필수 휴무·정식 휴가만 고릅니다.</p>
+    <div style="overflow-x:auto"><table class="rt"><thead><tr><th>부서</th><th>직급</th><th>성명</th><th>담당</th><th>입사일</th><th>퇴사일</th><th>날짜<br>직접 선택</th><th></th></tr></thead><tbody id="rosterBody"></tbody></table></div>
     <button class="btn ghost sm" id="rosterAdd" style="margin-top:10px">+ 직원 추가</button>
     <p class="muted">· 퇴사한 직원은 삭제하지 말고 퇴사일을 넣어 주세요. 퇴사일 다음 날부터 빠지고, 엑셀에는 회색으로 표시됩니다.<br>· 부서 이름이 "점장"이면 맨 위 줄에 나옵니다.</p>
     <div class="err" id="rosterErr"></div>
@@ -521,7 +522,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 })();
 // 새 버전 자동 반영: 홈 화면 앱이 예전 화면을 붙잡고 있지 않게, 열 때·다시 볼 때 서버 버전을 확인해 다르면 새로고침
 // (고칠 때마다 BUILD 값을 바꿔 주세요)
-const BUILD = '2026-12-23c';
+const BUILD = '2026-12-25a';
 (function () {
   let busy = false;
   async function check() {
@@ -569,7 +570,8 @@ const pinPw = pin => pin;
 
 /* 저장 구조 (모두 sch_ 로 시작해 매출 자료와 섞이지 않음)
    sch_schedule/{YYYY-MM-DD}  → { 직원id: 상태 }
-   sch_settings/roster        → { members: [{ id, group, title, name, duty, start, end }], ids }
+   sch_settings/roster        → { members: [{ id, group, title, name, duty, start, end, free }], ids, free }
+                                 free = 「날짜 직접 선택」 직원 id (2027-02-01부터 이 사람만 모든 근무를 고름, 나머지는 필수 휴무 · 정식 휴가만)
    sch_settings/quotas        → { 'YYYY-MM': 기준 휴무일 }
    sch_settings/holidays      → { 'YYYY-MM-DD': 이름 }   (이름 '' = 기본 공휴일 끔)
    sch_meta/lastChange, sch_logs, sch_backups
@@ -593,9 +595,17 @@ const DEFAULT_ROSTER = [
 ].map(m => Object.assign({ start: '', end: '' }, m));
 
 // 상태: 직원이 신청 / 관리자가 배정
-const STATES = ['조출', '조출반차', '마감', '휴무', '연차', '반차', '생일반차', '경조', '예비군', '시험', '교육', '건강검진', '결혼기념일', '본사회의', '육아휴직'];  // 누구나 아무 칸에나 넣을 수 있음
+const STATES = ['조출', '조출반차', '마감', '휴무', '필수휴무', '연차', '반차', '생일반차', '경조', '예비군', '시험', '교육', '건강검진', '본사회의', '육아휴직'];  // 누구나 아무 칸에나 넣을 수 있음 (결혼기념일은 빠짐, 옛 칸은 그대로 보임)
+// 2027-02-01부터: 「날짜 직접 선택」이 아닌 직원 칸은 관리자 화면이 아니면 필수 휴무 · 정식 휴가만 (관리자가 넣은 휴무 · 조출 · 마감 등은 못 바꿈)
+const FREE_FROM = '2027-02-01';
+const STAFF_STATES = ['필수휴무', '연차', '반차', '생일반차', '경조', '예비군', '시험', '교육', '건강검진'];
+const mgrView = () => S.admin && S.page === 'admin';
+const limited = (ds, mem) => ds >= FREE_FROM && !mem.free && !mgrView();
+const okSt = s => s === '' || STAFF_STATES.includes(s);
+function canSet(ds, mem, next) { return !limited(ds, mem) || (okSt(status(ds, mem)) && okSt(next)); }
+const stLab = s => s === '조출반차' ? '조출+반차' : s === '필수휴무' ? '필수 휴무' : s;
 // 엑셀 표기 (조출 = 노란 칸, 마감·미지정 = 빈 칸 = 10시~20시)
-const CODE = { '휴무': '휴', '연차': '연', '경조': '경', '육아휴직': '육휴', '예비군': '예비군', '생일반차': '생반\n반차', '반차': '반차', '조출반차': '반차', '시험': '시험', '교육': '교육', '본사회의': '본사\n회의', '건강검진': '건강\n검진', '결혼기념일': '결혼\n반차', '조출': '', '마감': '' };
+const CODE = { '휴무': '휴', '필수휴무': '휴', '연차': '연', '경조': '경', '육아휴직': '육휴', '예비군': '예비군', '생일반차': '생반\n반차', '반차': '반차', '조출반차': '반차', '시험': '시험', '교육': '교육', '본사회의': '본사\n회의', '건강검진': '건강\n검진', '결혼기념일': '결혼\n반차', '조출': '', '마감': '' };
 const ABSENT = ['휴', '연', '경', '육휴', '예비군', '시험', '교육', '건강\n검진'];  // 근무인원에서 빠지는 표기
 const HALF = ['반차', '생반\n반차', '결혼\n반차'];  // 반차는 출근하는 인원이라 근무인원에 넣고, 엑셀에서 빨간 글씨만
 const RED_CODES = ABSENT.concat(HALF);
@@ -718,7 +728,7 @@ function renderCalendar(y, m) {
     h += '</div></div>';
   }
   g.innerHTML = h;
-  $('calLegend').innerHTML = [['st-조출', '조출 07~17'], ['st-조출반차', '조출+반차'], ['st-마감', '마감 10~20 (빈칸도 10~20)'], ['st-휴무', '휴무'], ['st-연차', '연차'], ['st-생일반차', '반차·생일반차·결혼기념일'], ['st-경조', '경조'], ['st-예비군', '예비군·시험·교육·건강검진'], ['st-본사회의', '본사회의'], ['st-육아휴직', '육아휴직']]
+  $('calLegend').innerHTML = [['st-조출', '조출 07~17'], ['st-조출반차', '조출+반차'], ['st-마감', '마감 10~20 (빈칸도 10~20)'], ['st-휴무', '휴무'], ['st-필수휴무', '필수 휴무'], ['st-연차', '연차'], ['st-생일반차', '반차·생일반차'], ['st-경조', '경조'], ['st-예비군', '예비군·시험·교육·건강검진'], ['st-본사회의', '본사회의'], ['st-육아휴직', '육아휴직']]
     .map(([c, l]) => '<span><i class="' + c + '"></i>' + l + '</span>').join('');
 }
 function renderSummary(y, m) {
@@ -731,7 +741,7 @@ function renderSummary(y, m) {
       const ds = dateKey(y, m, d);
       if (!isActiveOn(e, ds)) continue;
       days++; const s = status(ds, e);
-      if (s === '휴무') used++; else if (s === '육아휴직') leave++;
+      if (s === '휴무' || s === '필수휴무') used++; else if (s === '육아휴직') leave++;
     }
     const row = (u, r, st) => '<tr><td class="l"><b>' + esc(tName(e)) + '</b></td><td>' + u + '</td><td>' + r + '</td><td>' + st + '</td></tr>';
     // 그달 재직일이 모두 육아휴직이면 휴무 계산 없이 육휴중
@@ -782,14 +792,16 @@ $('grid').addEventListener('click', e => {
   openPick(el.dataset.ds, mem);
 });
 function openPick(ds, mem) {
-  const cur = status(ds, mem), d = new Date(ds + 'T00:00:00');
+  const cur = status(ds, mem), d = new Date(ds + 'T00:00:00'), lim = limited(ds, mem);
+  if (lim && !okSt(cur)) { toast('관리자가 정한 칸이라 바꿀 수 없어요'); return; }
   $('pickTitle').textContent = tName(mem);
-  $('pickSub').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
-  $('pickPad').innerHTML = STATES.concat(['']).map(s => '<button class="btn ghost' + (s === cur ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(s === '조출반차' ? '조출+반차' : s || '지우기') + '</button>').join('');
+  $('pickSub').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')' + (lim ? ' · 2월부터는 필수 휴무·정식 휴가만 고를 수 있어요' : '');
+  $('pickPad').innerHTML = (lim ? STAFF_STATES : STATES).concat(['']).map(s => '<button class="btn ghost' + (s === cur ? ' on' : '') + '" data-s="' + esc(s) + '">' + esc(stLab(s) || '지우기') + '</button>').join('');
   $('pickPad').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $('dlgPick').close(); setState(ds, mem, b.dataset.s); }));
   $('dlgPick').showModal();
 }
 function setState(ds, mem, next) {
+  if (!canSet(ds, mem, next)) { toast(tName(mem) + ' ' + ds.slice(5) + ': ' + (okSt(status(ds, mem)) ? '2월부터는 필수 휴무·정식 휴가만 넣을 수 있어요' : '관리자가 정한 칸이라 바꿀 수 없어요')); return; }
   const cur = status(ds, mem);
   if (next === cur) return;
   if (!S.sched[ds]) S.sched[ds] = {};
@@ -820,13 +832,13 @@ function buildModel(y, m) {
     days.push({ day: d, label: hn && !wk ? '공' : DOW[w], red: wk || !!hn });
   }
   const toRow = mem => {
-    let from = 0, to = 0; const codes = [], early = [];
+    let from = 0, to = 0; const codes = [], early = [], must = [];
     for (let d = 1; d <= n; d++) {
       const ds = dateKey(y, m, d);
-      if (isActiveOn(mem, ds)) { if (!from) from = d; to = d; const s = status(ds, mem); codes.push(CODE[s] !== undefined ? CODE[s] : s); early.push(s === '조출' || s === '조출반차'); }
-      else { codes.push(''); early.push(false); }
+      if (isActiveOn(mem, ds)) { if (!from) from = d; to = d; const s = status(ds, mem); codes.push(CODE[s] !== undefined ? CODE[s] : s); early.push(s === '조출' || s === '조출반차'); must.push(s === '필수휴무'); }
+      else { codes.push(''); early.push(false); must.push(false); }
     }
-    return { id: mem.id, title: tShort(mem.title), name: mem.name, duty: mem.duty || '', codes, early, from, to };
+    return { id: mem.id, title: tShort(mem.title), name: mem.name, duty: mem.duty || '', codes, early, must, from, to };
   };
   const groups = groupsOf(membersForMonth(y, m)).map(g => ({ name: g.name, rows: g.members.map(toRow), count: g.members.length >= 2 && g.name !== '점장' }));
   return { year: y, month: m, quota: quotaFor(y, m), storeName: STORE_NAME, days, groups, total: groups.reduce((s, g) => s + g.rows.length, 0) };
@@ -852,7 +864,7 @@ function renderXl(y, m) {
       h += '<tr' + (!S.admin && r.id === S.myId ? ' class="mine"' : '') + '>' + (!g.count && k === 0 ? '<td class="grp c1" rowspan="' + span + '">' + esc(g.name) + '</td>' : '') + '<td class="c2 nm">' + esc(r.title) + '</td><td class="c3 nm"><b>' + esc(r.name) + '</b></td>';
       r.codes.forEach((c, i) => {
         const inR = i + 1 >= r.from && i + 1 <= r.to;
-        h += '<td class="' + (!inR ? 'off' : (r.early[i] ? 'y' : c ? 'ab' : '') + ' ed') + td(md.days[i]) + '"' + (inR ? ' data-ds="' + dateKey(y, m, i + 1) + '" data-id="' + esc(r.id) + '"' : '') + '>' + (inR ? esc(c).replace('\n', '<br>') : '') + '</td>';
+        h += '<td class="' + (!inR ? 'off' : (r.early[i] ? 'y' : c ? 'ab' : '') + ' ed') + td(md.days[i]) + '"' + (inR ? ' data-ds="' + dateKey(y, m, i + 1) + '" data-id="' + esc(r.id) + '"' : '') + '>' + (inR ? esc(r.must[i] ? '필휴' : c).replace('\n', '<br>') : '') + '</td>';
       });
       const off = r.codes.filter(c => c === '휴').length;
       h += '<td>' + Math.max(0, md.quota - off) + '일</td><td class="duty scr-x">' + esc(r.duty) + '</td><td class="scr-x"></td></tr>';
@@ -899,7 +911,7 @@ function shiftCounts(y, m) {
 }
 // 근무 고르기 도구: 👆 하나씩(칸을 누르면 고르는 창) 또는 붓(근무를 먼저 고르고 칸을 누르면 바로 들어감)
 function renderXlTools() {
-  const lab = s => s === '조출반차' ? '조출+반차' : s === '조출' ? '조출 07~17' : s === '마감' ? '마감 10~20' : s;
+  const lab = s => s === '조출반차' ? '조출+반차' : s === '필수휴무' ? '필수 휴무' : s === '조출' ? '조출 07~17' : s === '마감' ? '마감 10~20' : s;
   const b = S.brush;
   const mt = S.xlMeta ? '<span class="meta">총원 ' + S.xlMeta.total + '명 · 기준 휴무 ' + S.xlMeta.quota + '일</span>' : '';
   const sw = s => s === '조출' || s === '조출반차' ? '<i class="sw" style="background:#ffc000"></i>' : '';
@@ -1367,8 +1379,8 @@ $('resetBtn').addEventListener('click', async () => {
 /* 직원 관리 */
 let draft = [];
 async function saveRoster(list) {
-  const clean = list.map(m => ({ id: m.id, group: cleanText(m.group, 20) || '매장운영', title: cleanText(m.title, 10), name: cleanText(m.name, 20), duty: cleanText(m.duty, 30), start: m.start || '', end: m.end || '' }));
-  await setDoc(doc(db, C.set, 'roster'), { members: clean, ids: clean.map(m => m.id) });
+  const clean = list.map(m => ({ id: m.id, group: cleanText(m.group, 20) || '매장운영', title: cleanText(m.title, 10), name: cleanText(m.name, 20), duty: cleanText(m.duty, 30), start: m.start || '', end: m.end || '', free: !!m.free }));
+  await setDoc(doc(db, C.set, 'roster'), { members: clean, ids: clean.map(m => m.id), free: clean.filter(m => m.free).map(m => m.id) });
   return clean;
 }
 $('rosterBtn').addEventListener('click', async () => {
@@ -1385,16 +1397,17 @@ function drawRoster() {
     '<td><input data-f="duty" value="' + esc(m.duty) + '" placeholder="예) 공구" style="width:130px"></td>' +
     '<td><input data-f="start" type="date" value="' + esc(m.start) + '"></td>' +
     '<td><input data-f="end" type="date" value="' + esc(m.end) + '"></td>' +
+    '<td><input data-f="free" type="checkbox"' + (m.free ? ' checked' : '') + ' aria-label="날짜 직접 선택"></td>' +
     '<td class="act"><button class="btn ghost sm" data-mv="-1">↑</button> <button class="btn ghost sm" data-mv="1">↓</button> <button class="btn danger sm" data-rm>삭제</button></td></tr>').join('') +
     '<datalist id="grpList">' + groups.map(g => '<option value="' + esc(g) + '">').join('') + '</datalist>';
   $('rosterBody').querySelectorAll('tr').forEach(tr => {
     const i = Number(tr.dataset.i);
-    tr.querySelectorAll('[data-f]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { draft[i][el.dataset.f] = el.value; }));
+    tr.querySelectorAll('[data-f]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { draft[i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; }));
     tr.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => { const j = i + Number(b.dataset.mv); if (j < 0 || j >= draft.length) return; [draft[i], draft[j]] = [draft[j], draft[i]]; drawRoster(); }));
     tr.querySelector('[data-rm]').addEventListener('click', () => { if (confirm((draft[i].name || '(이름 없음)') + ' 직원을 삭제할까요?\n퇴사했다면 삭제 대신 퇴사일을 넣는 것을 권합니다.')) { draft.splice(i, 1); drawRoster(); } });
   });
 }
-$('rosterAdd').addEventListener('click', () => { draft.push({ id: 'i' + Date.now().toString(36), group: '', title: '사원', name: '', duty: '', start: '', end: '' }); drawRoster(); });
+$('rosterAdd').addEventListener('click', () => { draft.push({ id: 'i' + Date.now().toString(36), group: '', title: '사원', name: '', duty: '', start: '', end: '', free: false }); drawRoster(); });
 $('rosterSave').addEventListener('click', async () => {
   const err = t => { $('rosterErr').textContent = t; };
   const list = draft.map(m => Object.assign({}, m, { name: (m.name || '').trim() }));
