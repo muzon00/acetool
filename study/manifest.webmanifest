@@ -1,6 +1,6 @@
 {
-  "name": "산업위생 공부",
-  "short_name": "산업위생 공부",
+  "name": "자격증 공부",
+  "short_name": "자격증 공부",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

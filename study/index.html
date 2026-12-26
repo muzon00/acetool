@@ -6,16 +6,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>산업위생 공부</title>
+<title>자격증 공부</title>
 <link rel="icon" href="icon-192.png?v=1" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png?v=1">
-<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="산업위생 공부">
+<meta name="apple-mobile-web-app-title" content="자격증 공부">
 <meta name="theme-color" content="#0f2537">
 <!--
-  산업위생 공부 — 책(스캔 PDF) · 필기 · 문제는 모두 이 기기 안(IndexedDB 'study.v1')에만 저장. 서버로 보내지 않음.
+  자격증 공부 — 책(스캔 PDF) · 필기 · 문제는 모두 이 기기 안(IndexedDB 'study.v1')에만 저장. 서버로 보내지 않음.
   문제 파일 형식은 같은 폴더 FORMAT.md 참고.
 -->
 <style>
@@ -45,6 +45,9 @@ input, select, textarea { font-size: 17px; }
 /* 머리 */
 .top { background: var(--navy); color: #fff; padding: 10px 16px 0; padding-top: calc(10px + env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); position: sticky; top: 0; z-index: 20; }
 .top h1 { margin: 0 0 8px; font-size: 1.15em; letter-spacing: -.01em; }
+.exsw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.exsw button { border: 1px solid rgba(255, 255, 255, .35); background: transparent; color: #cbd5e1; border-radius: 999px; padding: 6px 14px; font-weight: 750; }
+.exsw button[aria-pressed=true] { background: #fff; color: var(--navy); border-color: #fff; }
 .nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .nav::-webkit-scrollbar { display: none; }
 .nav button { flex: 0 0 auto; border: 0; background: transparent; color: #cbd5e1; padding: 8px 14px; border-radius: 12px 12px 0 0; font-weight: 700; }
@@ -143,7 +146,7 @@ details > summary { cursor: pointer; min-height: 44px; display: flex; align-item
 </style>
 <script>
 // 새 버전 자동 반영 (고칠 때마다 BUILD 값을 바꿔 주세요) — 펜으로 쓰는 중 · 저장 중 · 모의고사 중 · 글 쓰는 중이면 끝난 뒤에 바뀜
-const BUILD = '2026-12-26a';
+const BUILD = '2026-12-26b';
 (function () {
   let busy = false;
   function go(v) { try { sessionStorage.setItem('study.reloadTo', v); sessionStorage.setItem('study.updated', '1'); } catch (e) { } location.replace(location.pathname + '?v=' + v); }
@@ -170,7 +173,7 @@ const BUILD = '2026-12-26a';
 <div id="nvBand" class="band nv" hidden role="status">새 버전이 있어요 — 하던 것 끝나면 바뀌어요</div>
 <div id="deadBand" class="band dead" hidden role="alert">다른 창에서 앱이 바뀌었어요. 앱을 닫고 다시 열어 주세요.</div>
 <header class="top">
-  <h1>📚 산업위생 공부</h1>
+  <h1 class="exsw" role="group" aria-label="자격증 고르기"><span aria-hidden="true">📚</span><button data-ex="sanup">산업위생관리기사</button><button data-ex="bangjae">방재기사</button></h1>
   <nav class="nav" id="nav" aria-label="화면">
     <button data-v="home">홈</button><button data-v="quiz">문제</button><button data-v="wrong">오답</button><button data-v="cards">암기카드</button><button data-v="formula">공식</button>
   </nav>
@@ -210,6 +213,11 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DEF_SUBJ = ['산업위생학개론', '작업위생측정 및 평가', '작업환경관리대책', '물리적 유해인자관리', '산업독성학'];
+/* 자격증: 방재기사 자료만 저장 키 앞에 'bj:'를 붙임. 'bj:'가 없으면 모두 산업위생 (기존 자료 그대로) */
+const EX = { sanup: { name: '산업위생관리기사', P: '', folder: '산업위생 공부', subj: DEF_SUBJ }, bangjae: { name: '방재기사', P: 'bj:', folder: '방재 공부', subj: ['재난관리', '방재시설', '재해분석', '재해대책', '방재사업'] } };
+const exOf = s => String(s).startsWith('bj:') ? 'bangjae' : 'sanup';
+const isEx = v => typeof v === 'string' && Object.prototype.hasOwnProperty.call(EX, v);
+const CHIP = ['qs', 'ws', 'wg', 'cs', 'fs2'];   // 과목 칩 상태 (자격증마다 따로)
 const MB = 1024 * 1024, CH = 4 * MB;
 const IMG_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const V = new URL('./vendor/pdfjs-4.10.38/', location.href).href;
@@ -269,23 +277,25 @@ const dropChunks = cid => run(['chunks'], 'readwrite', t => { t.objectStore('chu
 function save(p) { pending++; return p.finally(() => { pending--; idle(); }); }
 function waitSaves() { return new Promise(r => { const f = () => pending > 0 ? setTimeout(f, 50) : r(); f(); }); }
 
-const S = { books: [], items: new Map(), prog: new Map(), meta: {}, subj: DEF_SUBJ.slice(), choosing: false, view: 'home' };
+const S = { books: [], items: new Map(), prog: new Map(), meta: {}, subj: DEF_SUBJ.slice(), choosing: false, view: 'home', exam: 'sanup' };
 async function loadAll() {
+  const ex = S.exam, P = EX[ex].P, mine = k => exOf(k) === ex;
   const [b, it, pr, me] = await Promise.all([all('books'), all('items'), all('progress'), all('meta')]);
-  S.books = b.filter(x => x.ok).sort((x, y) => (x.added || 0) - (y.added || 0));
-  S.items = new Map(it.map(x => [x.key, x])); S.prog = new Map(pr.map(x => [x.key, x]));
-  S.meta = {}; me.forEach(x => S.meta[x.k] = x.v);
-  S.subj = Array.isArray(S.meta.subjects) && S.meta.subjects.length === 5 ? S.meta.subjects.slice() : DEF_SUBJ.slice();
+  if (S.exam !== ex) return b;   // 불러오는 도중 자격증을 바꿨으면 그쪽 결과를 씀
+  S.books = b.filter(x => x.ok && mine(x.id)).sort((x, y) => (x.added || 0) - (y.added || 0));
+  S.items = new Map(it.filter(x => mine(x.key)).map(x => [x.key, x])); S.prog = new Map(pr.filter(x => mine(x.key)).map(x => [x.key, x]));
+  S.meta = {}; me.forEach(x => { if (mine(x.k)) S.meta[x.k.slice(P.length)] = x.v; });
+  S.subj = Array.isArray(S.meta.subjects) && S.meta.subjects.length === 5 ? S.meta.subjects.slice() : EX[ex].subj.slice();
   return b;
 }
-const setMeta = (k, v) => { S.meta[k] = v; return save(put('meta', { k, v })); };
-const delMeta = k => { delete S.meta[k]; return save(del('meta', k)); };
+const setMeta = (k, v) => { S.meta[k] = v; return save(put('meta', { k: EX[S.exam].P + k, v })); };
+const delMeta = k => { delete S.meta[k]; return save(del('meta', EX[S.exam].P + k)); };
 const subjName = s => S.subj[s - 1] || ('과목 ' + s);
 /* 앱 열 때: 넣다 만 책(조각을 다 못 쓴 것)과 주인 없는 조각 지우기 */
 async function cleanup(raw) {
   for (const b of raw.filter(x => !x.ok)) { await dropChunks(b.cid || b.id); await del('books', b.id); }
   const keys = await run(['chunks'], 'readonly', t => t.objectStore('chunks').getAllKeys());
-  const live = new Set(S.books.map(b => b.cid));
+  const live = new Set(raw.filter(x => x.ok).map(b => b.cid));   // 모든 자격증 책 기준
   for (const c of new Set(keys.map(k => k[0]))) if (!live.has(c)) await dropChunks(c);
 }
 
@@ -318,9 +328,21 @@ function askModal(msg, ok = '확인', no = '그만두기') {
 }
 function howTo() {
   openModal(`<h2>📲 홈 화면에 앱 만들기</h2>
-  <ol><li>사파리 주소창 옆 <b>공유 단추</b>(네모에 위 화살표)를 눌러요.</li><li><b>「홈 화면에 추가」</b>를 눌러요.</li><li>홈 화면에 생긴 <b>「산업위생 공부」</b> 앱을 열어요.</li><li>그 앱에서 「📥 새 자료 넣기」를 해요.</li></ol>
+  <ol><li>사파리 주소창 옆 <b>공유 단추</b>(네모에 위 화살표)를 눌러요.</li><li><b>「홈 화면에 추가」</b>를 눌러요.</li><li>홈 화면에 생긴 <b>「자격증 공부」</b> 앱을 열어요.</li><li>그 앱에서 「📥 새 자료 넣기」를 해요.</li></ol>
   <p class="muted">사파리 탭과 홈 화면 앱은 저장 공간이 따로예요. 사파리 탭에 넣은 책은 오래 안 쓰면 지워질 수 있어서 막아 두었어요.</p>
   <div class="mfoot"><button class="btn pri" data-act="close">알겠어요</button></div>`);
+}
+
+/* ===== 자격증 바꾸기 ===== */
+function renderExam() { $$('[data-ex]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ex === S.exam))); }
+async function setExam(ex) {
+  if (!isEx(ex) || ex === S.exam) return;
+  if (B.book) await closeBook();
+  await flushBook(); await waitSaves();
+  UI.per = UI.per || {}; UI.per[S.exam] = {}; CHIP.forEach(k => { UI.per[S.exam][k] = UI[k]; });
+  Object.assign(UI, { qs: 0, ws: 0, wg: false, cs: 0, fs2: 0 }, UI.per[ex] || {});
+  S.exam = ex; UI.exam = ex; saveUI(); Q = null; CS = null; S.openRng = null;
+  await loadAll(); renderExam(); show(S.view);
 }
 
 /* ===== 화면 전환 ===== */
@@ -348,7 +370,7 @@ function stats(s) {
 function renderHome() {
   const el = $('#v-home'), has = S.books.length || S.items.size;
   let h = '';
-  if (!has) h += `<div class="card empty"><p class="big">📥 새 자료 넣기부터 해 주세요</p><p class="muted">맥에서 아이클라우드 「산업위생 공부」 폴더에 넣어 둔 책 PDF · 문제 파일을 골라요.</p><button class="btn pri big" data-act="import">📥 새 자료 넣기</button></div>`;
+  if (!has) h += `<div class="card empty"><p class="big">📥 새 자료 넣기부터 해 주세요</p><p class="muted">맥에서 아이클라우드 「${esc(EX[S.exam].folder)}」 폴더에 넣어 둔 책 PDF · 문제 파일을 골라요.</p><button class="btn pri big" data-act="import">📥 새 자료 넣기</button></div>`;
   const lb = S.meta.lastBook && S.books.find(b => b.id === S.meta.lastBook);
   if (lb) h += `<div class="acts"><button class="btn pri big" data-act="openBook" data-id="${esc(lb.id)}">📖 이어 보기: <span class="nm"></span> · ${esc(lb.lastPage || 1)}쪽</button></div>`;
   h += `<h2>과목</h2><div class="subs">` + [1, 2, 3, 4, 5].map(s => {
@@ -391,19 +413,20 @@ async function saveRanges(card) {
 /* ===== 화면 G: 새 자료 넣기 ===== */
 function openImport() {
   if (TAB_BLOCK) return howTo();
-  const b = openModal(`<h2>📥 새 자료 넣기</h2><p class="muted">아이클라우드 「산업위생 공부」 폴더에서 책 PDF · 문제 파일(.json)을 골라요. 여러 개를 한 번에 골라도 돼요.</p>
+  const b = openModal(`<h2>📥 새 자료 넣기</h2><p class="muted">아이클라우드 「${esc(EX[S.exam].folder)}」 폴더에서 책 PDF · 문제 파일(.json)을 골라요. 여러 개를 한 번에 골라도 돼요. 지금 「${esc(EX[S.exam].name)}」에 넣어요.</p>
     <label class="btn pri big file">파일 고르기<input type="file" id="fIn" class="vh" multiple accept="application/pdf,application/json,.pdf,.json"></label>
     <ol class="imp" id="impRes"></ol><div class="mfoot"><button class="btn" data-act="close">닫기</button></div>`);
   $('#fIn', b).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importFiles(fs); });
 }
 async function importFiles(files) {
+  const cur = S.exam;   // 넣는 동안 자격증 고정
   importing = true;
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   for (const f of files) {
     const li = document.createElement('li'), nm = document.createElement('b'), r = document.createElement('span');
     nm.textContent = f.name; r.className = 'r'; r.textContent = '처리 중…'; li.append(nm, r);
     const box = $('#impRes'); if (box) box.append(li);
-    try { const m = await importOne(f, li, r); li.className = 'ok'; r.textContent = '✅ ' + m; }
+    try { const m = await importOne(f, li, r, cur); li.className = 'ok'; r.textContent = '✅ ' + m; }
     catch (e) { li.className = 'no'; r.textContent = '❌ 실패: ' + (e && e.ko ? e.message : korErr(e)); }
     await loadAll().catch(() => { });   // 같이 고른 다음 파일과도 비교되게 (같은 PDF 두 개 등)
   }
@@ -412,10 +435,10 @@ async function importFiles(files) {
 }
 const fail = m => { const e = new Error(m); e.ko = true; return e; };
 const korErr = e => e && e.name === 'QuotaExceededError' ? '저장 공간이 부족해요' : '알 수 없는 오류예요 (' + String(e && (e.message || e.name) || e).slice(0, 60) + ')';
-function importOne(f, li, r) {
+function importOne(f, li, r, cur) {
   const n = f.name.toLowerCase();
-  if (n.endsWith('.pdf') || f.type === 'application/pdf') return importPdf(f, li, r);
-  if (n.endsWith('.json') || f.type === 'application/json') return importJson(f);
+  if (n.endsWith('.pdf') || f.type === 'application/pdf') return importPdf(f, li, r, cur);
+  if (n.endsWith('.json') || f.type === 'application/json') return importJson(f, cur);
   return Promise.reject(fail('PDF나 문제 파일(.json)만 넣을 수 있어요'));
 }
 async function fingerprint(f) {
@@ -434,7 +457,8 @@ function ask(li, msg, opts) {
     li.append(p, d);
   });
 }
-async function importPdf(f, li, r) {
+async function importPdf(f, li, r, cur = S.exam) {
+  const P = EX[cur].P;
   const head = new Uint8Array(await f.slice(0, 1024).arrayBuffer());
   if (!String.fromCharCode(...head).includes('%PDF')) throw fail('PDF 파일이 아니에요');
   if (navigator.storage && navigator.storage.estimate) {
@@ -443,13 +467,16 @@ async function importPdf(f, li, r) {
   }
   r.textContent = '확인 중…';
   const fp = await fingerprint(f);
-  const same = S.books.find(b => b.fp === fp);
+  const raw = await all('books'), allB = raw.filter(x => x.ok);
+  const same = allB.find(b => b.fp === fp);
+  if (same && exOf(same.id) !== cur) return `이미 있어요 (${EX[exOf(same.id)].name}${same.name !== f.name ? ' · ' + same.name : ''})`;
   if (same) return '이미 있어요' + (same.name !== f.name ? ' (' + same.name + ')' : '');
-  const old = S.books.find(b => b.name === f.name);
+  const old = allB.find(b => b.name === f.name && exOf(b.id) === cur);
   if (old) { const c = await ask(li, '같은 이름의 책이 있어요. 새 파일로 바꿀까요? (필기는 그대로 남아요)', [['replace', '바꾸기'], ['skip', '건너뛰기']]); if (c === 'skip') return '건너뛰었어요'; }
-  const fpmap = Object.assign({}, S.meta.fpmap || {});
-  let id = old ? old.id : (fpmap[fp] || fp);
-  if (!old && S.books.some(b => b.id === id)) id = fp + '-' + uid();
+  const fm0 = await get('meta', P + 'fpmap');   // 그 자격증 목록을 저장소에서 직접 (도중에 자격증을 바꿔도 안 섞이게)
+  const fpmap = Object.assign({}, (fm0 && fm0.v && typeof fm0.v === 'object') ? fm0.v : {});
+  let id = old ? old.id : (fpmap[fp] || P + fp);
+  if (!old && raw.some(b => b.id === id)) id = P + fp + '-' + uid();
   const cid = 'c' + uid(), n = Math.max(1, Math.ceil(f.size / CH)), recId = old ? 'tmp-' + cid : id;
   const rec = { id: recId, name: f.name, size: f.size, pages: 0, fp, cid, nChunks: n, subjects: [], lastPage: 1, seen: [], added: Date.now(), ok: false };
   pending++;
@@ -468,14 +495,14 @@ async function importPdf(f, li, r) {
     if (old) {
       const oc = old.cid, warn = pages < old.pages ? ` · 쪽 수가 줄었어요 (${old.pages} → ${pages}쪽), ${pages + 1}쪽부터 쓴 필기는 안 보여요` : '';
       Object.assign(old, { size: f.size, pages, fp, cid, nChunks: n, lastPage: Math.min(old.lastPage || 1, pages), seen: (old.seen || []).filter(p => p <= pages), subjects: (old.subjects || []).filter(x => x.from <= pages).map(x => Object.assign({}, x, { to: Math.min(x.to, pages) })) });
-      await run(['books', 'meta'], 'readwrite', t => { t.objectStore('books').put(old); t.objectStore('books').delete(recId); t.objectStore('meta').put({ k: 'fpmap', v: fpmap }); });
-      S.meta.fpmap = fpmap; await dropChunks(oc);
+      await run(['books', 'meta'], 'readwrite', t => { t.objectStore('books').put(old); t.objectStore('books').delete(recId); t.objectStore('meta').put({ k: P + 'fpmap', v: fpmap }); });
+      if (S.exam === cur) S.meta.fpmap = fpmap; await dropChunks(oc);
       return `바꿨어요: ${pages}쪽 · ${fmt(f.size)}${warn}`;
     }
     rec.pages = pages; rec.ok = true;
-    await run(['books', 'meta'], 'readwrite', t => { t.objectStore('books').put(rec); t.objectStore('meta').put({ k: 'fpmap', v: fpmap }); });
-    S.meta.fpmap = fpmap;
-    return `넣었어요: ${pages}쪽 · ${fmt(f.size)}`;
+    await run(['books', 'meta'], 'readwrite', t => { t.objectStore('books').put(rec); t.objectStore('meta').put({ k: P + 'fpmap', v: fpmap }); });
+    if (S.exam === cur) S.meta.fpmap = fpmap;
+    return `→ ${EX[cur].name}에 넣었어요: ${pages}쪽 · ${fmt(f.size)}`;
   } catch (e) {
     await dropChunks(cid).catch(() => { }); await del('books', recId).catch(() => { });
     if (e && e.name === 'QuotaExceededError') throw fail('저장 공간이 부족해요 — 넣던 조각은 지웠어요');
@@ -487,7 +514,7 @@ const isId = v => (typeof v === 'string' && v.trim() && v.length <= 80) || (type
 const str = (v, n = 20000) => typeof v === 'string' ? v.slice(0, n) : (typeof v === 'number' && isFinite(v) ? String(v) : '');
 const intIn = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const pageOf = v => Number.isInteger(v) && v >= 1 && v <= 100000 ? v : 0;
-function checkQ(q, fp) {
+function checkQ(q, fp, P = '') {
   if (!q || typeof q !== 'object') return '항목 모양이 아니에요';
   if (!isId(q.id)) return 'id가 없어요';
   if (!intIn(q.subject, 1, 5)) return '과목(subject)이 1~5가 아니에요';
@@ -502,17 +529,17 @@ function checkQ(q, fp) {
     else if (q.image && typeof q.image === 'object' && pageOf(q.image.page) && Array.isArray(q.image.rect) && q.image.rect.length === 4 && q.image.rect.every(x => typeof x === 'number' && x >= 0 && x <= 1)) image = { page: q.image.page, rect: q.image.rect.slice() };
     else return '그림(image) 칸이 이상해요 (png · jpeg · webp · gif 글자 그림이나 책 쪽만 돼요)';
   }
-  return { key: 'q:' + String(q.id), kind: 'q', id: String(q.id), subject: q.subject, stem: str(q.stem), choices: q.choices.map(c => str(c, 4000)), answer: q.answer, explain: str(q.explain), page: pageOf(q.page), year: str(q.year, 40), tags: Array.isArray(q.tags) ? q.tags.map(t => str(t, 40)).filter(Boolean).slice(0, 20) : [], image, book: fp };
+  return { key: P + 'q:' + String(q.id), kind: 'q', id: String(q.id), subject: q.subject, stem: str(q.stem), choices: q.choices.map(c => str(c, 4000)), answer: q.answer, explain: str(q.explain), page: pageOf(q.page), year: str(q.year, 40), tags: Array.isArray(q.tags) ? q.tags.map(t => str(t, 40)).filter(Boolean).slice(0, 20) : [], image, book: fp };
 }
-function checkC(c, fp) {
+function checkC(c, fp, P = '') {
   if (!c || typeof c !== 'object') return '항목 모양이 아니에요';
   if (!isId(c.id)) return 'id가 없어요';
   if (!intIn(c.subject, 1, 5)) return '과목(subject)이 1~5가 아니에요';
   if (!str(c.front).trim() || !str(c.back).trim()) return '카드 앞(front) · 뒤(back) 글이 없어요';
-  return { key: 'c:' + String(c.id), kind: 'c', id: String(c.id), subject: c.subject, front: str(c.front), back: str(c.back), page: pageOf(c.page), book: fp };
+  return { key: P + 'c:' + String(c.id), kind: 'c', id: String(c.id), subject: c.subject, front: str(c.front), back: str(c.back), page: pageOf(c.page), book: fp };
 }
 const KEY_RE = /^[A-Za-z_\u3131-\uD79D][A-Za-z0-9_\u3131-\uD79D]*$/;
-function checkF(x, fp) {
+function checkF(x, fp, P = '') {
   if (!x || typeof x !== 'object') return '항목 모양이 아니에요';
   if (!isId(x.id)) return 'id가 없어요';
   if (!intIn(x.subject, 1, 5)) return '과목(subject)이 1~5가 아니에요';
@@ -531,25 +558,28 @@ function checkF(x, fp) {
   if (unk.length) return `식에 변수 목록에 없는 이름이 있어요: ${unk.join(', ')}`;
   const rd = x.round == null ? 2 : x.round;
   if (!intIn(rd, 0, 8)) return '반올림 자리(round)가 0~8이 아니에요';
-  return { key: 'f:' + String(x.id), kind: 'f', id: String(x.id), subject: x.subject, name: str(x.name, 200), expr: str(x.expr, 500), vars, answerUnit: str(x.answerUnit, 30), round: rd, explain: str(x.explain), page: pageOf(x.page), book: fp };
+  return { key: P + 'f:' + String(x.id), kind: 'f', id: String(x.id), subject: x.subject, name: str(x.name, 200), expr: str(x.expr, 500), vars, answerUnit: str(x.answerUnit, 30), round: rd, explain: str(x.explain), page: pageOf(x.page), book: fp };
 }
-async function importJson(f) {
+async function importJson(f, cur = S.exam) {
   let d;
   try { d = JSON.parse(await f.text()); } catch (e) { throw fail('파일이 깨졌어요 (문제 파일을 읽을 수 없어요)'); }
   if (d && d.format === 'acetool-study-backup') throw fail('백업 파일이에요 — 「💾 백업」에서 불러와 주세요');
   if (!d || typeof d !== 'object' || d.format !== 'acetool-study' || d.version !== 1) throw fail('문제 파일 형식이 아니에요 (format · version이 달라요)');
+  let ex = cur;
+  if (d.exam != null) { if (!isEx(d.exam)) throw fail('자격증(exam) 칸이 이상해요 ("sanup" 또는 "bangjae"만 돼요)'); ex = d.exam; }
   const fp = d.book && typeof d.book.fingerprint === 'string' ? d.book.fingerprint.slice(0, 40) : '';
   const bad = [], out = [];
-  const take = (arr, fn, w) => (Array.isArray(arr) ? arr : []).forEach((x, i) => { const r = fn(x, fp); if (typeof r === 'string') bad.push(`${w} ${i + 1}번: ${r}`); else out.push(r); });
+  const take = (arr, fn, w) => (Array.isArray(arr) ? arr : []).forEach((x, i) => { const r = fn(x, fp, EX[ex].P); if (typeof r === 'string') bad.push(`${w} ${i + 1}번: ${r}`); else out.push(r); });
   take(d.questions, checkQ, '문제'); take(d.cards, checkC, '카드'); take(d.formulas, checkF, '공식');
   if (!out.length) throw fail(bad[0] || '넣을 문제 · 카드 · 공식이 없어요');
   const sj = Array.isArray(d.subjects) && d.subjects.length === 5 && d.subjects.every(s => typeof s === 'string' && s.trim()) ? d.subjects.map(s => s.trim().slice(0, 40)) : null;
   let nNew = 0;
-  out.forEach(x => { if (!S.items.has(x.key)) nNew++; });
-  await save(run(['items', 'meta'], 'readwrite', t => { const s = t.objectStore('items'); out.forEach(x => s.put(x)); if (sj) t.objectStore('meta').put({ k: 'subjects', v: sj }); }));
-  out.forEach(x => S.items.set(x.key, x)); if (sj) { S.meta.subjects = sj; S.subj = sj.slice(); }
+  const have = new Set(await run(['items'], 'readonly', t => t.objectStore('items').getAllKeys()));
+  out.forEach(x => { if (!have.has(x.key)) nNew++; });
+  await save(run(['items', 'meta'], 'readwrite', t => { const s = t.objectStore('items'); out.forEach(x => s.put(x)); if (sj) t.objectStore('meta').put({ k: EX[ex].P + 'subjects', v: sj }); }));
+  if (ex === S.exam) { out.forEach(x => S.items.set(x.key, x)); if (sj) { S.meta.subjects = sj; S.subj = sj.slice(); } }
   const c = k => out.filter(x => x.kind === k).length;
-  return `문제 ${c('q')} · 카드 ${c('c')} · 공식 ${c('f')}개 (새로 ${nNew} · 고침 ${out.length - nNew})` + (bad.length ? ` · 형식이 틀린 ${bad.length}개는 뺐어요 (${bad[0]})` : '');
+  return `→ ${EX[ex].name}에 넣었어요: 문제 ${c('q')} · 카드 ${c('c')} · 공식 ${c('f')}개 (새로 ${nNew} · 고침 ${out.length - nNew})` + (bad.length ? ` · 형식이 틀린 ${bad.length}개는 뺐어요 (${bad[0]})` : '');
 }
 
 /* ===== 계산기: eval 없이 글자 → 낱말 → 식 나무 → 계산 ===== */
@@ -846,7 +876,7 @@ function pracCheck(card, f) {
 /* ===== 화면 H: 백업 ===== */
 let BK = null;
 function openBackup() {
-  const b = openModal(`<h2>💾 백업</h2><p class="muted">필기 · 푼 기록 · 문제 · 카드 · 설정을 파일 하나로 만들어요. 책 PDF는 안 들어가요 (책은 아이클라우드 폴더에 있으니까요).</p>
+  const b = openModal(`<h2>💾 백업</h2><p class="muted">두 자격증 모두의 필기 · 푼 기록 · 문제 · 카드 · 설정을 파일 하나로 만들어요. 책 PDF는 안 들어가요 (책은 아이클라우드 폴더에 있으니까요).</p>
     <div class="row"><button class="btn pri" data-act="bkMake">1. 백업 만들기</button><button class="btn" data-act="bkShare" disabled>2. 저장/공유</button></div><p class="muted" id="bkInfo"></p>
     <h3>백업 불러오기</h3>${TAB_BLOCK ? '<p class="muted">홈 화면 앱에서만 불러올 수 있어요.</p><button class="btn" data-act="howto">방법 보기</button>' : '<label class="btn file">백업 파일 고르기<input type="file" id="bkIn" class="vh" accept="application/json,.json"></label>'}<div id="bkMsg"></div>
     <div class="mfoot"><button class="btn" data-act="close">닫기</button></div>`);
@@ -855,8 +885,8 @@ function openBackup() {
 async function bkMake() {
   await flushBook();
   const [ink, items, progress, attempts, meta, books] = await Promise.all(['ink', 'items', 'progress', 'attempts', 'meta', 'books'].map(all));
-  const d = { format: 'acetool-study-backup', version: 1, made: new Date().toISOString(), books: books.filter(x => x.ok).map(x => ({ id: x.id, name: x.name, pages: x.pages, size: x.size, fp: x.fp, subjects: x.subjects || [], lastPage: x.lastPage || 1, seen: x.seen || [] })), ink, items, progress, attempts, meta };
-  const text = JSON.stringify(d); BK = { text, name: `산업위생공부-백업-${today()}.json` };
+  const d = { format: 'acetool-study-backup', version: 2, made: new Date().toISOString(), books: books.filter(x => x.ok).map(x => ({ id: x.id, name: x.name, pages: x.pages, size: x.size, fp: x.fp, subjects: x.subjects || [], lastPage: x.lastPage || 1, seen: x.seen || [] })), ink, items, progress, attempts, meta };
+  const text = JSON.stringify(d); BK = { text, name: `자격증공부-백업-${today()}.json` };
   $('#bkInfo').textContent = `만들었어요: 필기 ${ink.length} · 문제·카드·공식 ${items.length} · 기록 ${progress.length} (${fmt(text.length)}) — 이제 「2. 저장/공유」를 눌러요`;
   $('[data-act=bkShare]').disabled = false;
 }
@@ -870,7 +900,7 @@ async function bkShare() {
   $('#bkInfo').textContent = '파일을 내려받았어요: ' + BK.name;
 }
 function bkValid(d) {
-  if (!d || typeof d !== 'object' || d.format !== 'acetool-study-backup' || d.version !== 1) return false;
+  if (!d || typeof d !== 'object' || d.format !== 'acetool-study-backup' || !(d.version === 1 || d.version === 2)) return false;
   if (!['ink', 'items', 'progress', 'attempts', 'meta', 'books'].every(k => Array.isArray(d[k]))) return false;
   return d.ink.every(x => x && typeof x.id === 'string' && typeof x.book === 'string' && Number.isInteger(x.page) && Array.isArray(x.pts))
     && d.items.every(x => x && typeof x.key === 'string') && d.progress.every(x => x && typeof x.key === 'string')
@@ -889,7 +919,7 @@ function cleanBackup(d) {
       lastPage: nInt(b.lastPage, 1, top, 1), seen: [...new Set((Array.isArray(b.seen) ? b.seen : []).map(p => nInt(p, 1, top, 0)).filter(Boolean))] };
   }).filter(Boolean);
   const items = [];
-  for (const x of d.items) { const k = x.kind === 'q' ? checkQ : x.kind === 'c' ? checkC : checkF, r = k(x, str(x.book, 40)); if (typeof r !== 'string' && r.key === x.key) items.push(r); }
+  for (const x of d.items) { const k = x.kind === 'q' ? checkQ : x.kind === 'c' ? checkC : checkF, r = k(x, str(x.book, 40), exOf(x.key) === 'bangjae' ? 'bj:' : ''); if (typeof r !== 'string' && r.key === x.key) items.push(r); }
   const progress = d.progress.map(p => ({ key: p.key.slice(0, 100), right: nInt(p.right, 0, 1e7, 0), wrong: nInt(p.wrong, 0, 1e7, 0), streak: nInt(p.streak, 0, 1e7, 0), inWrong: p.inWrong === true, memo: str(p.memo, 5000), box: nInt(p.box, 0, IV.length, 0), due: typeof p.due === 'string' && DAY_RE.test(p.due) ? p.due : '', last: nNum(p.last, 0) }));
   const ink = d.ink.map(r => {
     const t = ['pen', 'hl', 'note'].includes(r.t) ? r.t : null, pts = r.pts.map(v => nNum(v, NaN)), page = nInt(r.page, 1, 100000, 0);
@@ -899,12 +929,12 @@ function cleanBackup(d) {
   const attempts = d.attempts.filter(x => x && typeof x.key === 'string').map(x => ({ key: x.key.slice(0, 100), at: nNum(x.at, 0), ok: x.ok === true, mode: str(x.mode, 20) }));
   const meta = [];
   for (const x of d.meta) {
-    const v = x.v;
-    if (x.k === 'subjects' && Array.isArray(v) && v.length === 5 && v.every(s => typeof s === 'string' && s.trim())) meta.push({ k: x.k, v: v.map(s => s.slice(0, 40)) });
-    else if (x.k === 'lastBook' && typeof v === 'string') meta.push({ k: x.k, v });
-    else if (x.k === 'fpmap' && v && typeof v === 'object') { const o = {}; for (const [a, b] of Object.entries(v)) if (typeof b === 'string') o[String(a).slice(0, 40)] = b.slice(0, 80); meta.push({ k: x.k, v: o }); }
-    else if (x.k === 'mockLog' && Array.isArray(v)) meta.push({ k: x.k, v: v.filter(m => m && typeof m === 'object').slice(-50).map(m => ({ at: nNum(m.at, 0), avg: Math.min(100, Math.max(0, nNum(m.avg, 0))), pass: m.pass === true, sc: (Array.isArray(m.sc) ? m.sc : []).slice(0, 5).map(z => z == null ? null : nNum(z, 0)) })) });
-    else if (x.k === 'mock' && v && Array.isArray(v.qs) && v.qs.length) { const qs = v.qs.filter(q => typeof q === 'string').slice(0, 200), ans = {}; for (const q of qs) { const a2 = v.ans && nInt(v.ans[q], 1, 4, 0); if (a2) ans[q] = a2; } if (qs.length) meta.push({ k: x.k, v: { qs, ans, at: nNum(v.at, 0), i: nInt(v.i, 0, qs.length - 1, 0), few: (Array.isArray(v.few) ? v.few : []).filter(f => typeof f === 'string').map(f => f.slice(0, 80)) } }); }
+    const v = x.v, P = exOf(x.k) === 'bangjae' ? 'bj:' : '', k = x.k.slice(P.length);
+    if (k === 'subjects' && Array.isArray(v) && v.length === 5 && v.every(s => typeof s === 'string' && s.trim())) meta.push({ k: P + k, v: v.map(s => s.slice(0, 40)) });
+    else if (k === 'lastBook' && typeof v === 'string') meta.push({ k: P + k, v });
+    else if (k === 'fpmap' && v && typeof v === 'object') { const o = {}; for (const [a, b] of Object.entries(v)) if (typeof b === 'string') o[String(a).slice(0, 40)] = b.slice(0, 80); meta.push({ k: P + k, v: o }); }
+    else if (k === 'mockLog' && Array.isArray(v)) meta.push({ k: P + k, v: v.filter(m => m && typeof m === 'object').slice(-50).map(m => ({ at: nNum(m.at, 0), avg: Math.min(100, Math.max(0, nNum(m.avg, 0))), pass: m.pass === true, sc: (Array.isArray(m.sc) ? m.sc : []).slice(0, 5).map(z => z == null ? null : nNum(z, 0)) })) });
+    else if (k === 'mock' && v && Array.isArray(v.qs) && v.qs.length) { const qs = v.qs.filter(q => typeof q === 'string').slice(0, 200), ans = {}; for (const q of qs) { const a2 = v.ans && nInt(v.ans[q], 1, 4, 0); if (a2) ans[q] = a2; } if (qs.length) meta.push({ k: P + k, v: { qs, ans, at: nNum(v.at, 0), i: nInt(v.i, 0, qs.length - 1, 0), few: (Array.isArray(v.few) ? v.few : []).filter(f => typeof f === 'string').map(f => f.slice(0, 80)) } }); }
   }
   return { books, items, progress, ink, attempts, meta };
 }
@@ -913,7 +943,9 @@ async function restorePick(f) {
   let d = null; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
   if (!bkValid(d)) { msg.innerHTML = '<p class="fail">백업 파일이 아니에요</p>'; return; }
   msg.innerHTML = `<p class="note-w"></p><div class="row"><button class="btn" data-a="no">그만두기</button><button class="btn pri" data-a="ok">바꾸기</button></div>`;
-  $('p', msg).textContent = `지금 이 기기의 필기 · 기록 · 문제를 이 백업(${(d.made || '').slice(0, 10)})으로 바꿀까요? 책 PDF는 그대로예요.`;
+  const day = (d.made || '').slice(0, 10);
+  $('p', msg).textContent = d.version === 2 ? `두 자격증의 필기 · 기록 · 문제를 모두 이 백업(${day})으로 바꿀까요? 책 PDF는 그대로예요.`
+    : `옛 백업이에요. 산업위생관리기사 자료만 이 백업(${day})으로 바꾸고 방재기사 자료는 그대로 둬요. 바꿀까요?`;
   S.choosing = true;
   msg.onclick = async e => {
     const a = e.target.closest('[data-a]'); if (!a) return; msg.onclick = null; S.choosing = false;
@@ -923,25 +955,50 @@ async function restorePick(f) {
     await loadAll(); idle();
   };
 }
+/* 새 백업(version 2)은 두 자격증 모두 바꿈 · 옛 백업(version 1)은 산업위생 자료만 바꾸고 방재기사 자료는 그대로 */
 async function restore(raw) {
-  const d = cleanBackup(raw), local = (await all('books')).filter(x => x.ok), map = {}, missing = [], upd = [];
+  const all2 = raw.version === 2, keep = s => all2 || exOf(s) === 'sanup';
+  const c = cleanBackup(raw), d = { books: c.books.filter(x => keep(x.id)), items: c.items.filter(x => keep(x.key)), progress: c.progress.filter(x => keep(x.key)), attempts: c.attempts.filter(x => keep(x.key)), ink: c.ink.filter(x => keep(x.book)), meta: c.meta.filter(x => keep(x.k)) };
+  const local = (await all('books')).filter(x => x.ok && keep(x.id)), map = {}, missing = [], upd = [];
   for (const bb of d.books) {
-    const m = local.find(x => x.fp && x.fp === bb.fp) || local.find(x => x.name === bb.name && x.pages === bb.pages);
+    const sameEx = x => exOf(x.id) === exOf(bb.id);
+    const m = local.find(x => sameEx(x) && x.fp && x.fp === bb.fp) || local.find(x => sameEx(x) && x.name === bb.name && x.pages === bb.pages);
     if (m) { map[bb.id] = m.id; upd.push(Object.assign({}, m, { subjects: bb.subjects.filter(r => r.to <= m.pages), lastPage: Math.min(bb.lastPage, m.pages), seen: bb.seen.filter(p => p <= m.pages) })); }
-    else { map[bb.id] = bb.id; missing.push(String(bb.name || bb.id)); }
+    else { map[bb.id] = bb.id; missing.push(String(bb.name || bb.id) + ' (' + EX[exOf(bb.id)].name + ')'); }
   }
-  const fpmap = {}; for (const x of d.meta) if (x.k === 'fpmap' && x.v && typeof x.v === 'object') Object.assign(fpmap, x.v);
-  for (const bb of d.books) if (bb.fp && typeof bb.fp === 'string') fpmap[bb.fp] = map[bb.id];
-  for (const x of local) if (x.fp) fpmap[x.fp] = x.id;
+  const exs = all2 ? Object.keys(EX) : ['sanup'], fpmaps = {};
+  for (const ex of exs) {
+    const P = EX[ex].P, fpmap = {};
+    for (const x of d.meta) if (x.k === P + 'fpmap' && x.v && typeof x.v === 'object') Object.assign(fpmap, x.v);
+    for (const bb of d.books) if (exOf(bb.id) === ex && bb.fp && typeof bb.fp === 'string') fpmap[bb.fp] = map[bb.id];
+    for (const x of local) if (exOf(x.id) === ex && x.fp) fpmap[x.fp] = x.id;
+    fpmaps[ex] = fpmap;
+  }
   await save(run(['ink', 'items', 'progress', 'attempts', 'meta', 'books'], 'readwrite', t => {
-    ['ink', 'items', 'progress', 'attempts', 'meta'].forEach(s => t.objectStore(s).clear());
-    d.ink.forEach(x => t.objectStore('ink').put(Object.assign({}, x, { book: map[x.book] || x.book })));
-    d.items.forEach(x => t.objectStore('items').put(x)); d.progress.forEach(x => t.objectStore('progress').put(x));
-    d.attempts.forEach(x => { if (x && typeof x === 'object') t.objectStore('attempts').add({ key: x.key, at: x.at, ok: !!x.ok, mode: x.mode }); });
-    d.meta.forEach(x => { if (x.k !== 'fpmap' && x.k !== 'lastBook') t.objectStore('meta').put(x); });
-    const lb = d.meta.find(x => x.k === 'lastBook'); if (lb && map[lb.v]) t.objectStore('meta').put({ k: 'lastBook', v: map[lb.v] });
-    t.objectStore('meta').put({ k: 'fpmap', v: fpmap });
-    upd.forEach(x => t.objectStore('books').put(x));
+    const write = () => {
+      d.ink.forEach(x => t.objectStore('ink').put(Object.assign({}, x, { book: map[x.book] || x.book })));
+      d.items.forEach(x => t.objectStore('items').put(x)); d.progress.forEach(x => t.objectStore('progress').put(x));
+      d.attempts.forEach(x => { if (x && typeof x === 'object') t.objectStore('attempts').add({ key: x.key, at: x.at, ok: !!x.ok, mode: x.mode }); });
+      for (const ex of exs) {
+        const P = EX[ex].P;
+        d.meta.forEach(x => { if (exOf(x.k) === ex && x.k !== P + 'fpmap' && x.k !== P + 'lastBook') t.objectStore('meta').put(x); });
+        const lb = d.meta.find(x => x.k === P + 'lastBook'); if (lb && map[lb.v]) t.objectStore('meta').put({ k: P + 'lastBook', v: map[lb.v] });
+        t.objectStore('meta').put({ k: P + 'fpmap', v: fpmaps[ex] });
+      }
+      upd.forEach(x => t.objectStore('books').put(x));
+    };
+    if (all2) { ['ink', 'items', 'progress', 'attempts', 'meta'].forEach(s => t.objectStore(s).clear()); write(); return; }
+    // 옛 백업: 산업위생 것만 지움 (다 지운 뒤에 새로 씀 — 한 거래라서 중간에 끊기면 모두 취소)
+    const by = { items: v => v.key, progress: v => v.key, meta: v => v.k, attempts: v => v.key, ink: v => v.book };
+    let left = Object.keys(by).length;
+    Object.keys(by).forEach(s => {
+      const rq = t.objectStore(s).openCursor();
+      rq.onsuccess = () => {
+        const cur = rq.result;
+        if (cur) { const v = cur.value; if (v && exOf(by[s](v)) === 'sanup') cur.delete(); cur.continue(); return; }
+        if (--left === 0) write();
+      };
+    });
   }));
   return missing;
 }
@@ -1241,6 +1298,7 @@ function pinchEnd() { const P = B.pinch; B.pinch = null; pagesEl.style.transform
 document.addEventListener('click', async e => {
   const t = e.target.closest('button, [data-act]'); if (!t) return;
   const d = t.dataset, a = d.act;
+  if (d.ex) return setExam(d.ex);
   if (d.v2) { if (d.v2 === 'wrong') Q = null; return show(d.v2); }
   if (d.fs != null) { UI.qs = +d.fs; saveUI(); return renderQuiz(); }
   if (d.qn != null) { UI.qn = +d.qn; saveUI(); return renderQuiz(); }
@@ -1309,7 +1367,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', () => flushBook());
 
 /* ===== 시작 ===== */
-window.STUDY = { S, B, FP, Q: () => Q, all, get, put, run, judge, evalExpr, parse, today, setZoom, openBook, closeBook, goPage, reload: async () => { await loadAll(); show(S.view); } };
+window.STUDY = { S, B, FP, Q: () => Q, setExam, exam: () => S.exam, all, get, put, run, judge, evalExpr, parse, today, setZoom, openBook, closeBook, goPage, reload: async () => { await loadAll(); show(S.view); } };
 (async function start() {
   if (TAB_BLOCK) $('#tabBand').hidden = false;
   let updated = false;
@@ -1317,11 +1375,13 @@ window.STUDY = { S, B, FP, Q: () => Q, all, get, put, run, judge, evalExpr, pars
   if (updated) { const d = document.createElement('div'); d.textContent = '✅ 새 버전으로 업데이트되었어요'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;background:#1f7a4d;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
   try {
     if (!window.indexedDB) throw new Error('no idb');
+    S.exam = isEx(UI.exam) ? UI.exam : 'sanup';
     await openDB(); const raw = await loadAll(); await cleanup(raw);
   } catch (e) { $('#v-home').innerHTML = '<div class="card empty"><p class="big">저장소를 열 수 없어요</p><p class="muted">개인 정보 보호 모드(비공개 탭)라면 일반 창에서 열어 주세요.</p></div>'; return; }
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { if (!p && (S.books.length || S.items.size) && navigator.storage.persist) navigator.storage.persist().catch(() => { }); }).catch(() => { });
   const v = ['home', 'quiz', 'wrong', 'cards', 'formula'].includes(UI.view) ? UI.view : 'home';
   if (updated && v === 'quiz' && S.meta.mock) { Q = { mode: 'mock', mk: S.meta.mock, i: mockAt(S.meta.mock) }; }
+  renderExam();
   show(v);
   if (updated && UI.book && S.books.some(b => b.id === UI.book)) openBook(UI.book);
 })();
